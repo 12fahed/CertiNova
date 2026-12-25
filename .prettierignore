@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+node_modules
+dist
+coverage
+.wrangler
+**/.vitepress/cache
+**/.vitepress/dist
+supabase/.temp
+supabase/.branches
+supabase/config.jsonc
