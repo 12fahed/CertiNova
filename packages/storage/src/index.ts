@@ -1,5 +1,46 @@
-export const DATABASE_FILENAME = 'certinova.sqlite3'
+export { DATABASE_FILENAME } from './constants.ts'
 
-export function databasePath(directory = '/'): string {
-  return `${directory.replace(/\/+$/, '')}/${DATABASE_FILENAME}`
-}
+export * from './types.ts'
+export * from './data-source.ts'
+export { StorageError, type StorageErrorCode } from './errors.ts'
+export { uuidv7, isUuid } from './ids.ts'
+export type {
+  SqlDriver,
+  SqlExecutor,
+  SqlParams,
+  SqlRow,
+  SqlRunResult,
+  SqlValue,
+} from './sql/driver.ts'
+export { createSerializedDriver, type SyncConnection } from './sql/serialized.ts'
+export { migrate, userVersion, type MigrateResult } from './schema/migrate.ts'
+export { MIGRATIONS, SCHEMA_VERSION, type Migration } from './schema/migrations.ts'
+export { createSqliteDataSource } from './sqlite/data-source.ts'
+export type { ContextOptions } from './sqlite/context.ts'
+export { MAX_DESIGN_VERSIONS } from './sqlite/design-versions.ts'
+export { MAX_ASSET_BYTES } from './sqlite/assets.ts'
+export {
+  createLocalServices,
+  LOCAL_SERVICE_METHODS,
+  type LocalServices,
+  type LocalServicesOptions,
+} from './local/index.ts'
+export type { BackupService, BackupOptions } from './local/backup/index.ts'
+export {
+  BACKUP_EXTENSION,
+  BACKUP_FORMAT,
+  BACKUP_FORMAT_VERSION,
+  BACKUP_MIME,
+  DEFAULT_BACKUP_LIMITS,
+  type BackupLimits,
+  type BackupManifest,
+  type ImportResult,
+} from './local/backup/format.ts'
+export {
+  MAX_RETENTION_DAYS,
+  RETENTION_SETTING,
+  type PurgeResult,
+  type RetentionService,
+} from './local/retention.ts'
+export type { DataSummary, StatsService, WorkspaceStats } from './local/stats.ts'
+export { openDeviceDatabase, type DeviceDatabase } from './open.ts'
