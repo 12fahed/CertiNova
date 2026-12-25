@@ -10,3 +10,6 @@ engineStrict: true
 allowBuilds:
   esbuild: true
   workerd: true
+permissions:
+  vue-router:
+    skills: false

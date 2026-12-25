@@ -1,0 +1,154 @@
+# @certinova/storage
+
+Data on the device for personal workspaces (ADR [001](../../docs/adr/001-build-local-first.md), [016](../../docs/adr/016-online-team-workspaces.md)): the SQLite schema, migrations, repositories, backup and the retention rule.
+
+| Entry                     | Runs in             | Use                                                                          |
+| ------------------------- | ------------------- | ---------------------------------------------------------------------------- |
+| `@certinova/storage/web`  | Browser main thread | `openLocalDatabase()`: SQLite WASM on OPFS in a worker                       |
+| `@certinova/storage`      | Anywhere            | Types, `DataSource` interfaces, SQLite repositories, migrations, backup code |
+| `@certinova/storage/node` | Node                | `openNodeDriver()` on `node:sqlite`, for tests and scripts                   |
+
+## Open the database in the web app
+
+```ts
+import { openLocalDatabase } from '@certinova/storage/web'
+
+const result = await openLocalDatabase({ appVersion: '2.0.0' })
+
+switch (result.kind) {
+  case 'ready':
+    // result.data: DataSource, result.local: LocalServices
+    result.onLockLost(({ takeOver }) => {
+      // Another tab pressed "Use here". Every call now rejects with code 'lock-lost'.
+      // Show "CertiNova is open in another tab" with a "Use here" button that calls takeOver().
+    })
+    break
+  case 'busy':
+    // Another tab holds the database. "Use here" button: await result.takeOver()
+    break
+  case 'unsupported':
+    // Show a message for result.reason (see below). result.message has details.
+    break
+}
+```
+
+`openLocalDatabase()` never throws. `takeOver()` returns a new `OpenResult` (normally `ready`).
+
+```ts
+type OpenResult =
+  | {
+      kind: 'ready'
+      data: DataSource
+      local: LocalServices
+      persisted: boolean // browser promised not to evict the data
+      schemaVersion: number
+      onLockLost(listener: (event: { takeOver(): Promise<OpenResult> }) => void): () => void
+      requestPersistence(): Promise<boolean> // ask again, e.g. from a click
+      storageEstimate(): Promise<{ usage: number; quota: number } | null>
+      close(): Promise<void>
+    }
+  | { kind: 'busy'; takeOver(): Promise<OpenResult> }
+  | { kind: 'unsupported'; reason: UnsupportedReason; message: string }
+```
+
+| `reason`                | Meaning                                                             |
+| ----------------------- | ------------------------------------------------------------------- |
+| `no-worker`             | No Web Workers                                                      |
+| `no-web-locks`          | No Web Locks API                                                    |
+| `no-opfs`               | No Origin Private File System                                       |
+| `no-sync-access-handle` | OPFS without sync access handles (older Safari, some web views)     |
+| `storage-blocked`       | The browser refused storage, usually private browsing               |
+| `storage-full`          | Quota or disk is full                                               |
+| `schema-too-new`        | The database comes from a newer app version: ask the user to reload |
+| `init-failed`           | Anything else (WASM did not load, damaged file, timeout)            |
+
+Options: `filename`, `requestPersistence` (default `true`: calls `navigator.storage.persist()` at open; Firefox may show a prompt, so pass `false` and call `requestPersistence()` from a click if you prefer), `appVersion` (written into backups), `createWorker`, `timeoutMs`.
+
+### Rules for the UI
+
+- Keep the result in a `shallowRef` (or `markRaw` it). `data` and `local` are frozen plain objects of async functions.
+- Pass plain data. Arguments are copied with structured clone, and a Vue reactive proxy cannot be cloned: use `toRaw()` or a plain copy. A failed clone rejects with code `invalid`.
+- Errors are `StorageError` with a `code`: `not-found`, `invalid`, `conflict`, `closed`, `lock-lost`, `backup-invalid`, `backup-too-large`, `backup-unsupported`, `internal`.
+- One call is one message to the worker. Use the bulk methods (`createList` with `rows`, `replaceRows`, `appendRows`, `batches.create` with `rows`, `addRows`) instead of loops.
+
+## Data API
+
+`DataSource` (`src/data-source.ts`) is the same for both kinds of workspace. The Supabase adapter for team workspaces (P7) implements the same interfaces.
+
+| Repository       | Methods                                                                                                                                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspaces`     | `list()`, `get(id)`, `create({ name })`, `rename(id, name)`, `delete(id)`                                                                                                                                         |
+| `folders`        | `list(workspaceId)`, `get`, `create({ workspaceId, name, parentId? })`, `update(id, { name?, parentId? })`, `delete`                                                                                              |
+| `projects`       | `list(workspaceId, { folderId? })` (`null` = top level), `get`, `create({ workspaceId, name, folderId? })`, `update(id, { name?, folderId? })`, `delete`                                                          |
+| `designs`        | `list(projectId)`, `get`, `create({ projectId, name, document })`, `update(id, { name?, document? })`, `delete`                                                                                                   |
+| `designVersions` | `list(designId)` (newest first, no documents), `get(id)`, `save(designId, { label? })`, `restore(versionId)`, `rename(versionId, label)`, `delete`                                                                |
+| `assets`         | `list(workspaceId, { kind? })`, `get`, `create({ workspaceId, kind, name, mime, bytes })`, `bytes(id)`, `rename`, `delete`                                                                                        |
+| `recipients`     | `lists(projectId)`, `getList`, `createList({ projectId, name, columns, rows? })`, `updateList`, `deleteList`, `rows(listId, { offset?, limit? })`, `replaceRows`, `appendRows`, `updateRow`, `deleteRows(rowIds)` |
+| `batches`        | `list(projectId)`, `get`, `create({ projectId, kind, status?, designId?, recipientListId?, keyId?, rows? })`, `addRows`, `setStatus`, `rows(batchId, page?)`, `delete`                                            |
+| `keys`           | `list(workspaceId)`, `get`, `create({ workspaceId, label, publicKey, algorithm? })`, `rename`, `delete`. Public keys only.                                                                                        |
+| `settings`       | `get(key, workspaceId?)`, `set(key, value, workspaceId?)`, `delete`, `list(workspaceId?)`. No `workspaceId` = global.                                                                                             |
+| `outbox`         | `enqueue(kind, payload)`, `due({ now?, limit? })`, `retryLater(id, nextAttemptAt)`, `remove(ids)`, `count()`                                                                                                      |
+
+`LocalServices` exist only for data on the device:
+
+| Service     | Methods                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------- |
+| `backup`    | `exportWorkspace(workspaceId)` → `Uint8Array`, `importWorkspace(Uint8Array \| Blob)` → `ImportResult` |
+| `retention` | `getDays(workspaceId)`, `setDays(workspaceId, days \| null)`, `purge(now?)`                           |
+| `stats`     | `summary()` → counts and bytes per workspace, plus the database size ("Your data")                    |
+
+IDs are UUIDv7 strings. Times are epoch milliseconds. Names are trimmed and must be 1 to 200 characters.
+
+## Versions
+
+- "Save version" is `designVersions.save(designId, { label })` (reason `manual`).
+- `batches.create({ designId, ... })` snapshots the design first (reason `issue`) and stores the version ID on the batch, in the same transaction.
+- `restore(versionId)` snapshots the current document (reason `restore`), then replaces it.
+- Each design keeps its last 20 versions. Older versions are deleted when a new one is saved, except versions that a batch uses (`pinned: true`): those stay so the batch can be drawn again. A pinned version cannot be deleted by hand.
+
+## Backup file (`.certinova`)
+
+A ZIP (fflate) with one workspace. Not encrypted.
+
+```
+manifest.json            format "certinova-backup", formatVersion 1, schemaVersion, app { name, version },
+                         createdAt, workspace { id, name }, counts (rows per table, plus blobs)
+data/<table>.json        rows of workspaces, folders, projects, designs, design_versions, assets, keys,
+                         recipient_lists, recipient_rows, batches, batch_rows, settings
+blobs/<sha256>           asset files, stored without compression
+```
+
+Rows use the table's column names. JSON columns stay JSON, BLOB columns (public keys, records, signatures) are base64. Not included: global settings, the outbox and private keys (they never enter this database).
+
+Import checks everything before it writes: entry names, sizes declared in the ZIP (before inflating), manifest format, format version and schema version, the row counts, every column's type, that each reference points to a row in the same backup, the size and SHA-256 of each asset file. Then it inserts all rows in one transaction. If any ID in the backup already exists on this device, every row gets a new ID, all references are remapped and the workspace name gets " (imported)" added. Asset files that already exist (same SHA-256) are shared. Defaults for the limits are in `DEFAULT_BACKUP_LIMITS` (1 GiB file, 2 GiB unpacked, 20,000 entries, 50 MiB per asset file).
+
+## Remove recipients after N days
+
+A per-workspace setting, `recipients.retentionDays`, off by default. Set it with `retention.setDays(workspaceId, days)` (whole days, 1 to 3650; `null` turns it off).
+
+`purge()` runs each time the database opens and can be called at any time. For each workspace with the setting on, with `cutoff = now - days × 24 h`:
+
+- Each batch created before `cutoff` that is not purged yet: delete all its `batch_rows` (names, values, records, signatures). The batch row stays with its kind, status, row count, design version and dates, and gets `purgedAt = now`.
+- Each recipient list whose `updatedAt` is before `cutoff` and is not purged yet: delete all its rows. The list stays with its name and columns, and gets `purgedAt = now`. Any change to a list's rows updates `updatedAt` and clears `purgedAt`.
+
+Designs, versions, assets and settings are never purged.
+
+## Design
+
+- **Where repositories run.** In the worker, next to SQLite. The main thread calls them through a typed RPC: one message per method call, so a bulk insert of 20,000 rows is one message and one transaction. A transaction never spans messages, so calls from the UI cannot interleave inside it.
+- **Driver.** Repositories use the small `SqlDriver` interface (`all`, `get`, `run`, `runMany`, `exec`, `transaction`). `createSerializedDriver()` turns any synchronous SQLite (WASM oo1, `node:sqlite`) into it and runs one operation at a time. A native Tauri driver can implement `SqlDriver` directly.
+- **One tab.** The worker takes a Web Lock per database file. A second tab gets `busy`. `takeOver()` requests the lock with `steal: true`; the old worker closes the database, pauses the `opfs-sahpool` VFS (which releases the file handles) and tells its tab, which ends the worker. The new worker retries opening until the handles are free.
+- **OPFS VFS.** `opfs-sahpool`, so no COOP/COEP headers are needed. The app's Vite config sets `worker.format: 'es'` and excludes `@sqlite.org/sqlite-wasm` from dependency optimisation.
+
+## Schema
+
+Migrations live in `src/schema/migrations.ts`, append only. `migrate()` turns on foreign keys and runs each pending migration in its own transaction, tracked with `PRAGMA user_version`. A database from a newer app is refused (`schema-too-new`).
+
+## Tests
+
+```sh
+pnpm --filter @certinova/storage test           # node:sqlite, in-memory
+pnpm --filter @certinova/storage test:browser   # real WASM + OPFS in headless Chromium
+```
+
+The browser tests need `pnpm exec playwright install chromium` once.

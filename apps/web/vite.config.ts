@@ -10,4 +10,11 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // The database worker (@certinova/storage/web) is an ES module and loads sqlite3.wasm by URL.
+  worker: {
+    format: 'es',
+  },
+  optimizeDeps: {
+    exclude: ['@sqlite.org/sqlite-wasm'],
+  },
 })

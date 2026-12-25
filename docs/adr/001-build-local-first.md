@@ -1,6 +1,6 @@
 # 001. Build local-first with SQLite on the device
 
-- Status: Accepted
+- Status: Accepted. Team workspaces amended by [016](016-online-team-workspaces.md)
 - Date: 2026-12-08
 
 ## Context

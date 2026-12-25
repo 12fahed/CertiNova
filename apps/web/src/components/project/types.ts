@@ -1,0 +1,52 @@
+import type { BatchStatus } from '@certinova/storage'
+import type { ThumbnailTone, Crumb } from '@/components/workspace/types.ts'
+import type { ProjectProgress } from '@/lib/project-steps.ts'
+
+/** View models for the project page. Storage records are mapped into these. */
+export interface DesignSummary {
+  id: string
+  name: string
+  /** Latest saved version number; `null` until the first save. */
+  version: number | null
+  /** Known once the design format exists. */
+  pageSize: string | null
+  kind: string
+  tone: ThumbnailTone
+  /** Name of the team member holding the edit lock. Team workspaces only. */
+  lockedBy?: string
+}
+
+export interface RecipientListSummary {
+  id: string
+  name: string
+  rows: number
+  /** Where the rows came from, e.g. "participants.xlsx" or "pasted". */
+  source?: string
+  problems: number
+}
+
+export interface BatchSummary {
+  id: string
+  listName: string
+  designName: string
+  designVersion: number | null
+  status: BatchStatus
+  count: number
+  issuedAt: Date
+  revoked: number
+  /** Team workspaces only. */
+  issuedBy?: string
+}
+
+export interface ProjectSummary {
+  id: string
+  name: string
+  /** Folder path above the project. */
+  crumbs: Crumb[]
+  storedIn: 'device' | 'team'
+  updatedAt: Date
+  designs: DesignSummary[]
+  lists: RecipientListSummary[]
+  batches: BatchSummary[]
+  progress: ProjectProgress
+}
