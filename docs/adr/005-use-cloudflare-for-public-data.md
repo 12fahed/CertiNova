@@ -1,6 +1,6 @@
 # 005. Use Cloudflare for public data (Pages, Workers, D1, R2, Turnstile)
 
-- Status: Accepted. Storage amended by [015](015-use-supabase-storage-until-r2.md)
+- Status: Accepted. Storage amended by [015](015-use-supabase-storage-until-r2.md), registration by [017](017-verification-needs-an-account.md)
 - Date: 2026-12-08
 
 ## Context

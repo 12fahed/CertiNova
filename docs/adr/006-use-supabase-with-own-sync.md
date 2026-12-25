@@ -1,6 +1,6 @@
 # 006. Use Supabase with our own sync instead of PowerSync
 
-- Status: Accepted
+- Status: Superseded by [016](016-online-team-workspaces.md)
 - Date: 2026-12-08
 
 ## Context

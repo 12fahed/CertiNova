@@ -69,7 +69,7 @@ Do these steps:
    pnpm dev
    ```
 
-To work on Cloud Sync, start the local Supabase stack with `pnpm db:start`. This needs Docker. Stop it with `pnpm db:stop`.
+To work on accounts or team workspaces, start the local Supabase stack with `pnpm db:start`. This needs Docker. Stop it with `pnpm db:stop`.
 
 Use pnpm only. Do not use npm or yarn. They create a different lock file.
 

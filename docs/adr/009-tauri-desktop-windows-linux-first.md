@@ -1,6 +1,6 @@
 # 009. Ship a Tauri desktop app, Windows and Linux first
 
-- Status: Accepted
+- Status: Accepted. Scope amended by [018](018-desktop-generates-plain-certificates.md)
 - Date: 2026-12-08
 
 ## Context

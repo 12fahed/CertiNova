@@ -1,6 +1,6 @@
 # 010. Count issued batches anonymously, always on
 
-- Status: Accepted
+- Status: Superseded by [019](019-count-usage-anonymously-per-install.md)
 - Date: 2026-12-08
 
 ## Context

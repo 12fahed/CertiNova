@@ -24,11 +24,12 @@ Version 2 does not import data from these versions. See [ADR 014](./docs/adr/014
 
 ## Key ideas
 
-- **Local-first.** Your data stays in SQLite on your device. The app works offline and installs as a PWA. See [ADR 001](./docs/adr/001-build-local-first.md).
+- **No sign-in needed.** Make certificates without an account. Your personal workspace stays in SQLite on your device. The app works offline and installs as a PWA. See [ADR 001](./docs/adr/001-build-local-first.md).
+- **Teams when you sign in.** Sign in to work with a team in a shared online workspace and to issue verifiable certificates. See [ADR 016](./docs/adr/016-online-team-workspaces.md) and [ADR 017](./docs/adr/017-verification-needs-an-account.md).
 - **No certificate storage on servers.** Your device draws the PDFs. We never upload them. See [ADR 002](./docs/adr/002-no-server-certificate-storage.md).
-- **Signed QR codes.** Each QR code holds a record signed with the issuer's Ed25519 key. Verification does not need our database. See [ADR 003](./docs/adr/003-signed-record-in-qr-code.md).
-- **Free.** No paid plans. Public data runs on the Cloudflare free tier. Cloud Sync for teams is optional.
-- **Desktop app.** A Tauri app for Windows and Linux comes later. See [ADR 009](./docs/adr/009-tauri-desktop-windows-linux-first.md).
+- **Signed QR codes.** Each verifiable certificate holds a record signed with the issuer's Ed25519 key. Anyone can check it in a browser. See [ADR 003](./docs/adr/003-signed-record-in-qr-code.md).
+- **Free.** No paid plans. Public data runs on the Cloudflare free tier.
+- **Desktop app.** A Tauri app for Windows and Linux comes after the web launch. It makes unlimited plain certificates, fully offline, without verification. See [ADR 018](./docs/adr/018-desktop-generates-plain-certificates.md).
 
 ## Repository layout
 
@@ -41,10 +42,10 @@ Version 2 does not import data from these versions. See [ADR 014](./docs/adr/014
 | `packages/record`   | Signed record format: CBOR encoding and Ed25519 signatures (MIT) |
 | `packages/render`   | Layout engine with canvas and PDF painters                       |
 | `packages/storage`  | SQLite schema and data access for the browser and the desktop    |
-| `packages/sync`     | Cloud Sync protocol for Supabase                                 |
+| `packages/sync`     | Supabase access for accounts and team workspaces                 |
 | `packages/ui`       | Shared UI components (shadcn-vue, Tailwind 4)                    |
 | `workers/directory` | Cloudflare Worker for issuers, keys and revocation lists         |
-| `supabase`          | Supabase migrations and config for Cloud Sync                    |
+| `supabase`          | Supabase migrations and config for accounts and teams            |
 | `docs/adr`          | Architecture decision records                                    |
 
 ## Getting started
@@ -88,7 +89,7 @@ Do these steps:
    pnpm test
    ```
 
-To work on Cloud Sync, start the local Supabase stack. This needs Docker.
+To work on accounts or team workspaces, start the local Supabase stack. This needs Docker.
 
 ```bash
 pnpm db:start
