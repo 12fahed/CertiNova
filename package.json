@@ -1,39 +1,40 @@
 {
   "name": "certinova",
-  "version": "1.0.0",
-  "description": "CertiNova - Bulk Certificate Generation Platform",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev:backend": "cd certinova-backend && npm run dev",
-    "dev:frontend": "cd certinova-frontend && npm run dev",
-    "build": "npm run build:frontend",
-    "build:frontend": "cd certinova-frontend && npm run build",
-    "build:backend": "cd certinova-backend && npm run build",
-    "start": "npm run start:frontend",
-    "start:frontend": "cd certinova-frontend && npm run start",
-    "start:backend": "cd certinova-backend && npm run start",
-    "install:all": "npm install && cd certinova-frontend && npm install && cd ../certinova-backend && npm install",
-    "lint": "cd certinova-frontend && npm run lint",
-    "prepare": "husky",
-    "precommit": "bash .husky/pre-commit",
-    "check:backend": "cd certinova-backend && npm run check",
-    "check:frontend": "cd certinova-frontend && npm run check",
-    "check:all": "npm run check:backend && npm run check:frontend",
-    "supabase": "npx --yes supabase@2.122.1",
-    "db:codegen": "sh scripts/db-codegen.sh",
-    "db:test": "npx --yes supabase@2.122.1 test db"
+    "dev": "pnpm --parallel --filter \"./apps/*\" --filter \"./workers/*\" dev",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "prepare": "husky"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2",
-    "husky": "^9.1.7"
-  },
-  "engines": {
-    "node": ">=18.0.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/12fahed/CertiNova.git"
-  },
-  "author": "fahed-khan",
-  "license": "ISC"
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-vue": "10.13.0",
+    "globals": "17.15.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2",
+    "supabase": "3.5.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vue-eslint-parser": "10.5.1"
+  }
 }

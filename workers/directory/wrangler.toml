@@ -1,0 +1,19 @@
+name = "certinova-directory"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = true
+
+# Placeholders: create the resources, then paste the real values here.
+#   pnpm --filter @certinova/directory exec wrangler d1 create certinova-directory
+#   pnpm --filter @certinova/directory exec wrangler r2 bucket create certinova-designs
+[[d1_databases]]
+binding = "DB"
+database_name = "certinova-directory"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "DESIGNS"
+bucket_name = "certinova-designs"

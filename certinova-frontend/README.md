@@ -1,1 +1,0 @@
-# CertiNova - Bulk Certificate Generator

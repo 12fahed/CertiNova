@@ -1,22 +1,48 @@
 # Architecture decision records
 
-Each file records one decision for the revamp. Copy `0000-template.md` for a new one.
+An architecture decision record (ADR) records one important decision about the design of CertiNova. It states the context, the decision and the consequences. ADRs help new contributors understand why the project works as it does.
 
-| ADR | Title | Status |
-|---|---|---|
-| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
-| [0002](0002-use-monorepo-layout.md) | Use one monorepo with app folders | Accepted |
-| [0003](0003-use-flask-for-backend.md) | Use Python and Flask for the backend | Accepted |
-| [0004](0004-use-vue-and-frappe-ui.md) | Use Vue 3 and Frappe UI for the frontend | Accepted |
-| [0005](0005-use-supabase-postgres.md) | Use Supabase Postgres with SQL migrations | Accepted |
-| [0006](0006-use-supabase-auth-with-hasura.md) | Use Supabase Auth with Hasura JWT claims | Accepted |
-| [0007](0007-put-hasura-between-frontend-and-backend.md) | Put Hasura between the frontend and the backend | Accepted |
-| [0008](0008-store-recipients-as-plain-rows.md) | Store recipient data as plain rows | Accepted |
-| [0009](0009-support-organisations-with-roles.md) | Support organisations with many members | Accepted |
-| [0010](0010-render-in-browser-and-server.md) | Render in the browser and on the server | Accepted |
-| [0011](0011-one-time-cutover-with-legacy-unlock.md) | Do a one-time cutover and unlock old data later | Accepted |
-| [0012](0012-use-supabase-storage.md) | Use Supabase Storage for all files | Accepted |
-| [0013](0013-show-name-on-verify-by-default.md) | Show the recipient name on verify by default | Accepted |
-| [0014](0014-host-on-hasura-cloud-and-render.md) | Host on Hasura Cloud, Render and a static host | Accepted |
-| [0015](0015-generate-types-from-schema.md) | Generate types from the schema | Accepted |
-| [0016](0016-expose-verify-through-native-query.md) | Expose verify through a Hasura native query | Accepted |
+We use the format from Michael Nygard. Each record is one Markdown file in this folder.
+
+## When to write an ADR
+
+Write an ADR when a change does one of these:
+
+- Adds, removes or replaces a framework, a library with wide use, or a hosted service.
+- Changes how data is stored, synced, signed or verified.
+- Changes a public format, such as the signed record or the directory API.
+- Changes the licence, the environments or the release targets.
+
+Do not write an ADR for a bug fix or a small refactor.
+
+## How to add an ADR
+
+1. Copy `000-template.md` to a new file.
+2. Give the file the next free number and a short name, for example `015-use-x-for-y.md`.
+3. Write the title as an action, for example "Use X for Y".
+4. Set the status to `Proposed`.
+5. Fill in the Context, Decision and Consequences sections.
+6. Add a row to the index table below.
+7. Open a pull request. Discuss the ADR in the pull request.
+8. Set the status to `Accepted` when a maintainer approves it.
+
+Do not edit the decision of an accepted ADR. To change a decision, write a new ADR. Set the old ADR status to `Superseded by NNN`.
+
+## Index
+
+| ADR                                             | Title                                                              | Status   |
+| ----------------------------------------------- | ------------------------------------------------------------------ | -------- |
+| [001](001-build-local-first.md)                 | Build local-first with SQLite on the device                        | Accepted |
+| [002](002-no-server-certificate-storage.md)     | Do not store generated certificates on servers                     | Accepted |
+| [003](003-signed-record-in-qr-code.md)          | Put a signed record in the QR code (Ed25519, deterministic CBOR)   | Accepted |
+| [004](004-one-layout-engine-two-painters.md)    | Use one layout engine with two painters                            | Accepted |
+| [005](005-use-cloudflare-for-public-data.md)    | Use Cloudflare for public data (Pages, Workers, D1, R2, Turnstile) | Accepted |
+| [006](006-use-supabase-with-own-sync.md)        | Use Supabase with our own sync instead of PowerSync                | Accepted |
+| [007](007-plain-rows-with-rls.md)               | Store recipient data as plain rows with RLS when synced            | Accepted |
+| [008](008-use-vue-tailwind-shadcn.md)           | Use Vue 3, Tailwind 4 and shadcn-vue                               | Accepted |
+| [009](009-tauri-desktop-windows-linux-first.md) | Ship a Tauri desktop app, Windows and Linux first                  | Accepted |
+| [010](010-count-batches-anonymously.md)         | Count issued batches anonymously, always on                        | Accepted |
+| [011](011-license-agpl-and-mit.md)              | License apps under AGPL-3.0 and the record library under MIT       | Accepted |
+| [012](012-two-environments.md)                  | Run two environments: local and production                         | Accepted |
+| [013](013-support-english-only.md)              | Support English only                                               | Accepted |
+| [014](014-no-legacy-migration.md)               | Do not migrate legacy data                                         | Accepted |

@@ -1,8 +1,10 @@
+import '@fontsource-variable/instrument-sans'
+import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/source-serif-4'
 import { createApp } from 'vue'
-import urql from '@urql/vue'
 import App from './App.vue'
-import { graphqlClient } from './lib/graphql'
-import { router } from './router'
-import './style.css'
+import { followSystemColorScheme } from './lib/color-scheme.ts'
+import './styles/main.css'
 
-createApp(App).use(router).use(urql, graphqlClient).mount('#app')
+followSystemColorScheme()
+createApp(App).mount('#app')
