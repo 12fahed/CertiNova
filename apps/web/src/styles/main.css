@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Raw palette. Components use the semantic tokens below, never these. */
+:root {
+  --cn-ivory: #faf9f5;
+  --cn-white: #ffffff;
+  --cn-sand: #f0eee6;
+  --cn-oat: #e3dacc;
+  --cn-slate: #141413;
+  --cn-stone: #5e5d59;
+  --cn-clay: #d97757;
+  --cn-clay-deep: #ae5630;
+  --cn-clay-ink: #9a4a2a;
+  --cn-clay-soft: #f5e6de;
+}
+
+:root {
+  --background: var(--cn-ivory);
+  --foreground: var(--cn-slate);
+  --surface: var(--cn-white);
+  --sand: var(--cn-sand);
+  --oat: var(--cn-oat);
+  --muted-text: var(--cn-stone);
+
+  --brand: var(--cn-clay);
+  --brand-ink: var(--cn-clay-ink);
+  --brand-soft: var(--cn-clay-soft);
+  --action: var(--cn-clay-deep);
+  --action-hover: var(--cn-clay-ink);
+  --on-action: var(--cn-white);
+
+  --good: #4f6b3a;
+  --good-soft: #eef1e6;
+  --warn: #8a5a12;
+  --warn-soft: #f7eedb;
+  --bad: #a3362e;
+  --bad-soft: #f7e4e0;
+  --info: #2f5e8c;
+  --info-soft: #e6eef6;
+
+  --border: rgba(31, 30, 29, 0.15);
+  --ring: var(--cn-clay);
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #1f1e1d;
+  --foreground: var(--cn-ivory);
+  --surface: #262624;
+  --sand: #30302e;
+  --oat: #3e3d39;
+  --muted-text: #a8a59c;
+
+  --brand: var(--cn-clay);
+  --brand-ink: #f0a788;
+  --brand-soft: #3a2820;
+  --action: var(--cn-clay);
+  --action-hover: #e58e6f;
+  --on-action: var(--cn-slate);
+
+  --good: #a3bf85;
+  --good-soft: #262e1f;
+  --warn: #e0b061;
+  --warn-soft: #33291a;
+  --bad: #eb8c80;
+  --bad-soft: #3b2421;
+  --info: #8db4db;
+  --info-soft: #1e2a37;
+
+  --border: rgba(250, 249, 245, 0.15);
+}
+
+@theme inline {
+  --font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-sand: var(--sand);
+  --color-oat: var(--oat);
+
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  /* shadcn-vue names, mapped onto the palette */
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--action);
+  --color-primary-foreground: var(--on-action);
+  --color-secondary: var(--sand);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--sand);
+  --color-muted-foreground: var(--muted-text);
+  --color-accent: var(--oat);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--bad);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-serif;
+  }
+}

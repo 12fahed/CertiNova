@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+  - workers/*
+
+# pnpm 11+ only reads auth and registry settings from .npmrc.
+saveExact: true
+engineStrict: true
+
+allowBuilds:
+  esbuild: true
+  workerd: true

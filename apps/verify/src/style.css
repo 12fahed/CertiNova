@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  --bg: #faf9f5;
+  --text: #141413;
+  --muted: #5e5d59;
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1f1e1d;
+    --text: #faf9f5;
+    --muted: #a8a59c;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+h1 {
+  font-family: Georgia, serif;
+  font-weight: 600;
+}
+
+p {
+  color: var(--muted);
+}
