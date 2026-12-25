@@ -4,11 +4,40 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Free, local-first bulk certificate generator and verifier." />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>CertiNova</title>
+    <script>
+      // Apply the saved theme before first paint; src/lib/color-scheme.ts takes over after load.
+      try {
+        var saved = localStorage.getItem('certinova:color-scheme')
+        var dark =
+          saved === 'dark' ||
+          (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <p
+        style="
+          max-width: 32rem;
+          margin: 4rem auto;
+          padding: 0 1.5rem;
+          font-family: system-ui, sans-serif;
+        "
+      >
+        CertiNova needs JavaScript. Turn it on, or open CertiNova in Chrome, Edge, Firefox or Safari
+        17 or newer.
+      </p>
+    </noscript>
+    <script nomodule>
+      document.getElementById('app').innerHTML =
+        '<p style="max-width:32rem;margin:4rem auto;padding:0 1.5rem;font-family:system-ui,sans-serif">' +
+        'This browser is too old for CertiNova. Open it in the latest Chrome, Edge or Firefox, or Safari 17 or newer.</p>'
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

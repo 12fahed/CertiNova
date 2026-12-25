@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { FileQuestion, House } from '@lucide/vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppLogo from '@/components/layout/AppLogo.vue'
+import AppRail from '@/components/layout/AppRail.vue'
+import ProjectHeader from '@/components/project/ProjectHeader.vue'
+import StepStrip from '@/components/project/StepStrip.vue'
+import { Button } from '@/components/ui/button/index.ts'
+import { useCapabilities } from '@/composables/useCapabilities.ts'
+import { useProjectSummary } from '@/composables/useProjectSummary.ts'
+import { formatDay } from '@/lib/format.ts'
+import { deriveSteps, type StepId } from '@/lib/project-steps.ts'
+
+const route = useRoute()
+const capabilities = useCapabilities()
+const projectId = computed(() => String(route.params['projectId'] ?? ''))
+const { project, loading } = useProjectSummary(projectId)
+
+const steps = computed(() =>
+  project.value ? deriveSteps(project.value.progress, capabilities.value) : [],
+)
+const activeStep = computed(() => (route.meta.step ?? null) as StepId | null)
+
+const status = computed(() => {
+  if (!project.value) return ''
+  const where = project.value.storedIn === 'device' ? 'Saved on this device' : 'Saved to your team'
+  return `${where} · edited ${formatDay(project.value.updatedAt)}`
+})
+
+function testExport(): void {
+  // Test export arrives with issuing.
+}
+</script>
+
+<template>
+  <div class="min-h-svh md:flex">
+    <div
+      class="sticky top-0 z-30 flex items-center gap-2 border-b border-hairline bg-sidebar px-3 py-2 md:hidden"
+    >
+      <RouterLink to="/" aria-label="CertiNova home" class="rounded-lg px-1">
+        <AppLogo />
+      </RouterLink>
+      <Button variant="ghost" size="icon" class="ml-auto" as-child>
+        <RouterLink to="/" aria-label="Home"><House aria-hidden="true" /></RouterLink>
+      </Button>
+    </div>
+    <aside
+      class="sticky top-0 hidden h-svh w-16 shrink-0 border-r border-hairline bg-sidebar md:block"
+      aria-label="Sidebar"
+    >
+      <AppRail />
+    </aside>
+    <main id="main" class="flex min-w-0 flex-1 flex-col gap-6 px-5 pt-6 pb-12 md:px-10">
+      <template v-if="project">
+        <ProjectHeader
+          :name="project.name"
+          :crumbs="project.crumbs"
+          :status="status"
+          :issue-to="`/projects/${project.id}/issue`"
+          @test-export="testExport"
+        />
+        <StepStrip :steps="steps" :project-id="project.id" :active-id="activeStep" />
+        <RouterView :project="project" />
+      </template>
+      <p v-else-if="loading" class="text-sm text-muted-foreground" role="status">
+        Loading project…
+      </p>
+      <EmptyState
+        v-else
+        :icon="FileQuestion"
+        title="Project not found"
+        description="It may have been deleted, or it belongs to another workspace."
+      >
+        <Button as-child><RouterLink to="/">Back to projects</RouterLink></Button>
+      </EmptyState>
+    </main>
+  </div>
+</template>

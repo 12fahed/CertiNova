@@ -1,0 +1,46 @@
+import { computed, inject, ref, type App, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import {
+  capabilitiesFor,
+  detectPlatform,
+  type AuthState,
+  type Capabilities,
+  type Platform,
+} from '@/lib/capabilities.ts'
+
+export interface CapabilitiesContext {
+  readonly capabilities: ComputedRef<Capabilities>
+  /** Set by the auth layer (P7). Ignored on desktop, which never signs in. */
+  readonly auth: Ref<AuthState>
+}
+
+const key: InjectionKey<CapabilitiesContext> = Symbol('capabilities')
+
+export interface CapabilitiesOptions {
+  platform?: Platform
+  auth?: AuthState
+}
+
+export function createCapabilities(options: CapabilitiesOptions = {}) {
+  const platform = options.platform ?? detectPlatform()
+  const auth = ref<AuthState>(options.auth ?? 'signed-out')
+  const context: CapabilitiesContext = {
+    auth,
+    capabilities: computed(() => capabilitiesFor(platform, auth.value)),
+  }
+  return {
+    ...context,
+    install(app: App): void {
+      app.provide(key, context)
+    },
+  }
+}
+
+export function useCapabilities(): ComputedRef<Capabilities> {
+  return useCapabilitiesContext().capabilities
+}
+
+export function useCapabilitiesContext(): CapabilitiesContext {
+  const context = inject(key, null)
+  if (!context) throw new Error('useCapabilities() needs the capabilities plugin')
+  return context
+}
