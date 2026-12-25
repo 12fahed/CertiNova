@@ -135,15 +135,17 @@
     // The maximum file size allowed (e.g. "5MB", "500KB").
     "file_size_limit": "50MiB",
 
-    // Uncomment to configure local storage buckets
-    // "buckets": {
-    //   "images": {
-    //     "public": false,
-    //     "file_size_limit": "50MiB",
-    //     "allowed_mime_types": ["image/png", "image/jpeg"],
-    //     "objects_path": "./images"
-    //   }
-    // },
+    // Read and written only by the directory Worker over S3 (ADR 015).
+    "buckets": {
+      "design-snapshots": {
+        "public": false,
+        "file_size_limit": "10MiB"
+      },
+      "backups": {
+        "public": false,
+        "file_size_limit": "50MiB"
+      }
+    },
 
     // Allow connections via S3 compatible clients
     "s3_protocol": {

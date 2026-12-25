@@ -1,5 +1,10 @@
 export interface Bindings {
   DB: D1Database
-  DESIGNS: R2Bucket
   TURNSTILE_SECRET_KEY: string
+  STORAGE_S3_ENDPOINT: string
+  STORAGE_S3_REGION: string
+  STORAGE_BUCKET_DESIGNS: string
+  STORAGE_BUCKET_BACKUPS: string
+  STORAGE_ACCESS_KEY_ID: string
+  STORAGE_SECRET_ACCESS_KEY: string
 }

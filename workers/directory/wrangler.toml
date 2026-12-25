@@ -2,18 +2,17 @@ name = "certinova-directory"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
+# Object storage over S3: Supabase Storage now, R2 later (ADR 015).
+# Local values live in .dev.vars. Production values are set in the Cloudflare dashboard.
+keep_vars = true
+
 [observability]
 enabled = true
 
-# Placeholders: create the resources, then paste the real values here.
+# Placeholder: create the database, then paste the real ID here.
 #   pnpm --filter @certinova/directory exec wrangler d1 create certinova-directory
-#   pnpm --filter @certinova/directory exec wrangler r2 bucket create certinova-designs
 [[d1_databases]]
 binding = "DB"
 database_name = "certinova-directory"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
-
-[[r2_buckets]]
-binding = "DESIGNS"
-bucket_name = "certinova-designs"
