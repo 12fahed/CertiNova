@@ -4,7 +4,7 @@ CertiNova is a free tool to generate certificates in bulk and to verify them.
 It draws every certificate on your device. Each certificate has a QR code with a signed record. Anyone can scan the code and verify the certificate in a browser.
 
 <p>
-  <a href="https://discord.gg/sQ4sSMRjP"><img src="https://img.shields.io/badge/Discord-Join%20Discord-5865F2?logo=discord&logoColor=white" alt="Join Discord"></a>
+  <a href="https://discord.gg/MURy4QARpd"><img src="https://img.shields.io/badge/Discord-Join%20Discord-5865F2?logo=discord&logoColor=white" alt="Join Discord"></a>
   <a href="https://github.com/12fahed/CertiNova/issues"><img src="https://img.shields.io/github/issues/12fahed/CertiNova" alt="GitHub issues"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
 </p>
@@ -101,10 +101,11 @@ Stop it with `pnpm db:stop`.
 - [Architecture decision records](./docs/adr/README.md)
 - [Contributing guide](./CONTRIBUTING.md)
 - [Code of Conduct](./CODE_OF_CONDUCT.md)
+- [Security policy](./SECURITY.md)
 
 ## Community
 
-- Ask questions on [Discord](https://discord.gg/sQ4sSMRjP).
+- Ask questions on [Discord](https://discord.gg/MURy4QARpd).
 - Report bugs and request features in [GitHub Issues](https://github.com/12fahed/CertiNova/issues).
 - Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you open a pull request.
 

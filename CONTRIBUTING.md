@@ -17,7 +17,7 @@ The old code (Express, MongoDB, Next.js, and the Flask and Hasura revamp) is arc
 3. Give the steps to reproduce the bug.
 4. Give your environment: operating system, browser, and app version or commit.
 
-Do not report security problems in a public issue. Use the "Security Issue" contact link on the new issue page.
+Do not report security problems in a public issue. Follow the [security policy](./SECURITY.md).
 
 ### Suggest a feature
 
@@ -169,7 +169,7 @@ CertiNova is licensed under AGPL-3.0-only. `packages/record` is licensed under M
 
 ## Join the community
 
-If you have questions or want to discuss the project, join our [Discord Server](https://discord.gg/sQ4sSMRjP).
+If you have questions or want to discuss the project, join our [Discord Server](https://discord.gg/MURy4QARpd).
 
 ---
 
