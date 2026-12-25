@@ -5,14 +5,27 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./png": "./src/png.ts",
+    "./pdf": "./src/pdf.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "vectors": "node scripts/generate-vectors.ts && prettier --write test-vectors/v1.json"
   },
   "devDependencies": {
+    "@types/qrcode": "1.5.6",
+    "@vitest/browser-playwright": "5.1.2",
+    "jsqr": "1.4.0",
+    "playwright": "1.66.1",
+    "qrcode": "1.5.4",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@noble/ed25519": "3.3.0",
+    "@noble/hashes": "2.5.1"
   }
 }
