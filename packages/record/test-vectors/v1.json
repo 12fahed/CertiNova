@@ -1,0 +1,734 @@
+{
+  "format": "certinova-record",
+  "version": 1,
+  "signaturePrefix": "certinova:v1:",
+  "verifyOrigin": "https://verify.example",
+  "keys": [
+    {
+      "name": "issuer-a",
+      "seed": "66c9bf3fb98fe0f990b0348582288ae36df1b79bea4a13d712402c67d6d36559",
+      "publicKey": "caaf05be00a1e5c61835e3f6d4573c6a31a1651b2a9ed0d954d6a6ec7220ea4d",
+      "keyId": "451275f2299c5134"
+    },
+    {
+      "name": "issuer-b",
+      "seed": "b61f59d63ec184a13c1c7b329613197887607f871da68f7e5364ba60583a4be9",
+      "publicKey": "34484a1fee856fa113c3fac31ed1724f93dd49dfb2242eeb537b7c2b2acf729a",
+      "keyId": "b963e95bd5d84e65"
+    }
+  ],
+  "valid": [
+    {
+      "name": "plain",
+      "description": "Recipient name in clear, no optional keys.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "acb7d14243eacebc4bb641234b0a223b",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "n": "Ada Lovelace",
+        "p": "Introduction to Computing"
+      },
+      "cbor": "a6616b48451275f2299c5134616e6c416461204c6f76656c61636561707819496e74726f64756374696f6e20746f20436f6d707574696e67617419513461760162696450acb7d14243eacebc4bb641234b0a223b",
+      "signature": "8cfc5d8fc5985b5357c5551ad21a5bc94890ee3360b0daab70385a24b8c12fa3093ae090239081618c69aa74300dc99d97d131d01a7f2188e65c93cdbf557d02",
+      "url": "https://verify.example/#pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFCst9FCQ-rOvEu2QSNLCiI7.jPxdj8WYW1NXxVUa0hpbyUiQ7jNgsNqrcDhaJLjBL6MJOuCQI5CBYYxpqnQwDcmdl9Ex0Bp_IYjmXJPNv1V9Ag",
+      "urlBytes": 223,
+      "urlSize": "ok",
+      "shortId": "NJVX-2GJ3"
+    },
+    {
+      "name": "privacy",
+      "description": "Privacy mode: salted name hash instead of the name.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "024f6e4af0c44085502c37479573c996",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "h": "213e928245a4cde41d8422a6d7cc7433",
+        "s": "7a2ec9135770e53f",
+        "p": "Introduction to Computing"
+      },
+      "cbor": "a7616850213e928245a4cde41d8422a6d7cc7433616b48451275f2299c513461707819496e74726f64756374696f6e20746f20436f6d707574696e676173487a2ec9135770e53f617419513461760162696450024f6e4af0c44085502c37479573c996",
+      "signature": "a4db51ed45d1382ad626a22e4c669ea95d29a9c053ed79768a7d75c443d1929525e27a918941bc2daecffeebc9dff5deb725d1e93221cd1184a38388ed651b00",
+      "url": "https://verify.example/#p2FoUCE-koJFpM3kHYQiptfMdDNha0hFEnXyKZxRNGFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXNIei7JE1dw5T9hdBlRNGF2AWJpZFACT25K8MRAhVAsN0eVc8mW.pNtR7UXROCrWJqIuTGaeqV0pqcBT7Xl2in11xEPRkpUl4nqRiUG8La7P_uvJ3_XetyXR6TIhzRGEo4OI7WUbAA",
+      "urlBytes": 243,
+      "urlSize": "ok",
+      "shortId": "097P-WJQG",
+      "matchingNames": ["Ada Lovelace", "  ada   LOVELACE ", "ADA\tLOVELACE"],
+      "nonMatchingNames": ["Ada Byron", "AdaLovelace"]
+    },
+    {
+      "name": "sample",
+      "description": "Test export: sample flag z = 1.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "6d614c187d515986b3a9a33de6fa8584",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "n": "Ada Lovelace",
+        "p": "Introduction to Computing",
+        "z": 1
+      },
+      "cbor": "a7616b48451275f2299c5134616e6c416461204c6f76656c61636561707819496e74726f64756374696f6e20746f20436f6d707574696e676174195134617601617a01626964506d614c187d515986b3a9a33de6fa8584",
+      "signature": "b2d626fc9a05b58041f1853d1517eaec0a7bb2a88b7c221228217e31f335adde7aa4195f4976ec7fdbf8dc86299e55e4963bc7eb92798a27678fbfd335136409",
+      "url": "https://verify.example/#p2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWF6AWJpZFBtYUwYfVFZhrOpoz3m-oWE.stYm_JoFtYBB8YU9FRfq7Ap7sqiLfCISKCF-MfM1rd56pBlfSXbsf9v43IYpnlXkljvH65J5iidnj7_TNRNkCQ",
+      "urlBytes": 227,
+      "urlSize": "ok",
+      "shortId": "DNGM-R63X"
+    },
+    {
+      "name": "expiry",
+      "description": "Expiry date two years after issue.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "e7281c16fa35201ea36f4396722b7428",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "n": "Ada Lovelace",
+        "p": "Introduction to Computing",
+        "x": 21519
+      },
+      "cbor": "a7616b48451275f2299c5134616e6c416461204c6f76656c61636561707819496e74726f64756374696f6e20746f20436f6d707574696e676174195134617601617819540f62696450e7281c16fa35201ea36f4396722b7428",
+      "signature": "f226614f6a83fe9aa5d037decf85f6d9249ee99eda12c0f2645d619a1e3b6ed27cac0dbde2de55d99583a0fac93c4b42785cd69db34be9e0cb783d9e2c134a04",
+      "url": "https://verify.example/#p2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWF4GVQPYmlkUOcoHBb6NSAeo29DlnIrdCg.8iZhT2qD_pql0Dfez4X22SSe6Z7aEsDyZF1hmh47btJ8rA294t5V2ZWDoPrJPEtCeFzWnbNL6eDLeD2eLBNKBA",
+      "urlBytes": 230,
+      "urlSize": "ok",
+      "shortId": "WWM1-R5QT"
+    },
+    {
+      "name": "expiry-same-day",
+      "description": "Expiry equal to the issue date is allowed.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "fd66f0f124b8a9b78bfa5f15e2b96804",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "n": "Ada Lovelace",
+        "p": "Introduction to Computing",
+        "x": 20788
+      },
+      "cbor": "a7616b48451275f2299c5134616e6c416461204c6f76656c61636561707819496e74726f64756374696f6e20746f20436f6d707574696e676174195134617601617819513462696450fd66f0f124b8a9b78bfa5f15e2b96804",
+      "signature": "b3c73ffe0fff5f24f41e1ce522a177cd3040977d7c93227d0b66f3dc6cd80e2b2d622b2a58d186724c2917ebaa8a49988b000f2fecbc4b530c35156f3b997207",
+      "url": "https://verify.example/#p2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWF4GVE0YmlkUP1m8PEkuKm3i_pfFeK5aAQ.s8c__g__XyT0HhzlIqF3zTBAl318kyJ9C2bz3GzYDistYisqWNGGckwpF-uqikmYiwAPL-y8S1MMNRVvO5lyBw",
+      "urlBytes": 230,
+      "urlSize": "ok",
+      "shortId": "ZNKF-1W94"
+    },
+    {
+      "name": "design-hash",
+      "description": "Design hash of the published design snapshot.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "950fe37a7c69e191a9fc95c9ed4e98d2",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "n": "Ada Lovelace",
+        "p": "Introduction to Computing",
+        "d": "ca268cedb6880b633788492a19963b0a"
+      },
+      "cbor": "a7616450ca268cedb6880b633788492a19963b0a616b48451275f2299c5134616e6c416461204c6f76656c61636561707819496e74726f64756374696f6e20746f20436f6d707574696e67617419513461760162696450950fe37a7c69e191a9fc95c9ed4e98d2",
+      "signature": "802819e3ec114bdf68df73fc02989000c214ede399d0ce59de6633b4e2e378f0cd9de4fc58121a529b496ee40082350970a582a340ed64e4e6aaf469b24b270b",
+      "url": "https://verify.example/#p2FkUMomjO22iAtjN4hJKhmWOwpha0hFEnXyKZxRNGFubEFkYSBMb3ZlbGFjZWFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXQZUTRhdgFiaWRQlQ_jenxp4ZGp_JXJ7U6Y0g.gCgZ4-wRS99o33P8ApiQAMIU7eOZ0M5Z3mYztOLjePDNneT8WBIaUptJbuQAgjUJcKWCo0DtZOTmqvRpsksnCw",
+      "urlBytes": 249,
+      "urlSize": "ok",
+      "shortId": "JM7Y-6YKW"
+    },
+    {
+      "name": "devanagari",
+      "description": "Unicode name, project and field values in Devanagari.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "219a21d4c42dfe7b0c377cd8b9bee8cb",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "n": "अनन्या शर्मा",
+        "p": "हिंदी कार्यशाला",
+        "f": {
+          "course": "संगणक विज्ञान"
+        }
+      },
+      "cbor": "a76166a166636f757273657825e0a4b8e0a482e0a497e0a4a3e0a49520e0a4b5e0a4bfe0a49ce0a58de0a49ee0a4bee0a4a8616b48451275f2299c5134616e7822e0a485e0a4a8e0a4a8e0a58de0a4afe0a4be20e0a4b6e0a4b0e0a58de0a4aee0a4be6170782be0a4b9e0a4bfe0a482e0a4a6e0a58020e0a495e0a4bee0a4b0e0a58de0a4afe0a4b6e0a4bee0a4b2e0a4be617419513461760162696450219a21d4c42dfe7b0c377cd8b9bee8cb",
+      "signature": "dfd4e123994aab2ab8948090eb9c5f82529b5ce5f141018b74a0b228737da86559312885e405a7405a04e4780fcb8d07aceff6c680b8a841532e5be4f85be600",
+      "url": "https://verify.example/#p2FmoWZjb3Vyc2V4JeCkuOCkguCkl-Cko-CklSDgpLXgpL_gpJzgpY3gpJ7gpL7gpKhha0hFEnXyKZxRNGFueCLgpIXgpKjgpKjgpY3gpK_gpL4g4KS24KSw4KWN4KSu4KS-YXB4K-CkueCkv-CkguCkpuClgCDgpJXgpL7gpLDgpY3gpK_gpLbgpL7gpLLgpL5hdBlRNGF2AWJpZFAhmiHUxC3-eww3fNi5vujL.39ThI5lKqyq4lICQ65xfglKbXOXxQQGLdKCyKHN9qGVZMSiF5AWnQFoE5HgPy40HrO_2xoC4qEFTLlvk-FvmAA",
+      "urlBytes": 343,
+      "urlSize": "ok",
+      "shortId": "46D2-3N64"
+    },
+    {
+      "name": "devanagari-privacy",
+      "description": "Privacy mode with a Devanagari name.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "89fcad74fcc8afcf4d298477752e1fd2",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "h": "70b715579547ecf8e90d29c5050e147a",
+        "s": "351c9671c98a90ef",
+        "p": "Introduction to Computing"
+      },
+      "cbor": "a761685070b715579547ecf8e90d29c5050e147a616b48451275f2299c513461707819496e74726f64756374696f6e20746f20436f6d707574696e67617348351c9671c98a90ef61741951346176016269645089fcad74fcc8afcf4d298477752e1fd2",
+      "signature": "83d42ba80991068c2e49fce2dd8edb296e96b1be11fc9dac47f2e7d27af663b07d3ee1f1e2c0f7c273087ea50223f6928dd22cebccbd341bff59c317e866920a",
+      "url": "https://verify.example/#p2FoUHC3FVeVR-z46Q0pxQUOFHpha0hFEnXyKZxRNGFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXNINRyWccmKkO9hdBlRNGF2AWJpZFCJ_K10_Mivz00phHd1Lh_S.g9QrqAmRBowuSfzi3Y7bKW6Wsb4R_J2sR_Ln0nr2Y7B9PuHx4sD3wnMIfqUCI_aSjdIs68y9NBv_WcMX6GaSCg",
+      "urlBytes": 243,
+      "urlSize": "ok",
+      "shortId": "H7YA-TX7W",
+      "matchingNames": [" अनन्या   शर्मा "],
+      "nonMatchingNames": ["अनन्या"]
+    },
+    {
+      "name": "many-placeholders",
+      "description": "Twelve design placeholders in f.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "29085499de49813d4ff521a093dc9889",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "n": "Ada Lovelace",
+        "p": "Introduction to Computing",
+        "f": {
+          "field_01": "Value 1",
+          "field_02": "Value 2",
+          "field_03": "Value 3",
+          "field_04": "Value 4",
+          "field_05": "Value 5",
+          "field_06": "Value 6",
+          "field_07": "Value 7",
+          "field_08": "Value 8",
+          "field_09": "Value 9",
+          "field_10": "Value 10",
+          "field_11": "Value 11",
+          "field_12": "Value 12"
+        }
+      },
+      "cbor": "a76166ac686669656c645f30316756616c75652031686669656c645f30326756616c75652032686669656c645f30336756616c75652033686669656c645f30346756616c75652034686669656c645f30356756616c75652035686669656c645f30366756616c75652036686669656c645f30376756616c75652037686669656c645f30386756616c75652038686669656c645f30396756616c75652039686669656c645f31306856616c7565203130686669656c645f31316856616c7565203131686669656c645f31326856616c7565203132616b48451275f2299c5134616e6c416461204c6f76656c61636561707819496e74726f64756374696f6e20746f20436f6d707574696e6761741951346176016269645029085499de49813d4ff521a093dc9889",
+      "signature": "cb3288b00127da616113a24e5cf6e639bcbee8a29e612a1b76bd7c023869f56b252a599367fb16c432bd826b79efe5203d796bef210227463fe7e40d344e6e0e",
+      "url": "https://verify.example/#p2FmrGhmaWVsZF8wMWdWYWx1ZSAxaGZpZWxkXzAyZ1ZhbHVlIDJoZmllbGRfMDNnVmFsdWUgM2hmaWVsZF8wNGdWYWx1ZSA0aGZpZWxkXzA1Z1ZhbHVlIDVoZmllbGRfMDZnVmFsdWUgNmhmaWVsZF8wN2dWYWx1ZSA3aGZpZWxkXzA4Z1ZhbHVlIDhoZmllbGRfMDlnVmFsdWUgOWhmaWVsZF8xMGhWYWx1ZSAxMGhmaWVsZF8xMWhWYWx1ZSAxMWhmaWVsZF8xMmhWYWx1ZSAxMmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFApCFSZ3kmBPU_1IaCT3JiJ.yzKIsAEn2mFhE6JOXPbmOby-6KKeYSobdr18Ajhp9WslKlmTZ_sWxDK9gmt57-UgPXlr7yECJ0Y_5-QNNE5uDg",
+      "urlBytes": 503,
+      "urlSize": "ok",
+      "shortId": "5445-96EY"
+    },
+    {
+      "name": "all-optional",
+      "description": "Privacy mode with fields, expiry, design hash and sample flag.",
+      "key": "issuer-b",
+      "record": {
+        "v": 1,
+        "id": "ab81c4562862573b29b1855e6aedba5b",
+        "k": "b963e95bd5d84e65",
+        "t": 20788,
+        "h": "2b8e143f90249256d550b51596cf37f1",
+        "s": "c5b84dc64f978f03",
+        "p": "Introduction to Computing",
+        "f": {
+          "grade": "A",
+          "hours": "40"
+        },
+        "x": 21519,
+        "d": "97aa5116275f7b845194205653973255",
+        "z": 1
+      },
+      "cbor": "ab61645097aa5116275f7b8451942056539732556166a2656772616465614165686f7572736234306168502b8e143f90249256d550b51596cf37f1616b48b963e95bd5d84e6561707819496e74726f64756374696f6e20746f20436f6d707574696e67617348c5b84dc64f978f036174195134617601617819540f617a0162696450ab81c4562862573b29b1855e6aedba5b",
+      "signature": "3295e2fa5eb0fb0591036b0d7f91ba0ea4f490052e012557e133f47186a4191343fcdcdc8adb75849610753d99b7fb7d3af92eab07d9af7779ef13976923c101",
+      "url": "https://verify.example/#q2FkUJeqURYnX3uEUZQgVlOXMlVhZqJlZ3JhZGVhQWVob3Vyc2I0MGFoUCuOFD-QJJJW1VC1FZbPN_Fha0i5Y-lb1dhOZWFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXNIxbhNxk-XjwNhdBlRNGF2AWF4GVQPYXoBYmlkUKuBxFYoYlc7KbGFXmrtuls.MpXi-l6w-wWRA2sNf5G6DqT0kAUuASVX4TP0cYakGRND_Nzcitt1hJYQdT2Zt_t9OvkuqwfZr3d57xOXaSPBAQ",
+      "urlBytes": 306,
+      "urlSize": "ok",
+      "shortId": "NE0W-8NH8",
+      "matchingNames": ["grace hopper"],
+      "nonMatchingNames": ["Grace Murray Hopper"]
+    },
+    {
+      "name": "large",
+      "description": "Long field values that push the URL past the warning threshold.",
+      "key": "issuer-a",
+      "record": {
+        "v": 1,
+        "id": "466150e3e2b9a6a17af6a009f2a90c64",
+        "k": "451275f2299c5134",
+        "t": 20788,
+        "n": "Ada Lovelace",
+        "p": "Introduction to Computing",
+        "f": {
+          "note_1": "Line 1: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "note_2": "Line 2: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "note_3": "Line 3: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "note_4": "Line 4: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "note_5": "Line 5: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "note_6": "Line 6: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "cbor": "a76166a6666e6f74655f3178444c696e6520313a20787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878666e6f74655f3278444c696e6520323a20787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878666e6f74655f3378444c696e6520333a20787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878666e6f74655f3478444c696e6520343a20787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878666e6f74655f3578444c696e6520353a20787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878666e6f74655f3678444c696e6520363a20787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878616b48451275f2299c5134616e6c416461204c6f76656c61636561707819496e74726f64756374696f6e20746f20436f6d707574696e67617419513461760162696450466150e3e2b9a6a17af6a009f2a90c64",
+      "signature": "8bfa92aef800d1dc896e7dbb2fdb2d22bb0f4975f4498945ee97b4e32d107fa2eb186e942cda24a94a56a77c3a0fc36ca10cfa2c87957cc3b0e421625e284301",
+      "url": "https://verify.example/#p2FmpmZub3RlXzF4RExpbmUgMTogeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4Zm5vdGVfMnhETGluZSAyOiB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHhmbm90ZV8zeERMaW5lIDM6IHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eGZub3RlXzR4RExpbmUgNDogeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4Zm5vdGVfNXhETGluZSA1OiB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHhmbm90ZV82eERMaW5lIDY6IHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eGFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBGYVDj4rmmoXr2oAnyqQxk.i_qSrvgA0dyJbn27L9stIrsPSXX0SYlF7pe04y0Qf6LrGG6ULNokqUpWp3w6D8NsoQz6LIeVfMOw5CFiXihDAQ",
+      "urlBytes": 843,
+      "urlSize": "warn",
+      "shortId": "8SGN-1RZ2"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "truncated",
+      "description": "Record cut short by one byte.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX0.3GOXrZ4BxlqZ42ryZl_SE75WKi0vcMQ8Zswoc6S2ekKa1kbXmgEQqLREk1dG8rUFCME1kaNEqf9fhZ4yHz1RBg",
+      "error": "cbor_truncated"
+    },
+    {
+      "name": "trailing-bytes",
+      "description": "One extra byte after the map.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1hAA.nl83hDceVNztVpW4jEr8a6zp3N2M1HST5WDcFiynxzR4qE0VPr8meguKHNMB6abVoDQ7fY95d1U58oS-ykLcDg",
+      "error": "cbor_trailing_bytes"
+    },
+    {
+      "name": "non-shortest-uint",
+      "description": "t encoded with a 4-byte argument where 2 bytes suffice.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBoAAFE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.97GthBi1rWAZsL-v0jLCEecwTEc8E3ewjtOCiw9z6wlmcFHmg28I2QmDcHpvmnoI7l4XwwznUUGVcFkQxQmrCw",
+      "error": "cbor_non_canonical"
+    },
+    {
+      "name": "non-shortest-small-uint",
+      "description": "v = 1 encoded with a 1-byte argument.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2GAFiaWRQb3qusaAlTm056YNwAB19YQ.buZQt3TYM7fBQ8ne9dPsZgKkn62Uww9ITBgaWEz22Js1PqN1OUMUEdLegh5fTal_6ldLlbxgLa0TLD3QCwkbAg",
+      "error": "cbor_non_canonical"
+    },
+    {
+      "name": "non-shortest-text-length",
+      "description": "Text length 12 encoded with a 1-byte argument.",
+      "fragment": "pmFrSEUSdfIpnFE0YW54DEFkYSBMb3ZlbGFjZWFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.CbnatgECGXL7kxljfBFNFu2hzkIgIAU6aUDT9t6WwVjM7cE2ZkrRuXBJF1Yk_Tlq9iaSkRlApYJ35I1huE0nBg",
+      "error": "cbor_non_canonical"
+    },
+    {
+      "name": "non-shortest-map-length",
+      "description": "Map length 6 encoded with a 1-byte argument.",
+      "fragment": "uAZha0hFEnXyKZxRNGFubEFkYSBMb3ZlbGFjZWFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.elxe0qN6p5ClLqmDeo1fpMr-G4jZrmCgA4Wrng0nLihL8pwtqtfs9wLlyotp8BL6k1DZw73d2EiCQywbiL1XBg",
+      "error": "cbor_non_canonical"
+    },
+    {
+      "name": "non-shortest-uint64",
+      "description": "t encoded with an 8-byte argument.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBsAAAAAAABRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.qKFhYHAGq0pOcrf0x9h2ibaJdtB6r-6xChM6n3OdhOi7g8CwsDk7cp4BCz07u-YjWWuWk7LyVx0cICH6SA6YBg",
+      "error": "cbor_non_canonical"
+    },
+    {
+      "name": "uint-above-2^53",
+      "description": "t = 2^53, above the safe integer range.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBsAIAAAAAAAAGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.omUaneCBHtB9lkITeeK9Ak8y_zlzQgNexcyN61CCDbaS0dVajqtB4sTFMAMTXcIz2Wbc0ntIR5uJcDI7KZ-UCA",
+      "error": "cbor_int_out_of_range"
+    },
+    {
+      "name": "indefinite-map",
+      "description": "Indefinite-length map.",
+      "fragment": "v2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h_w.r2EEJO_djuLjlPb26gJyN0z1YCVeKfjiUl_Xhd7kkG4FFABBnSKORjXgzL3l9AhxyKHR5fllwW69H5ctN1zrAQ",
+      "error": "cbor_indefinite_length"
+    },
+    {
+      "name": "indefinite-text",
+      "description": "Name as an indefinite-length text string.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5_bEFkYSBMb3ZlbGFjZf9hcHgZSW50cm9kdWN0aW9uIHRvIENvbXB1dGluZ2F0GVE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.l5_PXOWk3eEJQmIqcDAZpJmRYXS5j4vYTS7mGNKrhfsAgDuVRok73Sax4J_QiTxZcIcVllx09dcj8bYZyWCPAw",
+      "error": "cbor_indefinite_length"
+    },
+    {
+      "name": "unsorted-keys",
+      "description": "Keys \"n\" and \"k\" swapped.",
+      "fragment": "pmFubEFkYSBMb3ZlbGFjZWFrSEUSdfIpnFE0YXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.IBCdz_s_F_5S6aiWtuf4IYschG565jA1K6XU4vfg_Q2G2CcBo9hmhHXUWKCiTYFttCfnNf-refkrTV471SxsDQ",
+      "error": "cbor_unsorted_keys"
+    },
+    {
+      "name": "unsorted-id-first",
+      "description": "Key \"id\" placed first. Encoded keys sort by length first, so \"id\" comes last.",
+      "fragment": "pmJpZFBveq6xoCVObTnpg3AAHX1hYWtIRRJ18imcUTRhbmxBZGEgTG92ZWxhY2VhcHgZSW50cm9kdWN0aW9uIHRvIENvbXB1dGluZ2F0GVE0YXYB.p8b7FSWsXmII2K_K9roPqgdijIqzBAxfpQaGQZcwQ8B4frmTfsbfMgioE0c28D0PGBzgZPxCFcxCxDwrsce3Bw",
+      "error": "cbor_unsorted_keys"
+    },
+    {
+      "name": "duplicate-key",
+      "description": "Key \"p\" appears twice.",
+      "fragment": "p2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhcGVPdGhlcmF0GVE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.YrthdBoFF2oGPQcI_Wzf45HA2XwRfNB_9zmW4nrZ0HBJNYLh4rsrMs--sfAyC3eC9JVysqINqm9S1i0LBs2MBA",
+      "error": "cbor_duplicate_key"
+    },
+    {
+      "name": "reserved-additional-info",
+      "description": "Additional info 28 is reserved.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBxhdgFiaWRQb3qusaAlTm056YNwAB19YQ.KNE6gzKvomksu29tffZI-_axjdsEI-QaXEmppTmIGSQyLqQntk8J2SwgAftoaBvuWslnoYDP8vcN1DJilz-aCA",
+      "error": "cbor_malformed"
+    },
+    {
+      "name": "float",
+      "description": "t as a float64.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdPtA1E0AAAAAAGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.DK0Wl4s33oqzDRA9w-rq8HgPeo8llkpmJHo1BiyRTygGBcPGImDp3NjbGSt4byxaQKghz1yZcc7-H3U19wxxDQ",
+      "error": "cbor_unsupported_type"
+    },
+    {
+      "name": "negative-int",
+      "description": "t as a negative integer.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdCBhdgFiaWRQb3qusaAlTm056YNwAB19YQ.TPo4t9RQzQ4Ii56AoDc4Q4gBSqB7m4sC2oqydkqdlTBkZEggUUW92KX6WzIAPVWfOxC8P4Af0oahms46NBlYCw",
+      "error": "cbor_unsupported_type"
+    },
+    {
+      "name": "tag",
+      "description": "t wrapped in tag 1 (epoch time).",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdMEZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.JV_l7HZ3XY_yqldjc-qoeJ3DjsvQ6XgDwu1RoYOC4V4vgA2HvMvB0CVk0vKoaZZxZmDJerYhkwBxeU047NLuDA",
+      "error": "cbor_unsupported_type"
+    },
+    {
+      "name": "array",
+      "description": "p as an array.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXCAYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.DliARyA2m15uvMJjpdt76_gCVJhWPT7YNTM4nwI8VYD1NToLrC6wTqiIjwu2gG6_7nYOYEvAdzIIhBujQ2GvCA",
+      "error": "cbor_unsupported_type"
+    },
+    {
+      "name": "non-text-key",
+      "description": "A map key that is an integer.",
+      "fragment": "pwAAYWtIRRJ18imcUTRhbmxBZGEgTG92ZWxhY2VhcHgZSW50cm9kdWN0aW9uIHRvIENvbXB1dGluZ2F0GVE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.oRDiKn4WqP11u3jxXMoV5ya_C9eebrfBvc5IGeGo0TVVEAtZeCQaFYzJzrccUEq2v0fADwvhS5_cWnYrOFobDg",
+      "error": "cbor_unsupported_type"
+    },
+    {
+      "name": "invalid-utf8",
+      "description": "Name with an invalid UTF-8 byte.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5jQf9CYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.LeXF67q2w6xHpFKYb9kDbYanlY3tPJ6gu6mlTeR0iradxT4-Ld3sA-0ZnuoJ8ME3yKZq9cAmz_R1M7Xa8DrUAw",
+      "error": "cbor_invalid_utf8"
+    },
+    {
+      "name": "overlong-utf8",
+      "description": "Name with an overlong UTF-8 encoding of \"/\".",
+      "fragment": "pmFrSEUSdfIpnFE0YW5iwK9hcHgZSW50cm9kdWN0aW9uIHRvIENvbXB1dGluZ2F0GVE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.LL5N0zW1DTQl72jqNxjwVq58ZM2EQPYikNzYlQHlOb0WTZBbHRZUPwm_Sa8P-p2m4-dGFsxA1dHBKXG-Q43LCg",
+      "error": "cbor_invalid_utf8"
+    },
+    {
+      "name": "not-a-map",
+      "description": "Top-level item is a text string.",
+      "fragment": "aWNlcnRpbm92YQ.Kv_QDwRrXNDaU-BuREzVQgkHiWDtzR31ILgZeRnVt3zQkSIl_GVF3maq-x7T8E9wRuNloW0Rfp1045ru47URCg",
+      "error": "record_not_map"
+    },
+    {
+      "name": "version-2",
+      "description": "Format version 2.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AmJpZFBveq6xoCVObTnpg3AAHX1h.DqoW8To_aYSisnQITxNpjq2uM8fRcS9Upo1HjtIQ0lZPbCxjqWxb-0kV0JrEx8ITUK9sXCD5tKliDg6Ve-5DAw",
+      "error": "record_unsupported_version"
+    },
+    {
+      "name": "version-text",
+      "description": "Version as the text \"1\".",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2YTFiaWRQb3qusaAlTm056YNwAB19YQ.6K7Y-ERdKqjgVeKWeubv3iAvfjUtXoqlwpaTj3haICjRcyJh9W2A9U_RuUJPWJ4CYxlaXswTJmgQYMDt2oWIBA",
+      "error": "record_unsupported_version"
+    },
+    {
+      "name": "missing-version",
+      "description": "No \"v\" key.",
+      "fragment": "pWFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGJpZFBveq6xoCVObTnpg3AAHX1h.byfofaBtIllz3aiuI7x4wJl5TX8zDtQhPMqSyjxAZtkcqFCnkcBvz9WmeDNnw8zde_3GAhV-JrS048kkUcjMBg",
+      "error": "record_missing_field"
+    },
+    {
+      "name": "unknown-map-key",
+      "description": "Extra key \"q\".",
+      "fragment": "p2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhcWF4YXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.cI7guZG3YUnT9XBijmXbwaaqYjLUbSWVU6bjq8wgZEBM5yiZtJrmuHjq0Y9UniVtuMazoYXum87JqO5RvMBACg",
+      "error": "record_unknown_key"
+    },
+    {
+      "name": "missing-id",
+      "description": "No \"id\" key.",
+      "fragment": "pWFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AQ.p9su-LpU7fooE3OWTsmjXfiNP4gGJfvNZ9S2SCTaKATGf5IMFH7dwMDPeXVkfFtIbJvixF65ksmvq82C1zO9Bw",
+      "error": "record_missing_field"
+    },
+    {
+      "name": "missing-key-id",
+      "description": "No \"k\" key.",
+      "fragment": "pWFubEFkYSBMb3ZlbGFjZWFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.P35TKkg_7sVklUR-MJYN_X7vdKu6wo1vj5NiJl1SS_ub0_oANYNPUU5DN44IvD4EQkyIv06lMNJ4mnUpb0ZiDw",
+      "error": "record_missing_field"
+    },
+    {
+      "name": "missing-issue-date",
+      "description": "No \"t\" key.",
+      "fragment": "pWFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdgFiaWRQb3qusaAlTm056YNwAB19YQ.EcmCp1O4IQGG_X7-hRjqusU4Z5d8ILms2IAkPvqf-RIoDM0ChQXCUoldwrVxBL_nnolve7lfIj2YhABVJ3ckBA",
+      "error": "record_missing_field"
+    },
+    {
+      "name": "missing-project",
+      "description": "No \"p\" key.",
+      "fragment": "pWFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.g5LeIxXh8yQ3r2yA_biID3Ioh4G7V7qqb5xT_c3jQ5DaQI-Qm0AUtq1W9ZhGztVgz_jJ1bpccxdF0hZyXAkGCQ",
+      "error": "record_missing_field"
+    },
+    {
+      "name": "missing-name",
+      "description": "Neither \"n\" nor \"h\" and \"s\".",
+      "fragment": "pWFrSEUSdfIpnFE0YXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.mF0zP1fckcXijnGQYQvo3VwrCpxqZA2IhGHUNW_gHmvk_GlU1WAbuEOef5FC1khdXEFt4pMPsDM3zWvWGdZFBw",
+      "error": "record_missing_field"
+    },
+    {
+      "name": "name-and-hash",
+      "description": "Both \"n\" and \"h\" with \"s\".",
+      "fragment": "qGFoULQlCgIzAjhCSJrS-mTaqdZha0hFEnXyKZxRNGFubEFkYSBMb3ZlbGFjZWFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXNIgGOglcd1WadhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.nFkLQG7dVdMqQ9Dyc2jv48E_XY1D4a8o6_2edAuo8AohFKyeUa356DHih6Y2cd9sv3TCBp_qkgDEAQcfleuFBA",
+      "error": "record_name_conflict"
+    },
+    {
+      "name": "hash-without-salt",
+      "description": "\"h\" without \"s\".",
+      "fragment": "pmFoULQlCgIzAjhCSJrS-mTaqdZha0hFEnXyKZxRNGFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.jWDS7epTDV-orSmZUGNMs8BE9je6SqYbw34w80a1jydD2HCVHz-aWQUo72yxm8GM7thAgOfl2JGvc2WAMhzMCg",
+      "error": "record_incomplete_privacy"
+    },
+    {
+      "name": "salt-without-hash",
+      "description": "\"s\" without \"h\".",
+      "fragment": "pmFrSEUSdfIpnFE0YXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhc0iAY6CVx3VZp2F0GVE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.68GumpszkLFjouODU_Ys4iRZsVsuDvze3LfHDc7ez7vnAWuNs2M3R3_5wdxzL8cOYB_AwaYPcId_4HpCeIlWAw",
+      "error": "record_incomplete_privacy"
+    },
+    {
+      "name": "id-15-bytes",
+      "description": "\"id\" is 15 bytes.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZE89nNYqItY6kwEBjIIMM7M.8D1lM7OSv5xqGjpP1A4lrYiajv0nrqrN2wJml1Ea5MXg56RmWl87O94W-hCJ6DOXc9OO1QTyogJc-iMrg1JGCQ",
+      "error": "record_invalid_length"
+    },
+    {
+      "name": "key-id-7-bytes",
+      "description": "\"k\" is 7 bytes.",
+      "fragment": "pmFrR0USdfIpnFFhbmxBZGEgTG92ZWxhY2VhcHgZSW50cm9kdWN0aW9uIHRvIENvbXB1dGluZ2F0GVE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.1IEblyTvgd7TBwHvHY4rW2wK0HQy3rseR2SX_qe40-1Wi0FliF_-nyhAREAjbOYvTO_bqW_0a04cU-1Nzt-FDQ",
+      "error": "record_invalid_length"
+    },
+    {
+      "name": "hash-15-bytes",
+      "description": "\"h\" is 15 bytes.",
+      "fragment": "p2FoT7QlCgIzAjhCSJrS-mTaqWFrSEUSdfIpnFE0YXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhc0iAY6CVx3VZp2F0GVE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.X_YzaN_U7-8-ltDBucDd8vEJKneaSqwDnXILBlQoB3BCz8yVdfOMKHiI2TQuG2JKrcPSYtSezzpF2UqwdeEcAQ",
+      "error": "record_invalid_length"
+    },
+    {
+      "name": "salt-9-bytes",
+      "description": "\"s\" is 9 bytes.",
+      "fragment": "p2FoULQlCgIzAjhCSJrS-mTaqdZha0hFEnXyKZxRNGFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXNJgGOglcd1WacFYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.4_GI-09TF6kAFeJCPU_2siwUkSFBtoD3hpMnsjSgYPwybuV2yX6626_gU-7rayHzhWpiTN2RSAfL_VJi44CADw",
+      "error": "record_invalid_length"
+    },
+    {
+      "name": "design-hash-17-bytes",
+      "description": "\"d\" is 17 bytes.",
+      "fragment": "p2FkUcd7lGSp5XxWEKQPEoHcmjXfYWtIRRJ18imcUTRhbmxBZGEgTG92ZWxhY2VhcHgZSW50cm9kdWN0aW9uIHRvIENvbXB1dGluZ2F0GVE0YXYBYmlkUG96rrGgJU5tOemDcAAdfWE.qvXme7KT-RDvyq2g7LTDRWwgzdGJxTNaqu_NXg8ElbGF9yESYiw9ELeZdUmjTIBNLVQk_sC4l9FfgSTCrd3wAg",
+      "error": "record_invalid_length"
+    },
+    {
+      "name": "id-as-text",
+      "description": "\"id\" as a text string.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZHAwMTIzNDU2Nzg5YWJjZGVm.FGRbxMB-mTiISGI9Zmdnfu-okspBV2usVOCXFmf7JigfUQUfh8heuTgrK4aFKZ94FWap4n67y3Oq04CWNNUpCQ",
+      "error": "record_invalid_field"
+    },
+    {
+      "name": "empty-name",
+      "description": "\"n\" is the empty string.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5gYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.Hz3CkpCl1hP6Km74rYGaTIr1V5NgOsLZaGfRZku7NuxmtOBgd2VrxrNZ_EI8KLkvCHONGnIhhw8lQ8fvZCSMBw",
+      "error": "record_invalid_field"
+    },
+    {
+      "name": "empty-project",
+      "description": "\"p\" is the empty string.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXBgYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.w3oNCA1GtP2NlsCKJJc0aBNUpuMkGhJMLTYJupFfJBbe1kiSqKIxvSGIrx1HKGEVnRnE_FfVjd16kM6Fk5qQAg",
+      "error": "record_invalid_field"
+    },
+    {
+      "name": "issue-date-as-text",
+      "description": "\"t\" as text.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdGoyMDI2LTEyLTAxYXYBYmlkUG96rrGgJU5tOemDcAAdfWE.neruPH33GamYKjilE7N2Xgu8DOYc2Pzd2kQ6uroIaGXSVROT2TCAJmWv9KSCqXD4r2emCpe_f-KGL3RwJy-4BA",
+      "error": "record_invalid_field"
+    },
+    {
+      "name": "empty-fields",
+      "description": "\"f\" present as an empty map. It must be omitted.",
+      "fragment": "p2FmoGFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.bikXAL7iHVMuKeqox3jWhu2OMEtkVLuLj6360FBd7jZARziTb5Q3j4k7xAB-pZhU1A2T25RUh6DCFV7IWDMlAQ",
+      "error": "record_empty_fields"
+    },
+    {
+      "name": "field-not-text",
+      "description": "A value in \"f\" is an integer.",
+      "fragment": "p2FmoWVncmFkZQFha0hFEnXyKZxRNGFubEFkYSBMb3ZlbGFjZWFweBlJbnRyb2R1Y3Rpb24gdG8gQ29tcHV0aW5nYXQZUTRhdgFiaWRQb3qusaAlTm056YNwAB19YQ.WPDLM-2IeN1DGdIBpeI3dooS96TApNC9zS1740hgC7uhSyV0W2PrPl3tT_vWB_R86xvuTtw2fDSQYwB9C94ECw",
+      "error": "record_invalid_field"
+    },
+    {
+      "name": "expiry-before-issue",
+      "description": "\"x\" is one day before \"t\".",
+      "fragment": "p2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWF4GVEzYmlkUG96rrGgJU5tOemDcAAdfWE.Vb-4xRWyCxn__GWY6Wfq-53LmVG7KaSxVHwExJragbuQz7ILWILNyp6JHMfHwXooEVgkacaTWeV_-DaSFPenDA",
+      "error": "record_expiry_before_issue"
+    },
+    {
+      "name": "sample-zero",
+      "description": "\"z\" = 0. Non-sample records omit \"z\".",
+      "fragment": "p2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWF6AGJpZFBveq6xoCVObTnpg3AAHX1h.w3WO_VqoJwxOvLWQt_2Yo7ll2ug8xzSrl9HoOYyppkqCC677dB15bHFeKK84NCO7tIN3-lm7u_ySfb667ac-Cg",
+      "error": "record_invalid_sample_flag"
+    },
+    {
+      "name": "sample-two",
+      "description": "\"z\" = 2.",
+      "fragment": "p2FrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWF6AmJpZFBveq6xoCVObTnpg3AAHX1h.daFWUUzpCJWwSYKvwogzy_qHUPulh-xu3hcUHmilgeAcZxLe5ucrLGtppzSs_rG2Nj5bfZ_CN-i6nvjy3YHRBA",
+      "error": "record_invalid_sample_flag"
+    },
+    {
+      "name": "bad-signature",
+      "description": "First signature byte flipped.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.TevVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7kDg",
+      "error": "signature_invalid"
+    },
+    {
+      "name": "wrong-prefix",
+      "description": "Signed with prefix \"certinova:v2:\".",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.ITs3a5A2oICQproTJwxvEDOOmbHn-KSXK1Li8MAsEQSSkchUTbEfA-3gnM6zkdJF4PXaNAsb47v5qqpPZgFwAQ",
+      "error": "signature_invalid"
+    },
+    {
+      "name": "no-prefix",
+      "description": "Signature over the CBOR bytes without the prefix.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.mJm9uuCMkDXDla0wL8cIptMyrXFt7sA7I5rUeXNdSL6qdB3LuT80OdCpOFI0lvE0qXiCcBYu2ltApvDzB1stAA",
+      "error": "signature_invalid"
+    },
+    {
+      "name": "signature-63-bytes",
+      "description": "Signature truncated to 63 bytes.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.TOvVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7k",
+      "error": "signature_bad_length"
+    },
+    {
+      "name": "unknown-issuer-key",
+      "description": "Key ID not in the key list.",
+      "fragment": "pmFrSCerGJbX3xCWYW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.FaaFBLrCQhJfHNSE1HsQjE0m6k8tQ58hQ6icrMWn8F7Ciy59oSSR9VN1o_WMRCpQ5yUubBq7XbomKgSW1ZhLAg",
+      "error": "unknown_key"
+    },
+    {
+      "name": "base64url-standard-alphabet",
+      "description": "Record uses \"+\" from the standard base64 alphabet.",
+      "fragment": "pmFr+EUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.TOvVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7kDg",
+      "error": "base64url_invalid"
+    },
+    {
+      "name": "base64url-padding",
+      "description": "Signature with \"=\" padding.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.TOvVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7kDg==",
+      "error": "base64url_invalid"
+    },
+    {
+      "name": "base64url-trailing-bits",
+      "description": "Last signature character has non-zero unused bits.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.TOvVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7kDh",
+      "error": "base64url_invalid"
+    },
+    {
+      "name": "base64url-impossible-length",
+      "description": "Record part has length 4n + 1.",
+      "fragment": "AAAAA.TOvVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7kDg",
+      "error": "base64url_invalid"
+    },
+    {
+      "name": "fragment-without-dot",
+      "description": "Fragment has no \".\" separator.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1hTOvVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7kDg",
+      "error": "url_malformed"
+    },
+    {
+      "name": "fragment-three-parts",
+      "description": "Fragment has two \".\" separators.",
+      "fragment": "pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFBveq6xoCVObTnpg3AAHX1h.TOvVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7kDg.TOvVrj6fmt_vMmIa4h7VudPYxH6AC3-TzU_5HPZSPa5hNOM1CvaYDsEwKLSKCZEJl0Ssug8pBjhTLLJPKT7kDg",
+      "error": "url_malformed"
+    }
+  ],
+  "names": [
+    {
+      "input": "Ada Lovelace",
+      "normalised": "ada lovelace",
+      "salt": "801be8ab5e607545",
+      "hash": "86d95f1afc7af519e8bc3d75421e7bfb"
+    },
+    {
+      "input": "  Ada \t\n Lovelace  ",
+      "normalised": "ada lovelace",
+      "salt": "884c12dab21f1804",
+      "hash": "f29f6a1ce13ff2dc75c0720690cdc66e"
+    },
+    {
+      "input": "ADA LOVELACE",
+      "normalised": "ada lovelace",
+      "salt": "c966c5878a6b5cae",
+      "hash": "91ff1cc8cf32ee39357ad15852e015f6"
+    },
+    {
+      "input": "Ada Lovelace",
+      "normalised": "ada lovelace",
+      "salt": "3a1d70844c115542",
+      "hash": "264d012848381dfe013e7de584fa5e82"
+    },
+    {
+      "input": "﻿Ada Lovelace　",
+      "normalised": "ada lovelace",
+      "salt": "6974f647fe70af0d",
+      "hash": "c50568336a820984867c16545d4217ea"
+    },
+    {
+      "input": "Zoë Saldaña",
+      "normalised": "zoë saldaña",
+      "salt": "4783f0d76b08312b",
+      "hash": "6f2ecb4a3478cd9413c4641ad6926a8c"
+    },
+    {
+      "input": "Zoë Saldaña",
+      "normalised": "zoë saldaña",
+      "salt": "87fd003223571f5b",
+      "hash": "98811c077552f901e5846955604d2216"
+    },
+    {
+      "input": "İstanbul Öğrenci",
+      "normalised": "i̇stanbul öğrenci",
+      "salt": "7de0d173ccab3de1",
+      "hash": "a76fe2ca1dfaa1c26d1b61b3241b5130"
+    },
+    {
+      "input": "ΟΔΥΣΣΕΥΣ",
+      "normalised": "οδυσσευς",
+      "salt": "d72124358c3f57c8",
+      "hash": "e2ecd0b05c656bbb1231c1b67de6ec3c"
+    },
+    {
+      "input": "अनन्या शर्मा",
+      "normalised": "अनन्या शर्मा",
+      "salt": "d539fe27e1d5cf85",
+      "hash": "14f24732d49978cf1f2a289c1641b67f"
+    },
+    {
+      "input": "Straße",
+      "normalised": "straße",
+      "salt": "82da7189f0867ef0",
+      "hash": "48b3195b2b78b9cc9f774009daa2711e"
+    }
+  ],
+  "shortIds": [
+    {
+      "input": "0123-4567",
+      "parsed": "0123-4567"
+    },
+    {
+      "input": "abcd-efgh",
+      "parsed": "ABCD-EFGH"
+    },
+    {
+      "input": "ABCDEFGH",
+      "parsed": "ABCD-EFGH"
+    },
+    {
+      "input": " abcd efgh ",
+      "parsed": "ABCD-EFGH"
+    },
+    {
+      "input": "oiL1-0000",
+      "parsed": "0111-0000"
+    },
+    {
+      "input": "ABCD-EFG",
+      "parsed": null
+    },
+    {
+      "input": "ABCD-EFGU",
+      "parsed": null
+    },
+    {
+      "input": "ABCD-EFG!",
+      "parsed": null
+    }
+  ]
+}

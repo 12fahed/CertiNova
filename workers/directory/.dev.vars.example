@@ -1,1 +1,10 @@
 TURNSTILE_SECRET_KEY=
+
+# Object storage over S3 (ADR 015). Local Supabase values.
+# Run `pnpm exec supabase status` and copy the S3 access key and secret.
+STORAGE_S3_ENDPOINT=http://127.0.0.1:54321/storage/v1/s3
+STORAGE_S3_REGION=local
+STORAGE_BUCKET_DESIGNS=design-snapshots
+STORAGE_BUCKET_BACKUPS=backups
+STORAGE_ACCESS_KEY_ID=
+STORAGE_SECRET_ACCESS_KEY=
