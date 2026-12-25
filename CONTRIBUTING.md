@@ -1,77 +1,152 @@
 # Contributing to CertiNova
 
-Thank you for your interest in contributing to CertiNova! We welcome contributions from the community to help make this platform better, more secure, and more accessible.
+Thank you for your interest in CertiNova. We welcome contributions from the community.
 
-## Revamp in Progress: Feature Freeze
+CertiNova version 2 is a new build from scratch. Read the [README](./README.md) and the [architecture decision records](./docs/adr/README.md) before you start.
 
-CertiNova is moving to a new stack. Read [docs/revamp](./docs/revamp/README.md) and the [decision records](./docs/adr/README.md) first.
+## Version 1 is archived
 
-- `certinova-backend` and `certinova-frontend` accept **bug fixes only**. Maintainers close pull requests that add features to these folders.
-- Put new work in `apps/`, `hasura/`, `supabase/` or `tools/`. Open an issue first and link it to a task in the revamp tracker.
-- The old folders will be deleted after cutover.
+The old code (Express, MongoDB, Next.js, and the Flask and Hasura revamp) is archived under the git tags `archive/legacy` and `archive/server-revamp`. We do not accept changes to the old code. Do not open issues or pull requests for it.
 
-## How Can I Contribute?
+## How you can contribute
 
-### Reporting Bugs
+### Report a bug
 
-- Use the [GitHub Issues](https://github.com/12fahed/CertiNova/issues) to report bugs.
-- Provide a clear description of the issue and steps to reproduce it.
-- Include environment details (OS, Browser, Node version).
+1. Search the [GitHub Issues](https://github.com/12fahed/CertiNova/issues) for the same bug.
+2. If you find no match, open a new issue with the bug report form.
+3. Give the steps to reproduce the bug.
+4. Give your environment: operating system, browser, and app version or commit.
 
-### Suggesting Enhancements
+Do not report security problems in a public issue. Use the "Security Issue" contact link on the new issue page.
 
-- Open an issue with the "enhancement" tag.
-- Describe the feature you'd like to see and why it would be useful.
+### Suggest a feature
 
-### Crete an Issue
+1. Open an issue with the feature request form.
+2. Describe the problem that the feature solves.
+3. Wait for a maintainer to reply before you start work.
 
-- If you have an idea for a new feature or improvement, please create an issue to discuss it before starting work. This helps ensure that your efforts align with the project's goals and avoids duplicate work. You should wait for feedback and approval from the maintainers before proceeding with development.
+### Work on an issue
 
-### Pull Requests
+1. Ask in the issue to work on it.
+2. Wait for a maintainer to assign the issue to you.
+3. Start work only after you are assigned.
 
-- Fork the repository.
-- Create a new branch for your feature or bug fix (`git checkout -b feature/amazing-feature`).
-- Commit your changes (`git commit -m 'feat: Add some amazing feature'`).
-- Write short and concise commit message, follow [Semantic Commit Messages](https://gist.github.com/joshbuchea/6f47e86d2510bce28f8e7f42ae84c716).
-- Push to the branch (`git push origin feature/amazing-feature`).
-- Open a Pull Request.
+This prevents duplicate work. It also makes sure that the change fits the project goals.
 
-## Development Setup
+## Development setup
 
-1.  **Fork and Clone**:
+You need:
 
-    ```bash
-    git clone https://github.com/your-username/CertiNova.git
-    cd CertiNova
-    ```
+- Node.js 24 or later.
+- Git.
+- Docker, only to run Supabase locally.
 
-2.  **Install Dependencies**:
+Do these steps:
 
-    ```bash
-    # Root dependencies
-    npm install
+1. Fork the repository on GitHub.
+2. Clone your fork.
 
-    # Backend dependencies
-    cd certinova-backend
-    npm install
+   ```bash
+   git clone https://github.com/<your-username>/CertiNova.git
+   cd CertiNova
+   ```
 
-    # Frontend dependencies
-    cd ../certinova-frontend
-    npm install
-    ```
+3. Turn on Corepack. Corepack installs the pnpm version that the project uses.
 
-3.  **Environment Variables**:
-    - Follow the setup instructions in the [README.md](./README.md) for both backend and frontend.
+   ```bash
+   corepack enable
+   ```
 
-4.  **Running Locally**:
-    - Backend: `npm run dev` in `certinova-backend`
-    - Frontend: `npm run dev` in `certinova-frontend`
+4. Install the dependencies. This also installs the git hooks.
 
-## Code Style
+   ```bash
+   pnpm install
+   ```
 
-- Use Prettier for code formatting.
-- Follow the existing architectural patterns (Next.js App Router for frontend, Express.js for backend).
-- Ensure TypeScript types are correctly defined.
+5. Start the apps and the Worker.
+
+   ```bash
+   pnpm dev
+   ```
+
+To work on Cloud Sync, start the local Supabase stack with `pnpm db:start`. This needs Docker. Stop it with `pnpm db:stop`.
+
+Use pnpm only. Do not use npm or yarn. They create a different lock file.
+
+### Common commands
+
+| Command          | Action                                                  |
+| ---------------- | ------------------------------------------------------- |
+| `pnpm dev`       | Starts the apps and the Worker                          |
+| `pnpm test`      | Runs all tests                                          |
+| `pnpm lint`      | Checks the code with ESLint                             |
+| `pnpm typecheck` | Checks the TypeScript types                             |
+| `pnpm format`    | Formats the code with Prettier                          |
+| `pnpm build`     | Builds all packages and apps                            |
+| `pnpm db:start`  | Starts the local Supabase stack                         |
+| `pnpm db:reset`  | Resets the local database and runs the migrations again |
+
+To run a command in one package, use `--filter`. For example: `pnpm --filter @certinova/record test`.
+
+## Branches
+
+Create one branch for each change. Start from the latest `main`.
+
+Name the branch `<type>/<short-description>`. Use the same types as the commit messages. Examples:
+
+- `feat/csv-import`
+- `fix/qr-code-size`
+- `docs/adr-template`
+
+## Commit messages
+
+Use [Conventional Commits](https://www.conventionalcommits.org/). The git hooks check each commit message. A commit with a bad message fails.
+
+Write the message as `<type>(<scope>): <summary>`. The scope is optional. Write the summary in lower case and in the imperative mood. Examples:
+
+- `feat(render): wrap long names to two lines`
+- `fix(verify): show an error for a revoked key`
+- `docs: add adr for the sync protocol`
+
+Use one of these types:
+
+| Type       | Use it for                                   |
+| ---------- | -------------------------------------------- |
+| `feat`     | A new feature                                |
+| `fix`      | A bug fix                                    |
+| `docs`     | Documentation only                           |
+| `test`     | Tests only                                   |
+| `refactor` | A code change that does not change behaviour |
+| `chore`    | Tooling, dependencies and other maintenance  |
+| `ci`       | CI workflows                                 |
+| `revamp`   | A large rework of an area                    |
+
+## Pull requests
+
+- Make one change in each pull request. Do not mix a feature, a refactor and a format change.
+- Link the issue. Write `Closes #<number>` in the description.
+- Add or update tests for each change. We do not merge code changes without tests.
+- Run `pnpm lint`, `pnpm typecheck` and `pnpm test` before you open the pull request.
+- Fill in the pull request template.
+- Keep the pull request small. Small pull requests get a faster review.
+
+### Architecture changes
+
+Some changes need an architecture decision record (ADR). Examples:
+
+- A new framework, a new hosted service, or a library with wide use.
+- A change to how data is stored, synced, signed or verified.
+- A change to a public format, such as the signed record.
+
+Write the ADR first. Follow the steps in [docs/adr/README.md](./docs/adr/README.md). Open it as its own pull request, or put it at the start of your pull request. Do not change an accepted decision without a new ADR.
+
+## Code style
+
+- Write TypeScript. Define correct types. Do not use `any` without a reason.
+- Prettier formats the code. ESLint checks it. Run `pnpm format` and `pnpm lint` before you commit.
+- Follow the patterns in the package that you change.
+- Use the shared components in `packages/ui` for UI work.
+- Write UI text in English only. See [ADR 013](./docs/adr/013-support-english-only.md).
 
 ## AI Code Acceptance Policy
 
@@ -88,7 +163,11 @@ Examples of what is / isn’t accepted
 
 > Bottom line: AI can write code, but you are responsible for it. If you can’t explain what the PR does, don’t open it.
 
-## Join the Community
+## Licence of contributions
+
+CertiNova is licensed under AGPL-3.0-only. `packages/record` is licensed under MIT. Your contribution uses the licence of the package that you change. See [ADR 011](./docs/adr/011-license-agpl-and-mit.md).
+
+## Join the community
 
 If you have questions or want to discuss the project, join our [Discord Server](https://discord.gg/sQ4sSMRjP).
 

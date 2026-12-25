@@ -1,262 +1,117 @@
-<p align="center">
-  <img src="./assets/certiNova-logo-without-bg.png" alt="logo">
-  <p align="center">
-    A comprehensive, secure, and user-friendly platform for creating, managing, 
-    <br>
-    and distributing certificates in bulk. CertiNova enables organizations to 
-    <br>
-    generate personalized certificates efficiently while maintaining data security 
-    <br>
-    through advanced encryption.
-  </p>
+# CertiNova
+
+CertiNova is a free tool to generate certificates in bulk and to verify them.
+It draws every certificate on your device. Each certificate has a QR code with a signed record. Anyone can scan the code and verify the certificate in a browser.
+
+<p>
+  <a href="https://discord.gg/sQ4sSMRjP"><img src="https://img.shields.io/badge/Discord-Join%20Discord-5865F2?logo=discord&logoColor=white" alt="Join Discord"></a>
+  <a href="https://github.com/12fahed/CertiNova/issues"><img src="https://img.shields.io/github/issues/12fahed/CertiNova" alt="GitHub issues"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
 </p>
 
-<p align="center">
-  <a href="https://youtu.be/M2zUsVVCerY?si=finYa98RH25MawVP">
-    <img src="https://img.shields.io/badge/YouTube-Watch%20Demo-red?style=for-the-badge&logo=youtube">
-  </a>
-  <a href="https://discord.gg/sQ4sSMRjP">
-    <img src="https://img.shields.io/badge/Discord-Join%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white">
-  </a>
-</p>
+CertiNova is part of GSSoC 2026 and SSoC 2026.
 
-<p align="center">
-  <img src="./assets/landing.png" alt="banner" width="75%">
-</p>
+## Status
 
-> [!IMPORTANT]
-> CertiNova is moving to a new stack (Flask, Vue 3 + Frappe UI, Supabase, Hasura). The current apps accept **bug fixes only** until cutover. See [docs/revamp](./docs/revamp/README.md).
+Version 2 is in development. It is a new build from scratch. It is not ready for use.
 
----
+Version 1 is archived. The code is under these git tags:
 
-## Table of Contents
+- `archive/legacy`: the first version (Express, MongoDB, Next.js).
+- `archive/server-revamp`: the unreleased server revamp (Flask, Hasura, Supabase).
 
-- [Overview](#overview)
-- [Key Features](#key-features)
-- [Security & Privacy](#security--privacy)
-- [Technology Stack](#technology-stack)
-- [Architecture](#architecture)
-- [Getting Started](#getting-started)
-- [Community & Support](#community--support)
-- [License](#license)
-- [Open Source Programs](#the-project-is-officially-selected-for-gssoc-2026--ssoc-2026-contributions)
+Version 2 does not import data from these versions. See [ADR 014](./docs/adr/014-no-legacy-migration.md).
 
----
+## Key ideas
 
-## Overview
+- **Local-first.** Your data stays in SQLite on your device. The app works offline and installs as a PWA. See [ADR 001](./docs/adr/001-build-local-first.md).
+- **No certificate storage on servers.** Your device draws the PDFs. We never upload them. See [ADR 002](./docs/adr/002-no-server-certificate-storage.md).
+- **Signed QR codes.** Each QR code holds a record signed with the issuer's Ed25519 key. Verification does not need our database. See [ADR 003](./docs/adr/003-signed-record-in-qr-code.md).
+- **Free.** No paid plans. Public data runs on the Cloudflare free tier. Cloud Sync for teams is optional.
+- **Desktop app.** A Tauri app for Windows and Linux comes later. See [ADR 009](./docs/adr/009-tauri-desktop-windows-linux-first.md).
 
-CertiNova is a full-stack web application designed to streamline the certificate generation process for educational institutions, organizations, and event coordinators. The platform combines intuitive design with robust security features to handle bulk certificate creation while protecting sensitive recipient data.
+## Repository layout
 
-### Problem Statement
+| Path                | Contents                                                         |
+| ------------------- | ---------------------------------------------------------------- |
+| `apps/web`          | The main app: design editor, recipients, batches (Vue 3, PWA)    |
+| `apps/verify`       | The public verify page                                           |
+| `apps/site`         | The website and the docs (VitePress)                             |
+| `apps/desktop`      | The desktop app (Tauri 2), planned                               |
+| `packages/record`   | Signed record format: CBOR encoding and Ed25519 signatures (MIT) |
+| `packages/render`   | Layout engine with canvas and PDF painters                       |
+| `packages/storage`  | SQLite schema and data access for the browser and the desktop    |
+| `packages/sync`     | Cloud Sync protocol for Supabase                                 |
+| `packages/ui`       | Shared UI components (shadcn-vue, Tailwind 4)                    |
+| `workers/directory` | Cloudflare Worker for issuers, keys and revocation lists         |
+| `supabase`          | Supabase migrations and config for Cloud Sync                    |
+| `docs/adr`          | Architecture decision records                                    |
 
-Traditional certificate generation involves:
+## Getting started
 
-- Manual creation of individual certificates
-- Time-consuming personalization processes
-- Security concerns with recipient data storage
-- Limited customization options
-- Difficulty in managing large recipient lists
+You need:
 
-### Solution
+- Node.js 24 or later.
+- Git.
+- Docker, only to run Supabase locally.
 
-CertiNova addresses these challenges by providing:
+Do these steps:
 
-- **Automated Bulk Generation**: Generate hundreds of personalized certificates simultaneously
-- **Advanced Security**: End-to-end AES-256 encryption for all recipient data
-- **Visual Editor**: Drag-and-drop interface for certificate design
-- **Smart Field Positioning**: Precise placement of dynamic content with live preview
-- **URL-based Verification**: Public-facing verifiable certificate links
-- **Modern UI/UX**: Intuitive, premium interface built with modern design principles
+1. Clone the repository.
 
----
+   ```bash
+   git clone https://github.com/12fahed/CertiNova.git
+   cd CertiNova
+   ```
 
-## Key Features
+2. Turn on Corepack. Corepack installs the pnpm version that the project uses.
 
-### Certificate Design Studio
+   ```bash
+   corepack enable
+   ```
 
-<p align="center">
-  <img src="./assets/studio.png" alt="studio" width="75%">
-</p>
+3. Install the dependencies.
 
-- **Visual Drag-and-Drop Editor** for precise placement of certificate fields
-- **Custom Template Upload** — bring your own certificate background via image upload
-- **Dynamic Field Types**: Recipient Name, Organisation Name, Rank/Position, Certificate Link, QR Code
-- **Typography Controls**: Custom font family, weight, style, color per field
-- **Live Preview Mode**: See your certificate rendered exactly as it will be generated
-- **Edit Existing Templates**: Modify previously saved certificate configurations
+   ```bash
+   pnpm install
+   ```
 
-### Dashboard
+4. Start the apps and the Worker.
 
-<p align="center">
-  <img src="./assets/dashboard.png" alt="dashboard" width="75%">
-</p>
+   ```bash
+   pnpm dev
+   ```
 
-- **Grid View**: Card-based certificate overview with thumbnail previews
-- **Table View**: Compact list view with quick action buttons per row
-- **Preview Pane**: Windows File Explorer-style detail panel — click any event in table view to see the certificate preview and all actions on the right
-- **Statistics Cards**: Quick summary of total certificates, recipients, success rate, active events
-- **One-click Actions**: Edit, Download Sample, and Delete directly from both views
+5. Run the tests.
 
-### Bulk Certificate Generation.
+   ```bash
+   pnpm test
+   ```
 
-<p align="center">
-  <img src="./assets/generate.png" alt="generate" width="75%">
-</p>
-
-- **Manual Recipient Entry**: Add recipients one by one with name, email, and rank
-- **CSV/Excel Import**: Bulk-import recipient lists via spreadsheets
-- **QR Code Embedding**: Auto-generates personalized QR codes linking to the certificate's verification URL
-- **Certificate Link Field**: Embeds the unique verification URL directly on the certificate image
-- **ZIP Download**: Download all generated certificates as a single `.zip` file
-- **Individual Downloads**: Download specific recipient certificates directly
-- **Confetti Celebration**: Visual feedback on successful bulk generation
-- **Password-Protected Generation**: All recipient data encrypted before storage
-
-### Certificate Verification
-
-#### URL-based Verification (`/verify/{UUID}`)
-
-<p align="center">
-  <img src="./assets/url-verify.png" alt="url-verify" width="75%">
-</p>
-
-- **Public Shareable Links**: Every certificate has a unique URL in the format `{BASEURL}/verify/{UUID}`
-- **No Login Required**: Fully public-facing, anyone can verify a certificate
-- **Animated Verification Progress**: Step-by-step visual verification with real-time progress indicators
-- **Split-pane Layout**: Verification details on the left; rendered certificate preview on the right
-- **Sample Certificate Rendering**: Renders a visual sample certificate using the original template and field configuration (with placeholder identity to protect recipient privacy)
-- **QR Code Support**: QR codes on generated certificates link directly to this verification URL
-- **Certificate Preview Download**: Download the sample certificate image from the verification page
-
-#### Modal Verification
-
-<p align="center">
-  <img src="./assets/modal-verify.png" alt="modal-verify" width="75%">
-</p>
-
-- **UUID Input Modal**: Enter a certificate's UUID manually in 5 segmented input boxes
-- **Paste Support**: Paste a full UUID (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`) into any box and it auto-populates all segments
-- **Auto-focus Progression**: Automatically advances to the next input segment on completion
-- **Animated Step Progress**: Circular progress indicators for UUID Lookup, Certificate Validation, and Issuer Verification steps
-- **Issuer & Event Details**: Displays organisation, issuer name, event name, and event date on success
-
-### Certificate History
-
-<p align="center">
-  <img src="./assets/history.png" alt="history" width="75%">
-</p>
-
-- **View History**: Browse an archive of all previously generated certificate batches
-- **Search & Filter**: Find certificates by event name, date, or recipient count
-- **Encrypted Recipient Access**: Decrypt recipient data with the original password to view names and emails
-- **Metadata Display**: Shows total recipients, generation date, and batch details
-
----
-
-## Security & Privacy
-
-CertiNova is built with a **Privacy-by-Design** philosophy:
-
-- **AES-256-CBC Encryption**: All recipient personal data encrypted before database storage using PBKDF2 key derivation (SHA-256, 10,000 iterations) and unique salts and IVs per batch
-- **Zero Plain-text Storage**: Recipient names, emails, and ranks are never stored in plain text
-- **bcrypt Password Hashing**: All user passwords hashed at cost factor 12
-- **Organisation-based Isolation**: Each organisation sees only their own events and certificates
-- **Sample Certificates for Verification**: The public verification page renders placeholder identity data (e.g., "Aarav Sharma", "1st") to prove certificate authenticity without exposing any recipient PII
-
-For a full security architecture breakdown, see [`certinova-backend/docs/security.md`](./certinova-backend/docs/security.md).
-
----
-
-## Technology Stack
-
-### Backend — [`certinova-backend`](./certinova-backend/)
-
-| Technology        | Version | Purpose                   |
-| ----------------- | ------- | ------------------------- |
-| Node.js           | 22+     | Runtime environment       |
-| Express.js        | 5.1.0   | REST API framework        |
-| MongoDB           | —       | Document database         |
-| Mongoose          | 8.17.1  | ODM / schema management   |
-| bcrypt            | 6.0.0   | Password hashing          |
-| Multer            | 2.0.2   | File upload handling      |
-| Cloudinary        | —       | Certificate image hosting |
-| crypto (built-in) | —       | AES-256 encryption        |
-| dotenv            | —       | Environment configuration |
-
-→ See [`certinova-backend/README.md`](./certinova-backend/README.md) for full backend documentation.
-
-### Frontend — `certinova-frontend`
-
-| Technology      | Version | Purpose                          |
-| --------------- | ------- | -------------------------------- |
-| Next.js         | 15+     | React framework (App Router)     |
-| React           | 19+     | UI library                       |
-| TypeScript      | 5       | Type-safe development            |
-| Tailwind CSS    | 4       | Utility-first styling            |
-| Framer Motion   | 11      | Animations & transitions         |
-| Radix UI        | —       | Accessible UI primitives         |
-| CryptoJS        | 4.2.0   | Client-side encryption           |
-| qrcode          | —       | QR code generation               |
-| JSZip           | —       | Bulk ZIP file download           |
-| XLSX            | —       | Excel/CSV parsing                |
-| uuid            | —       | UUID generation per recipient    |
-| canvas-confetti | —       | Celebration effect on generation |
-| Lucide React    | —       | Icon library                     |
-
----
-
-## Architecture
-
-<img src="./diagram.png" alt="CertiNova Architecture Diagram" width="100%" />
-
-For a detailed breakdown of the backend architecture, directory structure, and data flow diagrams, see [`certinova-backend/docs/architecture.md`](./certinova-backend/docs/architecture.md).
-
----
-
-## Getting Started
-
-For a complete setup guide — including prerequisites, environment configuration, step-by-step usage, and troubleshooting — see **[GETTING-STARTED.md](./GETTING-STARTED.md)**.
-
-**Quick start:**
+To work on Cloud Sync, start the local Supabase stack. This needs Docker.
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/12fahed/CertiNova.git
-cd CertiNova
-
-# 2. Start the backend
-cd certinova-backend && npm install && cp ../.env.example .env
-# Edit .env with your MongoDB URI and Cloudinary credentials, then:
-npm run dev
-
-# 3. Start the frontend (in a new terminal)
-cd certinova-frontend && npm install
-# Create .env.local with: NEXT_PUBLIC_API_URL=http://localhost:5000/api
-npm run dev
+pnpm db:start
 ```
 
----
+Stop it with `pnpm db:stop`.
 
-## Community & Support
+## Documentation
 
-Join our growing community to get help, share your feedback, and stay updated:
+- [Architecture decision records](./docs/adr/README.md)
+- [Contributing guide](./CONTRIBUTING.md)
+- [Code of Conduct](./CODE_OF_CONDUCT.md)
 
-- **Discord**: [Join our server](https://discord.gg/bMGuKat7e3)
-- **Contributing**: Check out our [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines
-- **Code of Conduct**: We follow the [Contributor Covenant](./CODE_OF_CONDUCT.md)
+## Community
 
----
+- Ask questions on [Discord](https://discord.gg/sQ4sSMRjP).
+- Report bugs and request features in [GitHub Issues](https://github.com/12fahed/CertiNova/issues).
+- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you open a pull request.
 
-## The project is officially Selected for GSSoC 2026 & SSoC 2026 Contributions
+## Licence
 
-<p align="center">
-  <img src="./assets/ossProgram.png" alt="ssoc-26" width="75%">
-</p>
+CertiNova is licensed under the [GNU Affero General Public License v3.0 only](./LICENSE) (AGPL-3.0-only).
 
-## License
+`packages/record` is licensed under the [MIT License](./packages/record/LICENSE). Other tools can use it to verify CertiNova certificates.
 
-This project is licensed under the MIT License.
-
----
-
-**Built with care for efficient and secure certificate management**
+See [ADR 011](./docs/adr/011-license-agpl-and-mit.md) for the reasons.

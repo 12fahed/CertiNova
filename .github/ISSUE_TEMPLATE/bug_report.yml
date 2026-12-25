@@ -1,7 +1,7 @@
 name: Bug Report
 description: Report a bug or unexpected behavior in CertiNova
-title: "[BUG]: "
-labels: ["bug", "triage"]
+title: '[BUG]: '
+labels: ['bug', 'triage']
 
 body:
   - type: markdown
@@ -42,7 +42,8 @@ body:
       description: Where did you encounter this bug?
       options:
         - Local Development
-        - Production Server
+        - Production
+        - Desktop App
         - GitHub Codespaces
     validations:
       required: true
