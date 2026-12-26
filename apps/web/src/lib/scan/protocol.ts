@@ -46,6 +46,8 @@ export interface ScanRequest {
   readonly fonts: Readonly<Record<string, Uint8Array>>
   /** The preview's short ID and dates, as on the canvas. */
   readonly system: SystemValues
+  /** Pixel sizes of the list's photos, by the photo file names rows hold. Missing: no photo. */
+  readonly photos?: ReadonlyMap<string, { readonly width: number; readonly height: number }>
 }
 
 export type ScanCommand = ScanRequest | { readonly type: 'cancel'; readonly id: number }

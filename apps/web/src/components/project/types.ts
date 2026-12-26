@@ -25,7 +25,10 @@ export interface RecipientListSummary {
   rows: number
   /** Where the rows came from, e.g. "participants.xlsx" or "pasted". */
   source?: string
-  problems: number
+  photos: number
+  updatedAt: Date
+  /** Rows with a problem. Null until checked; large lists are not checked here. */
+  problems: number | null
 }
 
 export interface BatchSummary {

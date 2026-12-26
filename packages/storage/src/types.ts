@@ -75,12 +75,30 @@ export interface Asset {
 
 export type RecipientValues = Record<string, string>
 
+/** Column name → design field key, or `null` for "not on the design". */
+export type RecipientFieldMap = Record<string, string | null>
+
+export type RecipientSourceKind = 'csv' | 'xlsx' | 'paste' | 'sheet' | 'manual'
+
+/** Where the rows came from, e.g. "312 rows from participants.xlsx". */
+export interface RecipientListSource {
+  kind: RecipientSourceKind
+  /** File name. */
+  name?: string
+  sheet?: string
+  /** Shared spreadsheet link (http or https). */
+  url?: string
+}
+
 export interface RecipientList {
   id: string
   projectId: string
   name: string
   columns: string[]
+  fieldMap: RecipientFieldMap
+  source: RecipientListSource | null
   rowCount: number
+  photoCount: number
   createdAt: Timestamp
   updatedAt: Timestamp
   /** Set when the retention rule removed the rows. */
@@ -92,6 +110,31 @@ export interface RecipientRow {
   listId: string
   position: number
   values: RecipientValues
+}
+
+/** A photo for a list, matched to rows by file name. Bytes come from `photoBytes`. */
+export interface RecipientPhoto {
+  id: string
+  listId: string
+  /** Normalised file name rows match on: see `photoFileKey()`. Unique per list. */
+  fileKey: string
+  /** File name as given. */
+  fileName: string
+  mime: string
+  size: number
+  width: number
+  height: number
+  sha256: string
+  /** When these bytes were stored under this key. */
+  createdAt: Timestamp
+}
+
+export interface RecipientPhotoInput {
+  fileName: string
+  mime: string
+  bytes: Uint8Array
+  width: number
+  height: number
 }
 
 export type BatchKind = 'plain' | 'sample' | 'verifiable'

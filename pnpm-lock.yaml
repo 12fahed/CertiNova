@@ -278,12 +278,24 @@ importers:
       '@lucide/vue':
         specifier: 1.96.0
         version: 1.96.0(vue@3.5.47(typescript@6.0.3))
+      '@tanstack/vue-virtual':
+        specifier: 3.14.4
+        version: 3.14.4(vue@3.5.47(typescript@6.0.3))
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
       clsx:
         specifier: 2.1.1
         version: 2.1.1
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
+      papaparse:
+        specifier: 5.7.2
+        version: 5.7.2
+      read-excel-file:
+        specifier: 9.3.32
+        version: 9.3.32
       reka-ui:
         specifier: 2.12.0
         version: 2.12.0(vue@3.5.47(typescript@6.0.3))
@@ -306,6 +318,9 @@ importers:
       '@types/node':
         specifier: 24.19.4
         version: 24.19.4
+      '@types/papaparse':
+        specifier: 5.5.3
+        version: 5.5.3
       '@vitejs/plugin-vue':
         specifier: 6.1.1
         version: 6.1.1(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
@@ -1953,6 +1968,9 @@ packages:
   '@types/node@24.19.4':
     resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
 
+  '@types/papaparse@5.5.3':
+    resolution: {integrity: sha512-sIPjMQNgLRk4ZaZHRDv89N9h3017DEVqSLqwjbkvh5Jdv+hgotdaT2U/wRSDbNCqWKOFm8pPWYPBJe3UaxV2mQ==}
+
   '@types/qrcode@1.5.6':
     resolution: {integrity: sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==}
 
@@ -3089,6 +3107,9 @@ packages:
       encoding:
         optional: true
 
+  node-int64@0.4.0:
+    resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
+
   nopt@10.0.1:
     resolution: {integrity: sha512-df3sBr/6ax9hSGuC3CspvLlbnX8cP5L5nZwXF8cGN8l0zSWR6BvzmQ6jPUKjvo6+/xdpkNvEcucBNUdBeeV13g==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
@@ -3136,6 +3157,9 @@ packages:
 
   pako@1.0.11:
     resolution: {integrity: sha512-4hLB8Py4zZce5s4yd9XzopqwVv/yGNhV1Bl8NTmCq1763HeK2+EwVTv+leGeL13Dnh2wfbqowVPXCIO0z4taYw==}
+
+  papaparse@5.7.2:
+    resolution: {integrity: sha512-yRPSoKeuvndaxIyK7YYBQ0ZA9OvF7DkDIH4PYB5Ro7lUi3nB8hQhqELHlJ1DwyrTa25jORyhyiG0OsN1RbBdhA==}
 
   parent-module@1.0.1:
     resolution: {integrity: sha512-GQ2EWRpQV8/o+Aw8YqtfZZPfNRWZYkbidE9k5rpl/hC3vtHHBfGm2Ifi6qWV+coDGkrUKZAxE3Lot5kcsRlh+g==}
@@ -3248,6 +3272,10 @@ packages:
     engines: {node: '>=10.13.0'}
     hasBin: true
 
+  read-excel-file@9.3.32:
+    resolution: {integrity: sha512-qu5feQ80Irz3yjmOI+FCwn6KLlZC+YKBG719J5sO4OeuYTVYxs1ycsMC8bG5G5ZsrJZQukgD8EIcTH0u2amGrg==}
+    engines: {node: '>=18'}
+
   regex-recursion@6.0.2:
     resolution: {integrity: sha512-0YCaSCq2VRIebiaUviZNs0cBz1kg5kVS2UKUfNIx8YVs1cN3AV7NTctO5FOKBA+UT2BPJIWZauYHPqJODG50cg==}
 
@@ -3296,6 +3324,10 @@ packages:
     resolution: {integrity: sha512-V1dVvJBzbdrXiSRLPhOYBEXsLRDFrRODkNsQSc7cK87XOAMStuDJySBaVmETdmzCHXvKaQ+8PeZ8fJ+bF3S4iw==}
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
     hasBin: true
+
+  saxen@12.1.0:
+    resolution: {integrity: sha512-qyi+ljLwiapQQ7oECy2z8s1d+WIdfJI36BqwtQm2COwNShJxbKPro4vDgjkEiEQ4aNoxN5LFUoptSJJD9d/img==}
+    engines: {node: '>= 20.12'}
 
   search-insights@2.17.3:
     resolution: {integrity: sha512-RQPdCYTa8A68uM2jwxoY842xDhvx3E5LFL1LxvxCNMev4o5mLuokczhzjAgGwUZBAmOKZknArSxLKmXtIi2AxQ==}
@@ -3525,6 +3557,10 @@ packages:
         optional: true
       webpack:
         optional: true
+
+  unzipper-esm@0.13.3:
+    resolution: {integrity: sha512-LUO6VZ6fCzkDbdMev0/fOhoIeVGKaOkTIOoYxVLE0SQjfvmAHK+oywl7lfhloSZIsdGJ25mJ18Mtd9CyTASjrA==}
+    engines: {node: '>=8.0.0'}
 
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
@@ -3759,6 +3795,10 @@ packages:
   word-wrap@1.2.5:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
+
+  worker-f@0.1.27:
+    resolution: {integrity: sha512-RWCEserjXwf9Kww6gILk/RSedk8CzXgJEgQplHSGfmbmD1mS/UA440a4AGs7uW9KprhL0GLJOouVigzTM80Lhw==}
+    engines: {node: '>=12'}
 
   workerd@1.20261203.1:
     resolution: {integrity: sha512-ZsKPZTy0ImjXNXWBwZTcLF6G/yVbAjoZj6s5EH7VDf2I/VH2+Vj8P0WcFrmS3l7u46T2/XT2gAmZ7innMRpc8g==}
@@ -4967,6 +5007,10 @@ snapshots:
   '@types/node@24.19.4':
     dependencies:
       undici-types: 7.24.6
+
+  '@types/papaparse@5.5.3':
+    dependencies:
+      '@types/node': 24.19.4
 
   '@types/qrcode@1.5.6':
     dependencies:
@@ -6177,6 +6221,8 @@ snapshots:
     dependencies:
       whatwg-url: 5.0.0
 
+  node-int64@0.4.0: {}
+
   nopt@10.0.1:
     dependencies:
       abbrev: 5.0.0
@@ -6225,6 +6271,8 @@ snapshots:
   p-try@2.2.0: {}
 
   pako@1.0.11: {}
+
+  papaparse@5.7.2: {}
 
   parent-module@1.0.1:
     dependencies:
@@ -6312,6 +6360,13 @@ snapshots:
       dijkstrajs: 1.0.3
       pngjs: 5.0.0
       yargs: 15.4.1
+
+  read-excel-file@9.3.32:
+    dependencies:
+      fflate: 0.8.4
+      saxen: 12.1.0
+      unzipper-esm: 0.13.3
+      worker-f: 0.1.27
 
   regex-recursion@6.0.2:
     dependencies:
@@ -6403,6 +6458,8 @@ snapshots:
       '@rollup/rollup-win32-x64-gnu': 4.70.0
       '@rollup/rollup-win32-x64-msvc': 4.70.0
       fsevents: 2.3.3
+
+  saxen@12.1.0: {}
 
   search-insights@2.17.3: {}
 
@@ -6632,6 +6689,11 @@ snapshots:
       rollup: 4.70.0
       vite: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
+  unzipper-esm@0.13.3:
+    dependencies:
+      graceful-fs: 4.2.12
+      node-int64: 0.4.0
+
   uri-js@4.4.1:
     dependencies:
       punycode: 2.3.1
@@ -6838,6 +6900,8 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   word-wrap@1.2.5: {}
+
+  worker-f@0.1.27: {}
 
   workerd@1.20261203.1:
     optionalDependencies:

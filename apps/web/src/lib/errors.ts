@@ -12,6 +12,8 @@ const messages: Partial<Record<StorageError['code'], string>> = {
 
 /** A sentence for the user. Storage errors keep their code across the worker boundary. */
 export function errorMessage(error: unknown): string {
+  // Import errors (lib/recipients) are written for the user.
+  if (error instanceof Error && error.name === 'ImportError') return error.message
   const code = (error as { code?: unknown } | null)?.code
   if (typeof code === 'string' && code in messages) return messages[code as StorageError['code']]!
   if (error instanceof StorageError && error.code === 'invalid') return error.message

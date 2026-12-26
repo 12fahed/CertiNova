@@ -1,5 +1,11 @@
 import { toValue, type MaybeRefOrGetter } from 'vue'
-import type { Batch, DataSource, Design, DesignVersionSummary } from '@certinova/storage'
+import type {
+  Batch,
+  DataSource,
+  Design,
+  DesignVersionSummary,
+  RecipientList,
+} from '@certinova/storage'
 import { toneFor } from '@/components/common/tone-for.ts'
 import type { BatchSummary, DesignSummary, ProjectSummary } from '@/components/project/types.ts'
 import { folderPath } from '@/database/folders.ts'
@@ -25,6 +31,22 @@ function toDesign(design: Design, versions: DesignVersionSummary[]): DesignSumma
     tone: toneFor(design.id),
   }
 }
+
+function sourceName(list: RecipientList): string | undefined {
+  switch (list.source?.kind) {
+    case 'csv':
+    case 'xlsx':
+      return list.source.name
+    case 'sheet':
+      return 'Google Sheets'
+    case 'paste':
+      return 'pasted'
+    default:
+      return undefined
+  }
+}
+
+const withSource = (source: string | undefined) => (source === undefined ? {} : { source })
 
 /** Loads one project with its designs, lists and batches. `null` means it does not exist. */
 export async function loadProjectSummary(
@@ -72,7 +94,10 @@ export async function loadProjectSummary(
       id: l.id,
       name: l.name,
       rows: l.rowCount,
-      problems: 0,
+      ...withSource(sourceName(l)),
+      photos: l.photoCount,
+      updatedAt: new Date(l.updatedAt),
+      problems: null,
     })),
     batches: shown.map(toBatch),
     progress: {

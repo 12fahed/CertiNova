@@ -15,23 +15,35 @@ import { injectLeaveGuard } from '@/composables/useLeaveGuard.ts'
 const guard = injectLeaveGuard()
 const prompt = guard.prompt
 
-const copy = computed(() =>
-  prompt.value?.blocker.kind === 'batch'
-    ? {
+const copy = computed(() => {
+  switch (prompt.value?.blocker.kind) {
+    case 'batch':
+      return {
         title: 'Stop issuing and leave?',
         body: 'Leaving cancels this batch. Nothing is issued or counted until a batch finishes.',
         stay: 'Keep issuing',
         leave: 'Cancel batch and leave',
         variant: 'destructive' as const,
       }
-    : {
+    case 'problems':
+      // The detail is the whole sentence ("Your edits are saved. 2 rows still have no course…").
+      return {
+        title: 'Leave this list?',
+        body: '',
+        stay: 'Keep fixing',
+        leave: 'Leave',
+        variant: 'default' as const,
+      }
+    default:
+      return {
         title: 'Leave this step?',
         body: 'You have unsaved changes. If you leave now, they will be lost.',
         stay: 'Keep editing',
         leave: 'Leave',
         variant: 'default' as const,
-      },
-)
+      }
+  }
+})
 
 // The dialog is controlled by the prompt; each way out answers it explicitly.
 </script>

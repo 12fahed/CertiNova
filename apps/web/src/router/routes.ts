@@ -63,9 +63,16 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: 'Design studio', step: 'design' },
       },
       {
+        // Opens the most recent list, or the new-list dialog when there is none.
         path: 'recipients',
         name: 'project-recipients',
         component: () => import('@/pages/project/RecipientsPage.vue'),
+        meta: { title: 'Recipients', step: 'recipients' },
+      },
+      {
+        path: 'recipients/:listId',
+        name: 'recipient-list',
+        component: () => import('@/pages/project/RecipientListPage.vue'),
         meta: { title: 'Recipients', step: 'recipients' },
       },
       {

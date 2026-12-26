@@ -13,6 +13,7 @@ import {
 import type { Failure, LayoutReport, LayoutResult, RowValues } from '@certinova/render'
 import type { DocumentMutator } from '@/lib/design/commands.ts'
 import type { LengthUnit } from '@/lib/design/units.ts'
+import type { PhotoResolver } from '@/lib/recipients/photo-source.ts'
 import { verifyQrGuard } from '@/lib/design/verify-qr.ts'
 import type { RenderService } from '@/lib/render/render-service.ts'
 import { createStudioActions, type StudioActions } from '@/lib/studio/actions.ts'
@@ -61,6 +62,8 @@ export interface StudioContext {
   readonly extraNotices: ShallowRef<ReadonlyMap<string, readonly Notice[]>>
   /** Field values the canvas shows. Null: each field's sample. Set by the row navigator. */
   readonly previewRow: ShallowRef<RowValues | null>
+  /** The previewed list's photos for the canvas. Null: photos show as missing. */
+  readonly previewPhotos: ShallowRef<PhotoResolver | null>
   /** Fonts uploaded to the workspace. */
   readonly uploadedFonts: ShallowRef<readonly UploadedFont[]>
   /** Why the last edit was refused, for a status line. */
@@ -154,6 +157,7 @@ export function createStudio(options: StudioOptions): StudioContext {
     }),
     extraNotices: shallowRef(new Map()),
     previewRow: shallowRef(null),
+    previewPhotos: shallowRef(null),
     uploadedFonts,
     editError,
     message,

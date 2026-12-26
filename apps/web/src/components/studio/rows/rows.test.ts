@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { TooltipProvider } from 'reka-ui'
-import type { RecipientList } from '@certinova/storage'
+import type { DesignDocument } from '@certinova/render'
+import type { RecipientList, RecipientPhoto } from '@certinova/storage'
 import {
   createRowPreview,
   provideRowPreview,
@@ -17,7 +18,7 @@ import type { RecipientCells } from '@/lib/rows/row-values.ts'
 import type { ScanClient, ScanInput, ScanOutcome } from '@/lib/scan/client.ts'
 import type { ScanResult } from '@/lib/scan/protocol.ts'
 import type { RenderService } from '@/lib/render/render-service.ts'
-import { design, NAME, openSession, text } from '@/test/docs.ts'
+import { design, NAME, openSession, photo, text } from '@/test/docs.ts'
 import RowNavigator from './RowNavigator.vue'
 
 let wrapper: VueWrapper | null = null
@@ -38,6 +39,9 @@ function list(id: string, name: string, columns: string[], rowCount: number): Re
     name,
     columns,
     rowCount,
+    fieldMap: {},
+    source: null,
+    photoCount: 0,
     createdAt: 1,
     updatedAt: 1,
     purgedAt: null,
@@ -102,11 +106,19 @@ const render = {
   assets: { list: async () => [], read: async () => undefined },
 } as unknown as RenderService
 
-async function setup(memory: PositionMemory = createPositionMemory()) {
-  const doc = design(
-    [text('name', { runs: [{ field: 'name' }] }), text('course', { runs: [{ field: 'course' }] })],
-    [NAME, COURSE],
-  )
+async function setup(
+  memory: PositionMemory = createPositionMemory(),
+  overrides: { source?: RowSource; doc?: DesignDocument } = {},
+) {
+  const doc =
+    overrides.doc ??
+    design(
+      [
+        text('name', { runs: [{ field: 'name' }] }),
+        text('course', { runs: [{ field: 'course' }] }),
+      ],
+      [NAME, COURSE],
+    )
   const { store, session } = await openSession(doc)
   const scanner = fakeScanner()
   let studio!: StudioContext
@@ -124,7 +136,7 @@ async function setup(memory: PositionMemory = createPositionMemory()) {
       provideStudio(studio)
       preview = createRowPreview(studio, {
         designId: 'd1',
-        source,
+        source: overrides.source ?? source,
         scanner,
         memory,
         debounceMs: 0,
@@ -164,6 +176,57 @@ async function type(input: HTMLInputElement, value: string): Promise<void> {
 }
 
 describe('RowNavigator', () => {
+  it("uses the list's own column matches and draws its photos", async () => {
+    const matched = {
+      ...list('l3', 'Matched', ['Who', 'Track', 'Pic'], 2),
+      fieldMap: { Who: 'name', Track: 'course', Pic: 'photo' },
+      photoCount: 1,
+    }
+    const cells = [
+      { Who: 'Asha', Track: 'Pottery', Pic: 'asha' },
+      { Who: 'Ravi', Track: 'Weaving', Pic: 'ravi.png' },
+    ]
+    const stored: RecipientPhoto = {
+      id: 'ph1',
+      listId: 'l3',
+      fileKey: 'asha.jpg',
+      fileName: 'Asha.jpg',
+      mime: 'image/jpeg',
+      size: 10,
+      width: 30,
+      height: 40,
+      sha256: 'abc',
+      createdAt: 1,
+    }
+    const custom: RowSource = {
+      lists: async () => [matched],
+      page: async (_id, offset, limit) => cells.slice(offset, offset + limit),
+      all: async () => cells,
+      photos: async () => [stored],
+    }
+    const doc = design(
+      [text('name', { runs: [{ field: 'name' }] }), photo('pic', 'photo')],
+      [NAME, COURSE, { key: 'photo', label: 'Photo file' }],
+    )
+    const { studio, preview, scanner } = await setup(createPositionMemory(), {
+      source: custom,
+      doc,
+    })
+    await preview.selectList('l3')
+    await settle()
+    expect(studio.previewRow.value).toEqual({ name: 'Asha', course: 'Pottery', photo: 'asha' })
+    expect(studio.previewPhotos.value?.('asha')).toEqual({
+      asset: 'photo:ph1:abc',
+      width: 30,
+      height: 40,
+    })
+    expect(studio.previewPhotos.value?.('ravi.png')).toBeUndefined()
+    const scanned = scanner.inputs.at(-1)!
+    expect([...(scanned.photos ?? new Map()).entries()]).toEqual([
+      ['asha', { width: 30, height: 40 }],
+    ])
+  })
+
   it('starts on sample values with nothing to step through', async () => {
     const { studio } = await setup()
     expect(caption()).toContain('Sample values')

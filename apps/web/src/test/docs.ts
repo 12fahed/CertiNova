@@ -4,6 +4,7 @@ import {
   type DesignDocument,
   type Element,
   type Field,
+  type PhotoElement,
   type QrElement,
   type TextElement,
 } from '@certinova/render'
@@ -66,6 +67,10 @@ export function qr(id: string, box: Partial<QrElement> = {}): QrElement {
     light: '#FFFFFF',
     ...box,
   } as QrElement
+}
+
+export function photo(id: string, field: string, box: Partial<PhotoElement> = {}): PhotoElement {
+  return { ...base(id, box), type: 'photo', field, fit: 'cover', radius: 0, ...box }
 }
 
 export const NAME: Field = { key: 'name', label: 'Name', role: 'name', sample: 'Asha' }

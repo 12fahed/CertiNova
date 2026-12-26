@@ -20,6 +20,12 @@ export type { ContextOptions } from './sqlite/context.ts'
 export { MAX_DESIGN_VERSIONS } from './sqlite/design-versions.ts'
 export { MAX_ASSET_BYTES } from './sqlite/assets.ts'
 export {
+  MAX_PHOTO_BYTES,
+  MAX_RECIPIENT_COLUMNS,
+  RECIPIENT_SOURCE_KINDS,
+  photoFileKey,
+} from './sqlite/recipients.ts'
+export {
   createLocalServices,
   LOCAL_SERVICE_METHODS,
   type LocalServices,

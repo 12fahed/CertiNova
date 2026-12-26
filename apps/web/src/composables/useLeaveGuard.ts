@@ -33,6 +33,8 @@ export interface LeaveGuardOptions {
   detail?: MaybeRefOrGetter<string | undefined>
   /** Called after the user confirms leaving a running batch. */
   onCancelBatch?: () => void | Promise<void>
+  /** Saved work that still has problems: the sentence the confirm shows, or undefined. */
+  problems?: MaybeRefOrGetter<string | null | undefined>
 }
 
 /** A focus screen declares what leaving would lose. Cleared when the screen unmounts. */
@@ -47,6 +49,8 @@ export function useLeaveGuard(options: LeaveGuardOptions): void {
         : { kind: 'batch', ...extra }
     }
     if (toValue(options.dirty)) return { kind: 'unsaved', ...extra }
+    const problems = toValue(options.problems)
+    if (problems) return { kind: 'problems', detail: problems }
     return null
   })
   onScopeDispose(unregister)

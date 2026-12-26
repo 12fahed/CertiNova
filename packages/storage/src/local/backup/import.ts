@@ -4,7 +4,7 @@ import { sha256Hex } from '../../hash.ts'
 import { isUuid } from '../../ids.ts'
 import { SCHEMA_VERSION } from '../../schema/migrations.ts'
 import type { SqlExecutor, SqlValue } from '../../sql/driver.ts'
-import { requireColumns } from '../../sqlite/recipients.ts'
+import { requireColumns, requireFieldMap, requireSource } from '../../sqlite/recipients.ts'
 import { requireStringMap, type Context } from '../../sqlite/context.ts'
 import { fromBase64 } from './base64.ts'
 import {
@@ -18,7 +18,13 @@ import {
   type BackupManifest,
   type ImportResult,
 } from './format.ts'
-import { BACKUP_TABLES, type ColumnSpec, type TableName, type TableSpec } from './tables.ts'
+import {
+  BACKUP_TABLES,
+  tablesAt,
+  type ColumnSpec,
+  type TableName,
+  type TableSpec,
+} from './tables.ts'
 import { columnList } from './export.ts'
 
 type Row = Record<string, SqlValue>
@@ -50,17 +56,17 @@ export async function importWorkspace(
     }
   }
 
-  const expected = new Set([
-    MANIFEST_ENTRY,
-    ...BACKUP_TABLES.map((table) => tableEntry(table.name)),
-  ])
+  const manifest = parseManifest(readJson(MANIFEST_ENTRY))
+  // Tables and columns as the backup's schema has them. Newer ones get defaults.
+  const present = tablesAt(manifest.schemaVersion)
+  const expected = new Set([MANIFEST_ENTRY, ...present.map((table) => tableEntry(table.name))])
   for (const name of Object.keys(files)) {
     if (!expected.has(name) && !name.startsWith('blobs/'))
       reject(`Unexpected file ${name} in backup`)
   }
-  const manifest = parseManifest(readJson(MANIFEST_ENTRY))
   const tables = {} as Tables
-  for (const table of BACKUP_TABLES) {
+  for (const table of BACKUP_TABLES) tables[table.name] = []
+  for (const table of present) {
     const rows = readJson(tableEntry(table.name))
     if (!Array.isArray(rows)) reject(`${table.name} must be a list`)
     if (rows.length !== manifest.counts[table.name]) reject(`${table.name} count does not match`)
@@ -69,19 +75,23 @@ export async function importWorkspace(
   checkReferences(tables, manifest)
 
   const blobs = new Map<string, Uint8Array>()
-  for (const asset of tables.assets) {
-    const sha256 = asset['sha256'] as string
+  const owners = [
+    ...tables.assets.map((row) => ['Asset', row] as const),
+    ...tables.recipient_photos.map((row) => ['Photo', row] as const),
+  ]
+  for (const [what, row] of owners) {
+    const sha256 = row['sha256'] as string
     const bytes = files[blobEntry(sha256)]
-    if (!bytes) reject(`Missing file for asset ${asset['id']}`)
-    if (bytes.byteLength !== asset['size']) reject(`Asset ${asset['id']} has the wrong size`)
+    if (!bytes) reject(`Missing file for ${what.toLowerCase()} ${row['id']}`)
+    if (bytes.byteLength !== row['size']) reject(`${what} ${row['id']} has the wrong size`)
     blobs.set(sha256, bytes)
   }
   const blobEntries = Object.keys(files).filter((name) => name.startsWith('blobs/'))
   if (blobEntries.length !== blobs.size || blobs.size !== manifest.counts.blobs) {
-    reject('Asset files do not match the assets')
+    reject('Files do not match the assets and photos')
   }
   for (const [sha256, bytes] of blobs) {
-    if ((await sha256Hex(bytes)) !== sha256) reject(`Asset file ${sha256} is damaged`)
+    if ((await sha256Hex(bytes)) !== sha256) reject(`File ${sha256} is damaged`)
   }
 
   return db.transaction(async (tx) => {
@@ -165,21 +175,24 @@ function parseManifest(value: unknown): BackupManifest {
   }
   const schema = value['schemaVersion']
   if (!Number.isInteger(schema) || (schema as number) < 1) reject('Invalid schema version')
-  // Older schemas need an upgrade step here once the schema changes.
-  if (schema !== SCHEMA_VERSION) {
-    throw new StorageError('backup-unsupported', 'This backup comes from another app version')
+  if ((schema as number) > SCHEMA_VERSION) {
+    throw new StorageError('backup-unsupported', 'This backup comes from a newer app version')
   }
   const workspace = value['workspace']
   if (!isObject(workspace) || !isUuid(workspace['id'])) reject('Invalid workspace in manifest')
   const counts = value['counts']
   if (!isObject(counts)) reject('Invalid counts in manifest')
-  for (const key of [...BACKUP_TABLES.map((table) => table.name), 'blobs']) {
+  const present = tablesAt(schema as number).map((table) => table.name)
+  for (const key of [...present, 'blobs']) {
     const count = counts[key]
     if (!Number.isInteger(count) || (count as number) < 0) reject(`Invalid count for ${key}`)
   }
-  return value as unknown as BackupManifest
+  const filled = { ...counts }
+  for (const table of BACKUP_TABLES) filled[table.name] ??= 0
+  return { ...value, counts: filled } as unknown as BackupManifest
 }
 
+/** `table` has the backup's columns. Columns added later get their fallback. */
 function decodeRow(table: TableSpec, value: unknown): Row {
   if (!isObject(value)) reject(`${table.name} has a row that is not an object`)
   const names = new Set(table.columns.map((column) => column.name))
@@ -187,9 +200,22 @@ function decodeRow(table: TableSpec, value: unknown): Row {
     if (!names.has(key)) reject(`${table.name} has an unknown column ${key}`)
   }
   const row: Row = {}
-  for (const column of table.columns)
-    row[column.name] = decodeValue(table, column, value[column.name])
+  const full = BACKUP_TABLES.find((spec) => spec.name === table.name)!
+  for (const column of full.columns) {
+    row[column.name] = names.has(column.name)
+      ? decodeValue(table, column, value[column.name])
+      : (column.fallback ?? null)
+  }
+  if (table.name === 'recipient_photos') checkPhoto(row)
   return row
+}
+
+function checkPhoto(row: Row): void {
+  const mime = row['mime'] as string
+  if (!row['file_key'] || !row['file_name'] || !/^image\/[\w.+-]+$/.test(mime)) {
+    reject(`recipient_photos row ${row['id']} is invalid`)
+  }
+  if (!row['width'] || !row['height']) reject(`recipient_photos row ${row['id']} has no size`)
 }
 
 function decodeValue(table: TableSpec, column: ColumnSpec, value: unknown): SqlValue {
@@ -225,6 +251,8 @@ function decodeValue(table: TableSpec, column: ColumnSpec, value: unknown): SqlV
       try {
         if (column.name === 'values') requireStringMap(value)
         if (column.name === 'columns') requireColumns(value)
+        if (column.name === 'field_map') return JSON.stringify(requireFieldMap(value))
+        if (column.name === 'source') return JSON.stringify(requireSource(value))
       } catch {
         reject(`${where} is invalid`)
       }

@@ -16,7 +16,11 @@ import type {
   Page,
   Project,
   PublicKey,
+  RecipientFieldMap,
   RecipientList,
+  RecipientListSource,
+  RecipientPhoto,
+  RecipientPhotoInput,
   RecipientRow,
   RecipientValues,
   Setting,
@@ -99,8 +103,20 @@ export interface RecipientsRepository {
     name: string
     columns: string[]
     rows?: RecipientValues[]
+    fieldMap?: RecipientFieldMap
+    source?: RecipientListSource | null
   }): Promise<RecipientList>
-  updateList(id: string, patch: { name?: string; columns?: string[] }): Promise<RecipientList>
+  /** `fieldMap` replaces the whole map. `source: null` clears it. */
+  updateList(
+    id: string,
+    patch: {
+      name?: string
+      columns?: string[]
+      fieldMap?: RecipientFieldMap
+      source?: RecipientListSource | null
+    },
+  ): Promise<RecipientList>
+  /** Deletes the list with its rows and photos. */
   deleteList(id: string): Promise<void>
   rows(listId: string, page?: Page): Promise<RecipientRow[]>
   /** Replaces all rows of the list in one transaction. */
@@ -108,6 +124,17 @@ export interface RecipientsRepository {
   appendRows(listId: string, rows: RecipientValues[]): Promise<RecipientList>
   updateRow(rowId: string, values: RecipientValues): Promise<RecipientRow>
   deleteRows(rowIds: string[]): Promise<void>
+  /** Ordered by file key, without bytes. */
+  photos(listId: string): Promise<RecipientPhoto[]>
+  /**
+   * Adds or replaces photos by file key, in one transaction. Returns one photo per input, in
+   * order. When two inputs share a key, the last one wins.
+   */
+  putPhotos(listId: string, photos: RecipientPhotoInput[]): Promise<RecipientPhoto[]>
+  photoBytes(photoId: string): Promise<Uint8Array>
+  deletePhotos(photoIds: string[]): Promise<void>
+  /** Looks up file names (normalised with `photoFileKey()`). One result per key, in order. */
+  photosByKeys(listId: string, keys: string[]): Promise<(RecipientPhoto | null)[]>
 }
 
 export interface BatchesRepository {
@@ -203,6 +230,11 @@ export const DATA_SOURCE_METHODS = {
     'appendRows',
     'updateRow',
     'deleteRows',
+    'photos',
+    'putPhotos',
+    'photoBytes',
+    'deletePhotos',
+    'photosByKeys',
   ],
   batches: ['list', 'get', 'create', 'addRows', 'setStatus', 'rows', 'delete'],
   keys: ['list', 'get', 'create', 'rename', 'delete'],

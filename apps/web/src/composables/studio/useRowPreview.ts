@@ -12,11 +12,9 @@ import {
 import type { Field } from '@certinova/render'
 import type { RecipientList } from '@certinova/storage'
 import { SAMPLE_SYSTEM } from '@/lib/render/render-service.ts'
-import {
-  createHeaderMatcher,
-  type FieldMapper,
-  type FieldMapping,
-} from '@/lib/rows/field-mapper.ts'
+import { listFieldMapper } from '@/lib/recipients/match.ts'
+import { createPhotoResolver, type PhotoResolver } from '@/lib/recipients/photo-source.ts'
+import type { FieldMapper, FieldMapping } from '@/lib/rows/field-mapper.ts'
 import {
   rowCaption,
   SAMPLE_POSITION,
@@ -41,6 +39,8 @@ export const SCAN_DEBOUNCE_MS = 600
 interface LoadedRows {
   readonly list: RecipientList
   readonly cells: readonly RecipientCells[]
+  /** Null when the source has no photos. */
+  readonly photos: PhotoResolver | null
 }
 
 /** P4.6: the header's row navigator, the canvas row and the all-rows scan (P4.4). */
@@ -75,6 +75,7 @@ export interface RowPreviewOptions {
   readonly designId: string
   readonly source: RowSource
   readonly scanner: ScanClient
+  /** Default: the list's stored field map, or suggestions for lists without one. */
   readonly mapper?: FieldMapper
   readonly memory?: PositionMemory
   readonly debounceMs?: number
@@ -82,7 +83,6 @@ export interface RowPreviewOptions {
 
 export function createRowPreview(studio: StudioContext, options: RowPreviewOptions): RowPreview {
   const { source, scanner } = options
-  const mapper = options.mapper ?? createHeaderMatcher()
   const memory = options.memory ?? sessionPositions
   const debounceMs = options.debounceMs ?? SCAN_DEBOUNCE_MS
   const document = studio.session.document
@@ -107,7 +107,9 @@ export function createRowPreview(studio: StudioContext, options: RowPreviewOptio
   const mapping = computed<FieldMapping | null>(() => {
     const doc = document.value
     const current = rows.value
-    return doc && current ? mapper.map(doc.fields, current.list.columns) : null
+    if (!doc || !current) return null
+    const mapper = options.mapper ?? listFieldMapper(current.list.fieldMap)
+    return mapper.map(doc.fields, current.list.columns)
   })
   const labels = computed(() => {
     const doc = document.value
@@ -168,9 +170,12 @@ export function createRowPreview(studio: StudioContext, options: RowPreviewOptio
     setPosition({ kind: 'row', listId: id, index: Math.max(0, at) })
     if (loaded.value?.list.id !== id) loaded.value = null
     try {
-      const cells = await source.all(id, abort.signal)
+      const [cells, photos] = await Promise.all([
+        source.all(id, abort.signal),
+        target.photoCount > 0 && source.photos ? source.photos(id) : null,
+      ])
       if (abort.signal.aborted || disposed) return
-      loaded.value = { list: target, cells }
+      loaded.value = { list: target, cells, photos: photos && createPhotoResolver(photos) }
       go(at)
     } catch (cause) {
       if (abort.signal.aborted) return
@@ -192,6 +197,7 @@ export function createRowPreview(studio: StudioContext, options: RowPreviewOptio
     const cells = current?.cells[index.value]
     studio.previewRow.value =
       doc && mapping.value && cells ? rowValues(doc, mapping.value, cells) : null
+    studio.previewPhotos.value = current?.photos ?? null
   })
 
   // Scans when a list is loaded, and again a moment after each edit.
@@ -222,6 +228,7 @@ export function createRowPreview(studio: StudioContext, options: RowPreviewOptio
         rows: current.cells,
         labels: labels.value,
         system: SAMPLE_SYSTEM,
+        ...(current.photos && { photo: current.photos }),
         readFont: async (sha256) => (await studio.render.assets.read(sha256))?.bytes,
       })
       if (seq !== scanSeq) return

@@ -12,7 +12,7 @@ import {
   tableEntry,
   type BackupManifest,
 } from './format.ts'
-import { BACKUP_TABLES, type TableSpec } from './tables.ts'
+import { BACKUP_TABLES, IN_WORKSPACE_LISTS, type TableSpec } from './tables.ts'
 
 export interface ExportOptions {
   appName: string
@@ -42,8 +42,10 @@ export async function exportWorkspace(
 
     const blobs = await tx.all<{ sha256: string; data: Uint8Array }>(
       `SELECT sha256, data FROM asset_blobs
-       WHERE sha256 IN (SELECT sha256 FROM assets WHERE workspace_id = ?) ORDER BY sha256`,
-      [workspaceId],
+       WHERE sha256 IN (SELECT sha256 FROM assets WHERE workspace_id = ?)
+          OR sha256 IN (SELECT sha256 FROM recipient_photos WHERE ${IN_WORKSPACE_LISTS})
+       ORDER BY sha256`,
+      [workspaceId, workspaceId],
     )
     for (const blob of blobs) files[blobEntry(blob.sha256)] = [blob.data, { level: 0 }]
     counts.blobs = blobs.length

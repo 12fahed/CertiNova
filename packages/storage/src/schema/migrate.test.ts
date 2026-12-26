@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { openNodeDriver } from '../node/driver.ts'
+import { openDeviceDatabase } from '../open.ts'
 import { migrate, userVersion } from './migrate.ts'
 import { MIGRATIONS, SCHEMA_VERSION, type Migration } from './migrations.ts'
 
@@ -15,6 +16,7 @@ const TABLES = [
   'outbox',
   'projects',
   'recipient_lists',
+  'recipient_photos',
   'recipient_rows',
   'settings',
   'workspaces',
@@ -49,6 +51,42 @@ describe('migrate', () => {
     expect(tables.map((t) => t.name)).toEqual(TABLES)
     expect(await db.get('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 })
     expect(await db.all('PRAGMA integrity_check')).toEqual([{ integrity_check: 'ok' }])
+    await db.close()
+  })
+
+  it('keeps recipient lists when it adds field maps, sources and photos (1 → 2)', async () => {
+    const db = openNodeDriver()
+    await migrate(
+      db,
+      MIGRATIONS.filter((m) => m.version <= 1),
+    )
+    const ws = '0190a000-0000-7000-8000-000000000001'
+    const project = '0190a000-0000-7000-8000-000000000002'
+    const list = '0190a000-0000-7000-8000-000000000003'
+    await db.exec(`
+      INSERT INTO workspaces VALUES ('${ws}', 'W', 1, 1);
+      INSERT INTO projects VALUES ('${project}', '${ws}', NULL, 'P', 1, 1);
+      INSERT INTO recipient_lists VALUES ('${list}', '${project}', 'L', '["name"]', 1, 2, NULL);
+      INSERT INTO recipient_rows VALUES ('0190a000-0000-7000-8000-000000000004', '${list}', 0, '{"name":"Ada"}');
+    `)
+    expect(await migrate(db)).toEqual({ from: 1, to: 2 })
+    const { data } = await openDeviceDatabase(db)
+    expect(await data.recipients.getList(list)).toEqual({
+      id: list,
+      projectId: project,
+      name: 'L',
+      columns: ['name'],
+      fieldMap: {},
+      source: null,
+      rowCount: 1,
+      photoCount: 0,
+      createdAt: 1,
+      updatedAt: 2,
+      purgedAt: null,
+    })
+    expect((await data.recipients.rows(list))[0]?.values).toEqual({ name: 'Ada' })
+    expect(await data.recipients.photos(list)).toEqual([])
+    expect((await db.all('PRAGMA foreign_key_check')).length).toBe(0)
     await db.close()
   })
 

@@ -488,4 +488,32 @@ describe('scan with the real engine', () => {
     expect(byKind['fallback']).toMatchObject({ font: 'bundled:noto-sans-devanagari', count: 1 })
     expect(byKind['fallback']?.hits[0]).toMatchObject({ row: 2, name: 'प्रिया शर्मा' })
   })
+
+  it('counts only rows whose photo is not in the list', async () => {
+    const events: ScanEvent[] = []
+    const handler = createScanHandler({ engine: engines, post: (e) => events.push(e) })
+    const photoDesign = design([photo('pic')], [NAME, PHOTO])
+    const files = ['asha.jpg', 'nobody.png', 'asha.jpg', '']
+    const scan = await buildScanInput({
+      design: photoDesign,
+      mapping: {
+        columns: new Map([
+          ['name', 'Name'],
+          ['photo', 'Photo'],
+        ]),
+        unmatched: [],
+      },
+      rows: files.map((Photo, i) => ({ Name: `P${i}`, Photo })),
+      labels: files.map((_, i) => `P${i}`),
+      system: SYSTEM,
+      photo: (value) => (value === 'asha.jpg' ? { width: 300, height: 400 } : undefined),
+      readFont: async () => undefined,
+    })
+    expect([...(scan.photos ?? new Map()).keys()]).toEqual(['asha.jpg'])
+    await handler.handle(structuredClone({ ...scan, type: 'scan', id: 8 }) as ScanRequest)
+    const done = events.find((e) => e.type === 'done')
+    if (done?.type !== 'done') throw new Error('no result')
+    const missing = done.result.issues.find((issue) => issue.kind === 'photo')
+    expect(missing?.hits.map((hit) => hit.row)).toEqual([1, 3])
+  })
 })

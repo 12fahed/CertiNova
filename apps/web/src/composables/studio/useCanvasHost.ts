@@ -41,8 +41,8 @@ export function useCanvasHost(
   })
 
   watch(
-    [studio.session.document, studio.previewRow],
-    ([doc, row]) => painter.setDocument(doc, row ? { row } : {}),
+    [studio.session.document, studio.previewRow, studio.previewPhotos],
+    ([doc, row, photos]) => painter.setDocument(doc, row ? { row, ...(photos && { photos }) } : {}),
     { immediate: true },
   )
 

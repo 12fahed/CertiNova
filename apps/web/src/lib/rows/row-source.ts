@@ -1,4 +1,4 @@
-import type { RecipientList, RecipientsRepository } from '@certinova/storage'
+import type { RecipientList, RecipientPhoto, RecipientsRepository } from '@certinova/storage'
 import type { RecipientCells } from './row-values.ts'
 
 export const ROW_PAGE_SIZE = 500
@@ -10,10 +10,13 @@ export interface RowSource {
   page(listId: string, offset: number, limit: number): Promise<RecipientCells[]>
   /** Every row, read page by page. Stops early when `signal` aborts. */
   all(listId: string, signal?: AbortSignal): Promise<RecipientCells[]>
+  /** The list's photos, without bytes. */
+  photos?(listId: string): Promise<RecipientPhoto[]>
 }
 
 export function createRowSource(
-  recipients: Pick<RecipientsRepository, 'lists' | 'rows'>,
+  recipients: Pick<RecipientsRepository, 'lists' | 'rows'> &
+    Partial<Pick<RecipientsRepository, 'photos'>>,
   pageSize = ROW_PAGE_SIZE,
 ): RowSource {
   async function page(listId: string, offset: number, limit: number): Promise<RecipientCells[]> {
@@ -26,6 +29,7 @@ export function createRowSource(
       return lists.filter((list) => list.purgedAt === null)
     },
     page,
+    ...(recipients.photos && { photos: recipients.photos.bind(recipients) }),
     async all(listId, signal) {
       const out: RecipientCells[] = []
       for (;;) {

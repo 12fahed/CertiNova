@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { DesignDocument, Field } from '@certinova/render'
 import type { RecipientRow } from '@certinova/storage'
-import { createHeaderMatcher, normalizeHeader } from './field-mapper.ts'
+import { listFieldMapper } from '@/lib/recipients/match.ts'
+import type { FieldMapper } from './field-mapper.ts'
 import {
   createPositionMemory,
   parseRowNumber,
@@ -19,56 +20,38 @@ const FIELDS: Field[] = [
 ]
 
 const design = { fields: FIELDS } as DesignDocument
-const matcher = createHeaderMatcher()
-const columnsOf = (fields: Field[], columns: string[]) =>
-  Object.fromEntries(matcher.map(fields, columns).columns)
+const columnsOf = (mapper: FieldMapper, fields: Field[], columns: string[]) =>
+  Object.fromEntries(mapper.map(fields, columns).columns)
 
-describe('header matcher', () => {
-  it('ignores case, spaces, underscores and hyphens', () => {
-    expect(normalizeHeader(' Start_Date ')).toBe('startdate')
-    expect(normalizeHeader('START-date')).toBe('startdate')
-    expect(columnsOf(FIELDS, ['NAME', 'course ', 'start_date'])).toEqual({
-      name: 'NAME',
+describe('list field mapper', () => {
+  it('uses the stored map and ignores columns the list no longer has', () => {
+    const mapper = listFieldMapper({ Who: 'name', Track: 'course', Gone: 'start-date' })
+    expect(columnsOf(mapper, FIELDS, ['Who', 'Track', 'Name'])).toEqual({
+      name: 'Who',
+      course: 'Track',
+    })
+    expect(mapper.map(FIELDS, ['Who']).unmatched.map((f) => f.key)).toEqual([
+      'course',
+      'start-date',
+    ])
+  })
+
+  it('keeps "Not on design" columns out', () => {
+    const mapper = listFieldMapper({ Name: null, Course: 'course' })
+    expect(columnsOf(mapper, FIELDS, ['Name', 'Course'])).toEqual({ course: 'Course' })
+  })
+
+  it('suggests a map for lists saved without one', () => {
+    expect(columnsOf(listFieldMapper({}), FIELDS, ['Full Name', 'course ', 'start_date'])).toEqual({
+      name: 'Full Name',
       course: 'course ',
       'start-date': 'start_date',
     })
   })
-
-  it('matches a label as well as a key', () => {
-    const fields: Field[] = [{ key: 'f1', label: 'Programme Name' }]
-    expect(columnsOf(fields, ['programme-name'])).toEqual({ f1: 'programme-name' })
-  })
-
-  it.each(['Full Name', 'recipient', 'Participant', 'STUDENT', 'नाम', 'Student_Name'])(
-    'matches the name field to "%s"',
-    (header) => {
-      const fields: Field[] = [{ key: 'person', label: 'Person', role: 'name' }]
-      expect(columnsOf(fields, ['Email', header])).toEqual({ person: header })
-    },
-  )
-
-  it('takes name headers only for the name field', () => {
-    const fields: Field[] = [{ key: 'team', label: 'Team' }]
-    expect(matcher.map(fields, ['Name']).unmatched).toEqual(fields)
-  })
-
-  it('prefers an exact header to a name synonym', () => {
-    expect(columnsOf(FIELDS.slice(0, 1), ['Full name', 'name'])).toEqual({ name: 'name' })
-  })
-
-  it('fills each column into one field and lists the rest as unmatched', () => {
-    const fields: Field[] = [
-      { key: 'a', label: 'Course' },
-      { key: 'course', label: 'Other' },
-    ]
-    const mapping = matcher.map(fields, ['Course'])
-    expect(Object.fromEntries(mapping.columns)).toEqual({ a: 'Course' })
-    expect(mapping.unmatched.map((f) => f.key)).toEqual(['course'])
-  })
 })
 
 describe('row values', () => {
-  const mapping = matcher.map(FIELDS, ['Full name', 'Course'])
+  const mapping = listFieldMapper({}).map(FIELDS, ['Full name', 'Course'])
 
   it('maps columns and falls back to samples for unmatched fields', () => {
     expect(rowValues(design, mapping, { 'Full name': 'Priya', Course: '' })).toEqual({

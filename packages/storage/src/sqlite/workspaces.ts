@@ -2,7 +2,7 @@ import type { WorkspacesRepository } from '../data-source.ts'
 import { notFound } from '../errors.ts'
 import type { SqlExecutor } from '../sql/driver.ts'
 import type { Workspace } from '../types.ts'
-import { requireName, type Context } from './context.ts'
+import { chunks, placeholders, requireName, type Context } from './context.ts'
 
 interface WorkspaceRow {
   id: string
@@ -21,11 +21,27 @@ export async function requireWorkspace(db: SqlExecutor, id: string): Promise<Wor
   return toWorkspace(row)
 }
 
-/** Removes blobs that no asset uses any more. */
-export async function collectUnusedBlobs(db: SqlExecutor): Promise<void> {
-  await db.run(
-    'DELETE FROM asset_blobs WHERE NOT EXISTS (SELECT 1 FROM assets WHERE assets.sha256 = asset_blobs.sha256)',
-  )
+const UNUSED_BLOB = `NOT EXISTS (SELECT 1 FROM assets WHERE assets.sha256 = asset_blobs.sha256)
+  AND NOT EXISTS (SELECT 1 FROM recipient_photos WHERE recipient_photos.sha256 = asset_blobs.sha256)`
+
+/**
+ * Removes blobs that no asset and no recipient photo uses any more.
+ * With `candidates`, only those hashes are checked.
+ */
+export async function collectUnusedBlobs(
+  db: SqlExecutor,
+  candidates?: Iterable<string>,
+): Promise<void> {
+  if (!candidates) {
+    await db.run(`DELETE FROM asset_blobs WHERE ${UNUSED_BLOB}`)
+    return
+  }
+  for (const part of chunks([...new Set(candidates)])) {
+    await db.run(
+      `DELETE FROM asset_blobs WHERE sha256 IN (${placeholders(part.length)}) AND ${UNUSED_BLOB}`,
+      part,
+    )
+  }
 }
 
 export class SqliteWorkspaces implements WorkspacesRepository {

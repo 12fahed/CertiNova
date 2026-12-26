@@ -12,7 +12,7 @@ export interface BackupManifest {
   app: { name: string; version: string }
   createdAt: number
   workspace: { id: string; name: string }
-  /** Rows per table, plus `blobs` for the number of asset files. */
+  /** Rows per table, plus `blobs` for the number of asset and photo files. */
   counts: Record<TableName | 'blobs', number>
 }
 
@@ -27,7 +27,7 @@ export interface BackupLimits {
 
 export const DEFAULT_BACKUP_LIMITS: BackupLimits = {
   maxArchiveBytes: 1024 * 1024 * 1024,
-  maxEntries: 20_000,
+  maxEntries: 100_000,
   maxTotalBytes: 2 * 1024 * 1024 * 1024,
   maxJsonBytes: 512 * 1024 * 1024,
   maxBlobBytes: 50 * 1024 * 1024,

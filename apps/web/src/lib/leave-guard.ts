@@ -1,8 +1,11 @@
 import { shallowRef, type ShallowRef } from 'vue'
 import type { Router } from 'vue-router'
 
-/** Why leaving the current screen needs a confirm. A running batch outranks unsaved changes. */
-export type LeaveKind = 'unsaved' | 'batch'
+/**
+ * Why leaving the current screen needs a confirm. A running batch outranks unsaved changes,
+ * which outrank saved work that still has problems (a recipient list that cannot be issued).
+ */
+export type LeaveKind = 'problems' | 'unsaved' | 'batch'
 
 export interface LeaveBlocker {
   kind: LeaveKind
@@ -30,7 +33,7 @@ export interface LeaveGuard {
   answer(leave: boolean): void
 }
 
-const rank: Record<LeaveKind, number> = { unsaved: 1, batch: 2 }
+const rank: Record<LeaveKind, number> = { problems: 0, unsaved: 1, batch: 2 }
 
 export function createLeaveGuard(): LeaveGuard {
   const sources = new Set<BlockerSource>()
@@ -84,7 +87,9 @@ export function attachLeaveGuard(router: Router, guard: LeaveGuard): () => void 
   })
 
   const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-    if (!guard.current()) return
+    // Problems are saved work: closing the tab loses nothing.
+    const blocker = guard.current()
+    if (!blocker || blocker.kind === 'problems') return
     event.preventDefault()
     // Older engines still need returnValue set to show the native prompt.
     event.returnValue = ''
