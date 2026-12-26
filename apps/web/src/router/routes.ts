@@ -50,8 +50,15 @@ export const routes: RouteRecordRaw[] = [
     component: FocusLayout,
     children: [
       {
+        // Opens the most recent design, or the new-design dialog when there is none.
         path: 'design',
         name: 'project-design',
+        component: () => import('@/pages/project/DesignEntryPage.vue'),
+        meta: { title: 'Design studio', step: 'design' },
+      },
+      {
+        path: 'designs/:designId',
+        name: 'design-studio',
         component: () => import('@/pages/project/DesignStudioPage.vue'),
         meta: { title: 'Design studio', step: 'design' },
       },

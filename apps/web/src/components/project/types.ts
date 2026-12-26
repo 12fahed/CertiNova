@@ -8,8 +8,11 @@ export interface DesignSummary {
   name: string
   /** Latest saved version number; `null` until the first save. */
   version: number | null
-  /** Known once the design format exists. */
+  /** "A4 landscape", or the size in mm. Null when the document is not a valid design. */
   pageSize: string | null
+  updatedAt: Date
+  /** The stored document, for the thumbnail. */
+  document: unknown
   kind: string
   tone: ThumbnailTone
   /** Name of the team member holding the edit lock. Team workspaces only. */

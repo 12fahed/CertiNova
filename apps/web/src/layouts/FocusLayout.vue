@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { ChevronLeft, House, MonitorSmartphone } from '@lucide/vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip/index.ts'
+import { provideFocusHeading } from '@/composables/useFocusHeading.ts'
 import { useProjectSummary } from '@/composables/useProjectSummary.ts'
 import { stepLabels, stepOrder, type StepId } from '@/lib/project-steps.ts'
 
@@ -11,6 +12,7 @@ import { stepLabels, stepOrder, type StepId } from '@/lib/project-steps.ts'
 const route = useRoute()
 const projectId = computed(() => String(route.params['projectId'] ?? ''))
 const { project } = useProjectSummary(projectId)
+const heading = provideFocusHeading()
 
 const step = computed(() => (route.meta.step ?? null) as StepId | null)
 const stepText = computed(() =>
@@ -44,7 +46,13 @@ const stepText = computed(() =>
       <span class="h-6 w-px bg-border" aria-hidden="true" />
       <div class="flex min-w-0 flex-[1_1_220px] flex-col">
         <span class="truncate text-xs text-muted-foreground">{{ project?.name ?? 'Project' }}</span>
-        <h1 class="truncate font-sans text-[15px] font-semibold">{{ stepText }}</h1>
+        <h1 v-if="heading" class="truncate font-sans text-[15px] font-semibold">
+          {{ heading.title }}
+          <span v-if="heading.detail" class="font-normal text-muted-foreground">
+            · {{ heading.detail }}
+          </span>
+        </h1>
+        <h1 v-else class="truncate font-sans text-[15px] font-semibold">{{ stepText }}</h1>
       </div>
       <div id="focus-actions" class="flex flex-wrap items-center gap-2" />
     </header>

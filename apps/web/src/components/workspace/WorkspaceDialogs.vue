@@ -1,16 +1,23 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import NameDialog from '@/components/common/NameDialog.vue'
 import { useWorkspaceDialogs, type WorkspaceDialog } from '@/composables/useWorkspaceDialogs.ts'
 import { useWorkspaceActions } from '@/database/actions.ts'
+import { useDesignActions } from '@/database/design-actions.ts'
 import { useWorkspaceContents } from '@/database/contents.ts'
 import { folderContents, subtreeIds } from '@/database/folders.ts'
 import { plural } from '@/lib/format.ts'
 
+// The design dialog pulls in the render engine's checks: load it on first use.
+const NewDesignDialog = defineAsyncComponent(
+  () => import('@/components/project/NewDesignDialog.vue'),
+)
+
 const dialogs = useWorkspaceDialogs()
 const actions = useWorkspaceActions()
+const designActions = useDesignActions()
 const contents = useWorkspaceContents()
 const router = useRouter()
 const route = useRoute()
@@ -25,10 +32,15 @@ watch(
 )
 const isOpen = (kind: 'name' | 'delete'): boolean => {
   const current = dialogs.current.value
-  return current !== null && current.kind.startsWith('delete') === (kind === 'delete')
+  if (!current || current.kind === 'new-design') return false
+  return current.kind.startsWith('delete') === (kind === 'delete')
 }
 const isName = computed(() => isOpen('name'))
 const isDelete = computed(() => isOpen('delete'))
+const isNewDesign = computed(() => dialogs.current.value?.kind === 'new-design')
+const newDesignProject = computed(() =>
+  dialog.value?.kind === 'new-design' ? dialog.value.projectId : '',
+)
 
 function setOpen(open: boolean): void {
   if (!open) dialogs.close()
@@ -52,6 +64,13 @@ const nameCopy = computed(() => {
       return {
         title: 'Rename folder',
         label: 'Folder name',
+        submitLabel: 'Rename',
+        initial: d.item.name,
+      }
+    case 'rename-design':
+      return {
+        title: 'Rename design',
+        label: 'Design name',
         submitLabel: 'Rename',
         initial: d.item.name,
       }
@@ -79,6 +98,9 @@ async function submitName(name: string): Promise<void> {
     case 'rename-folder':
       await actions.renameFolder(d.item.id, name)
       break
+    case 'rename-design':
+      await designActions.rename(d.item.id, name)
+      break
   }
 }
 
@@ -95,11 +117,20 @@ function describeDelete(d: WorkspaceDialog | null): string {
     const what = parts.length > 0 ? `, its ${parts.join(' and ')}` : ''
     return `“${d.item.name}”${what} and everything in them will be removed from this device.`
   }
+  if (d?.kind === 'delete-design') {
+    return `“${d.item.name}” and its saved versions will be removed from this device. Issued batches keep the version they used.`
+  }
   return ''
 }
 
+const deleteTitles: Partial<Record<WorkspaceDialog['kind'], string>> = {
+  'delete-folder': 'Delete this folder?',
+  'delete-project': 'Delete this project?',
+  'delete-design': 'Delete this design?',
+}
+
 const deleteCopy = computed(() => ({
-  title: dialog.value?.kind === 'delete-folder' ? 'Delete this folder?' : 'Delete this project?',
+  title: (dialog.value && deleteTitles[dialog.value.kind]) ?? '',
   description: describeDelete(dialog.value),
 }))
 
@@ -108,6 +139,8 @@ async function confirmDelete(): Promise<void> {
   if (d?.kind === 'delete-project') {
     await actions.deleteProject(d.item.id)
     if (route.params['projectId'] === d.item.id) await router.push('/')
+  } else if (d?.kind === 'delete-design') {
+    await designActions.delete(d.item.id)
   } else if (d?.kind === 'delete-folder') {
     const removed = subtreeIds(contents.folders.value, d.item.id)
     const parentId = contents.folders.value.find((f) => f.id === d.item.id)?.parentId ?? null
@@ -136,6 +169,12 @@ async function confirmDelete(): Promise<void> {
     :description="deleteCopy.description"
     confirm-label="Delete"
     :confirm="confirmDelete"
+    @update:open="setOpen"
+  />
+  <NewDesignDialog
+    v-if="newDesignProject"
+    :open="isNewDesign"
+    :project-id="newDesignProject"
     @update:open="setOpen"
   />
 </template>

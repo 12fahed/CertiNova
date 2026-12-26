@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { Lock, Plus } from '@lucide/vue'
-import CertificateThumb from '@/components/common/CertificateThumb.vue'
+import ItemMenu from '@/components/common/ItemMenu.vue'
 import SectionHeading from '@/components/common/SectionHeading.vue'
 import { Badge } from '@/components/ui/badge/index.ts'
 import { Button } from '@/components/ui/button/index.ts'
+import { formatDay } from '@/lib/format.ts'
+import { studioPath } from '@/lib/studio/design-entry.ts'
+import DesignThumbnail from './DesignThumbnail.vue'
 import type { DesignSummary } from './types.ts'
 
 defineProps<{ designs: DesignSummary[]; projectId: string }>()
-const emit = defineEmits<{ 'new-design': [] }>()
+const emit = defineEmits<{
+  'new-design': []
+  rename: [design: DesignSummary]
+  delete: [design: DesignSummary]
+}>()
 </script>
 
 <template>
@@ -28,17 +35,30 @@ const emit = defineEmits<{ 'new-design': [] }>()
       No designs yet. Start one to lay out your certificate.
     </p>
     <ul v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(210px,100%),1fr))] gap-3.5">
-      <li v-for="design in designs" :key="design.id" class="flex">
+      <li
+        v-for="design in designs"
+        :key="design.id"
+        class="relative flex flex-col overflow-hidden rounded-xl border bg-surface text-foreground hover:border-border-strong"
+      >
         <RouterLink
-          :to="`/projects/${projectId}/design?d=${design.id}`"
-          class="flex flex-1 flex-col overflow-hidden rounded-xl border bg-surface text-foreground hover:border-border-strong"
+          :to="studioPath(projectId, design.id)"
+          class="flex flex-1 flex-col after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
         >
-          <CertificateThumb :kind="design.kind" :tone="design.tone" aspect="card" />
-          <span class="flex flex-col gap-1.5 px-3.5 py-3">
-            <span class="text-sm font-semibold">{{ design.name }}</span>
+          <DesignThumbnail
+            :design-id="design.id"
+            :updated-at="design.updatedAt"
+            :document="design.document"
+            :kind="design.kind"
+            :tone="design.tone"
+          />
+          <span class="flex flex-col gap-1.5 px-3.5 py-3 pr-11">
+            <span class="truncate text-sm font-semibold">{{ design.name }}</span>
             <span class="text-xs text-muted-foreground">
-              {{ design.version === null ? 'Not saved yet' : `Version ${design.version}` }}
-              <template v-if="design.pageSize"> · {{ design.pageSize }}</template>
+              {{ design.version === null ? 'No versions yet' : `Version ${design.version}` }}
+              · edited {{ formatDay(design.updatedAt) }}
+            </span>
+            <span v-if="design.pageSize" class="text-xs text-muted-foreground">
+              {{ design.pageSize }}
             </span>
             <Badge v-if="design.lockedBy" tone="info">
               <Lock aria-hidden="true" />
@@ -46,6 +66,12 @@ const emit = defineEmits<{ 'new-design': [] }>()
             </Badge>
           </span>
         </RouterLink>
+        <ItemMenu
+          :label="`Actions for ${design.name}`"
+          class="absolute right-2 bottom-2.5 z-10"
+          @rename="emit('rename', design)"
+          @delete="emit('delete', design)"
+        />
       </li>
     </ul>
   </section>

@@ -12,6 +12,9 @@ export type WorkspaceDialog =
   | { kind: 'rename-folder'; item: NamedItem }
   | { kind: 'delete-project'; item: NamedItem }
   | { kind: 'delete-folder'; item: NamedItem }
+  | { kind: 'new-design'; projectId: string }
+  | { kind: 'rename-design'; item: NamedItem }
+  | { kind: 'delete-design'; item: NamedItem }
 
 export interface WorkspaceDialogs {
   readonly current: ShallowRef<WorkspaceDialog | null>

@@ -257,6 +257,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@certinova/fonts':
+        specifier: workspace:*
+        version: link:../../packages/fonts
+      '@certinova/render':
+        specifier: workspace:*
+        version: link:../../packages/render
       '@certinova/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -309,6 +315,9 @@ importers:
       happy-dom:
         specifier: 21.0.4
         version: 21.0.4
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
