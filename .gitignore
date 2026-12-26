@@ -44,3 +44,8 @@ pnpm-debug.log*
 ._*
 Thumbs.db
 ehthumbs.db
+
+# vitest browser failure screenshots
+.vitest/
+# golden image renders and diffs from the last run
+.golden-output/

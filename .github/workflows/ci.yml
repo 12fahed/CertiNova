@@ -26,8 +26,49 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      # pdftoppm: the PDF painter tests also check poppler's raster when it is installed.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - id: playwright
+        run: echo "version=$(pnpm --filter @certinova/render exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @certinova/render exec playwright install --with-deps chromium
+
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @certinova/render exec playwright install-deps chromium
+
+      - run: pnpm test:browser
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-output
+          path: packages/render/.golden-output/
+          include-hidden-files: true
+          if-no-files-found: ignore
