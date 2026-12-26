@@ -12,6 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@certinova/fonts": "workspace:*",
+    "@certinova/render": "workspace:*",
     "@certinova/storage": "workspace:*",
     "@fontsource-variable/instrument-sans": "5.3.1",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
@@ -31,6 +33,7 @@
     "@vitejs/plugin-vue": "6.1.1",
     "@vue/test-utils": "2.6.0",
     "happy-dom": "21.0.4",
+    "pdf-lib": "1.17.1",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "8.4.1",

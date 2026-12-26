@@ -5,13 +5,22 @@ import type { BatchSummary, DesignSummary, ProjectSummary } from '@/components/p
 import { folderPath } from '@/database/folders.ts'
 import { useQuery } from '@/database/query.ts'
 import { useSession } from '@/database/session.ts'
+import { describePageSize } from '@/lib/design/paper.ts'
+
+function pageSizeOf(document: unknown): string | null {
+  const page = (document as { page?: { width?: unknown; height?: unknown } } | null)?.page
+  if (typeof page?.width !== 'number' || typeof page.height !== 'number') return null
+  return describePageSize({ width: page.width, height: page.height })
+}
 
 function toDesign(design: Design, versions: DesignVersionSummary[]): DesignSummary {
   return {
     id: design.id,
     name: design.name,
     version: versions[0]?.number ?? null,
-    pageSize: null,
+    pageSize: pageSizeOf(design.document),
+    updatedAt: new Date(design.updatedAt),
+    document: design.document,
     kind: 'Certificate',
     tone: toneFor(design.id),
   }
