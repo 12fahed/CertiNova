@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm -r test",
+    "test:browser": "pnpm -r --workspace-concurrency=1 test:browser",
     "build": "pnpm -r build",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
