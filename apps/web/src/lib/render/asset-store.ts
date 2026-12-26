@@ -1,7 +1,9 @@
 import type { AssetData } from '@certinova/render/canvas'
 import type { Asset, AssetKind, DataSource } from '@certinova/storage'
+import { photoIdOf } from '@/lib/recipients/photo-source.ts'
+import { MIME, sniffFormat } from '@/lib/templates/template-file.ts'
 
-/** Workspace assets by the SHA-256 designs reference them with. */
+/** Workspace assets by the SHA-256 designs reference them with, and recipient photos by key. */
 export interface AssetStore {
   read(sha256: string): Promise<AssetData | undefined>
   /** Stores bytes in the current workspace. Same bytes are stored once. */
@@ -30,7 +32,15 @@ export function createAssetStore(data: DataSource, workspaceId: () => string | n
     return index.get(sha256)
   }
 
+  async function loadPhoto(photoId: string): Promise<AssetData | undefined> {
+    const bytes = await data.recipients.photoBytes(photoId).catch(() => undefined)
+    const format = bytes && sniffFormat(bytes.subarray(0, 16))
+    return bytes && format ? { bytes, mime: MIME[format] } : undefined
+  }
+
   async function load(sha256: string): Promise<AssetData | undefined> {
+    const photoId = photoIdOf(sha256)
+    if (photoId !== null) return loadPhoto(photoId)
     const asset = await find(sha256)
     if (!asset) return undefined
     return { bytes: await data.assets.bytes(asset.id), mime: asset.mime }

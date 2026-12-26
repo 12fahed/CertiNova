@@ -22,16 +22,23 @@ afterEach(() => {
 interface Stakes {
   dirty: Ref<boolean>
   running: Ref<boolean>
+  problems: Ref<string | null>
   cancel: () => void
 }
 
 async function setup(): Promise<{ router: ReturnType<typeof createRouter>; stakes: Stakes }> {
-  const stakes: Stakes = { dirty: ref(false), running: ref(false), cancel: vi.fn() }
+  const stakes: Stakes = {
+    dirty: ref(false),
+    running: ref(false),
+    problems: ref(null),
+    cancel: vi.fn(),
+  }
   const Focus = defineComponent({
     setup() {
       useLeaveGuard({
         dirty: stakes.dirty,
         running: stakes.running,
+        problems: stakes.problems,
         onCancelBatch: stakes.cancel,
       })
       return () => h('p', 'Focus screen')
@@ -116,6 +123,27 @@ describe('LeaveConfirmDialog', () => {
     await navigation
 
     expect(stakes.cancel).toHaveBeenCalledOnce()
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('asks before leaving a list that still has problems', async () => {
+    const { router, stakes } = await setup()
+    stakes.problems.value =
+      'Your edits are saved. 2 rows still have no course, so they cannot be issued until you fix them.'
+
+    const navigation = router.push('/')
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('Leave this list?'))
+    expect(dialog()?.textContent).toContain('Your edits are saved.')
+    expect(dialog()?.textContent).toContain('2 rows still have no course')
+    button('Keep fixing').click()
+    await navigation
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/focus')
+
+    const again = router.push('/')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    button('Leave').click()
+    await again
     expect(router.currentRoute.value.path).toBe('/')
   })
 })

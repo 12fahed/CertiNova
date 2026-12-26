@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import BatchesSummary from '@/components/project/BatchesSummary.vue'
 import DesignsSummary from '@/components/project/DesignsSummary.vue'
 import RecipientListsSummary from '@/components/project/RecipientListsSummary.vue'
-import type { DesignSummary, ProjectSummary } from '@/components/project/types.ts'
+import type { ProjectSummary } from '@/components/project/types.ts'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
 import { useWorkspaceDialogs } from '@/composables/useWorkspaceDialogs.ts'
+import { useListProblems } from '@/composables/recipients/useListProblems.ts'
+import { useSession } from '@/database/session.ts'
 
 const props = defineProps<{ project: ProjectSummary }>()
 const capabilities = useCapabilities()
@@ -18,12 +20,24 @@ function newDesign(): void {
   dialogs.open({ kind: 'new-design', projectId: props.project.id })
 }
 
-const item = (design: DesignSummary) => ({ id: design.id, name: design.name })
+function newList(): void {
+  dialogs.open({ kind: 'new-list', projectId: props.project.id })
+}
 
-// `/projects/:id/design` with no designs lands here with ?new=design.
+const item = (named: { id: string; name: string }) => ({ id: named.id, name: named.name })
+const session = useSession()
+const problems = useListProblems(
+  session.db.data,
+  () => props.project.id,
+  () => props.project.lists.map((l) => ({ id: l.id, rowCount: l.rows, photoCount: l.photos })),
+)
+
+// `/projects/:id/design` (or `/recipients`) with nothing yet lands here with ?new=design (or list).
 onMounted(() => {
-  if (route.query['new'] !== 'design') return
-  newDesign()
+  const wanted = route.query['new']
+  if (wanted !== 'design' && wanted !== 'list') return
+  if (wanted === 'design') newDesign()
+  else newList()
   void router.replace({ query: { ...route.query, new: undefined } })
 })
 
@@ -46,6 +60,10 @@ function download(_batchId: string): void {}
         class="flex-[1_1_300px]"
         :lists="project.lists"
         :project-id="project.id"
+        :problems="problems"
+        @new-list="newList"
+        @rename="(l) => dialogs.open({ kind: 'rename-list', item: item(l) })"
+        @delete="(l) => dialogs.open({ kind: 'delete-list', item: item(l) })"
       />
     </div>
     <BatchesSummary

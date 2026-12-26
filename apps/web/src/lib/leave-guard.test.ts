@@ -110,4 +110,16 @@ describe('leave guard', () => {
     expect(fire()).toBe(true)
     unregister()
   })
+
+  it('lets the tab close when saved work only has problems', async () => {
+    const { guard } = await setup()
+    const event = new Event('beforeunload', { cancelable: true })
+    const unregister = guard.register(() => ({
+      kind: 'problems',
+      detail: '1 row is missing a name.',
+    }))
+    window.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    unregister()
+  })
 })

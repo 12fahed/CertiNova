@@ -28,8 +28,10 @@ const rows = computed(() =>
     projects: w.counts.projects,
     designs: w.counts.designs,
     recipients: w.counts.recipientRows,
+    photos: w.counts.recipientPhotos,
+    photoSize: formatBytes(w.photoBytes),
     batches: w.counts.batches,
-    size: formatBytes(w.assetBytes + w.dataBytes),
+    size: formatBytes(w.assetBytes + w.photoBytes + w.dataBytes),
   })),
 )
 
@@ -53,13 +55,14 @@ async function keepData(): Promise<void> {
       {{ errorMessage(summary.error.value) }}
     </p>
     <div v-else class="overflow-x-auto">
-      <table class="w-full min-w-[520px] text-sm">
+      <table class="w-full min-w-[600px] text-sm">
         <thead>
           <tr class="text-left text-xs tracking-wide text-muted-foreground uppercase">
             <th scope="col" class="py-2 pr-4 font-semibold">Workspace</th>
             <th scope="col" class="py-2 pr-4 font-semibold">Projects</th>
             <th scope="col" class="py-2 pr-4 font-semibold">Designs</th>
             <th scope="col" class="py-2 pr-4 font-semibold">Recipients</th>
+            <th scope="col" class="py-2 pr-4 font-semibold">Photos</th>
             <th scope="col" class="py-2 pr-4 font-semibold">Batches</th>
             <th scope="col" class="py-2 font-semibold">Size</th>
           </tr>
@@ -73,6 +76,12 @@ async function keepData(): Promise<void> {
             <td class="py-2.5 pr-4 font-mono">{{ row.projects }}</td>
             <td class="py-2.5 pr-4 font-mono">{{ row.designs }}</td>
             <td class="py-2.5 pr-4 font-mono">{{ row.recipients }}</td>
+            <td class="py-2.5 pr-4">
+              <span class="font-mono">{{ row.photos }}</span>
+              <span v-if="row.photos > 0" class="text-muted-foreground">
+                · {{ row.photoSize }}</span
+              >
+            </td>
             <td class="py-2.5 pr-4 font-mono">{{ row.batches }}</td>
             <td class="py-2.5">{{ row.size }}</td>
           </tr>

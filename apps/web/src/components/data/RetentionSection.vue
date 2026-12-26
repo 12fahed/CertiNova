@@ -71,8 +71,10 @@ function purgeNow(): Promise<void> {
     () => session.db.local.retention.purge(),
     (result) => {
       const rows = result.recipientRows + result.batchRows
-      if (rows === 0) return 'Nothing to remove yet.'
-      return `Removed ${plural(rows, 'recipient row')} from ${plural(result.recipientLists, 'list')} and ${plural(result.batches, 'batch', 'batches')}.`
+      if (rows === 0 && result.recipientPhotos === 0) return 'Nothing to remove yet.'
+      const photos =
+        result.recipientPhotos > 0 ? ` and ${plural(result.recipientPhotos, 'photo')}` : ''
+      return `Removed ${plural(rows, 'recipient row')}${photos} from ${plural(result.recipientLists, 'list')} and ${plural(result.batches, 'batch', 'batches')}.`
     },
   )
 }

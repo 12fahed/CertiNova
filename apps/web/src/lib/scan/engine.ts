@@ -14,9 +14,12 @@ export function createScanEngines(
   options: ScanEngineOptions = {},
 ): (request: ScanRequest) => Promise<LayoutEngine> {
   const uploaded = new Map<string, Uint8Array>()
+  let photos: ScanRequest['photos'] = undefined
   let engine: Promise<LayoutEngine> | null = null
   return (request) => {
     for (const [sha256, bytes] of Object.entries(request.fonts)) uploaded.set(sha256, bytes)
+    // One scan runs at a time, so the engine reads the newest request's photos.
+    photos = request.photos
     engine ??= loadHarfBuzzShaper().then((shaper) =>
       createLayoutEngine({
         shaper,
@@ -25,7 +28,13 @@ export function createScanEngines(
           assets: async (sha256) => uploaded.get(sha256),
         },
         // The scan lays out text and photos only (see scanDesign): no image sizes needed.
-        assets: { imageSize: async () => undefined },
+        assets: {
+          imageSize: async () => undefined,
+          photo: async (value) => {
+            const size = photos?.get(value)
+            return size && { asset: 'photo', ...size }
+          },
+        },
       }),
     )
     engine.catch(() => (engine = null))

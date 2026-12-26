@@ -1,36 +1,37 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { FileSpreadsheet } from '@lucide/vue'
+import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button/index.ts'
-import { useLeaveGuard } from '@/composables/useLeaveGuard.ts'
+import { useSession } from '@/database/session.ts'
+import { errorMessage } from '@/lib/errors.ts'
+import { listEntryTarget } from '@/lib/recipients/list-entry.ts'
 
-/** Shell only: import and mapping arrive in P5. Pasted text counts as unsaved work. */
-const pasted = ref('')
-const dirty = computed(() => pasted.value.trim().length > 0)
-useLeaveGuard({ dirty })
+/** `/projects/:id/recipients`: forwards to a list, or to the project page to start one. */
+const route = useRoute()
+const router = useRouter()
+const session = useSession()
+const failure = ref<string | null>(null)
+const projectId = String(route.params['projectId'] ?? '')
+
+onMounted(async () => {
+  try {
+    const lists = await session.db.data.recipients.lists(projectId)
+    const requested = typeof route.query['list'] === 'string' ? route.query['list'] : null
+    await router.replace(listEntryTarget(projectId, lists, requested))
+  } catch (error) {
+    failure.value = errorMessage(error)
+  }
+})
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 md:px-8">
-    <section
-      class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-strong bg-surface px-6 py-10 text-center"
-    >
-      <FileSpreadsheet class="size-8 text-ink-soft" :stroke-width="1.5" aria-hidden="true" />
-      <h2 class="text-xl font-medium">Import a spreadsheet</h2>
-      <p class="max-w-md text-sm text-muted-foreground">
-        CSV or Excel files. Rows are read on this device and never uploaded.
-      </p>
-      <Button variant="outline" disabled>Choose a file</Button>
-    </section>
-    <section class="flex flex-col gap-2">
-      <label for="recipients-paste" class="text-sm font-medium">Or paste names, one per line</label>
-      <textarea
-        id="recipients-paste"
-        v-model="pasted"
-        rows="8"
-        class="w-full rounded-lg border border-input bg-surface p-3 text-sm"
-        placeholder="Neha Joshi&#10;Arav Gupta"
-      />
-    </section>
+  <div class="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+    <template v-if="failure">
+      <p class="text-sm text-bad" role="alert">{{ failure }}</p>
+      <Button as-child variant="outline">
+        <RouterLink :to="`/projects/${projectId}`">Back to project</RouterLink>
+      </Button>
+    </template>
+    <p v-else class="text-sm text-muted-foreground" role="status">Opening the recipients…</p>
   </div>
 </template>
