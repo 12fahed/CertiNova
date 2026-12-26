@@ -6,6 +6,10 @@ export interface ColumnSpec {
   nullable?: boolean
   /** For `ref`: the table whose `id` this column points to. */
   refs?: TableName
+  /** Schema version that added the column. Older backups get `fallback`. */
+  since?: number
+  /** Stored value for backups older than `since`. */
+  fallback?: string | null
 }
 
 export interface TableSpec {
@@ -13,6 +17,8 @@ export interface TableSpec {
   columns: readonly ColumnSpec[]
   /** Selects the workspace's rows. One `?` for the workspace ID. */
   where: string
+  /** Schema version that added the table. Older backups have no rows for it. */
+  since?: number
 }
 
 export type TableName =
@@ -25,6 +31,7 @@ export type TableName =
   | 'keys'
   | 'recipient_lists'
   | 'recipient_rows'
+  | 'recipient_photos'
   | 'batches'
   | 'batch_rows'
   | 'settings'
@@ -38,6 +45,9 @@ const name: ColumnSpec = { name: 'name', type: 'text' }
 
 const inWorkspace = 'workspace_id = ?'
 const inProjects = 'project_id IN (SELECT id FROM projects WHERE workspace_id = ?)'
+/** Selects rows of the workspace's recipient lists. One `?` for the workspace ID. */
+export const IN_WORKSPACE_LISTS = `list_id IN (SELECT recipient_lists.id FROM recipient_lists
+  JOIN projects ON projects.id = recipient_lists.project_id WHERE projects.workspace_id = ?)`
 
 /** Every table in a backup, in insert order. Global tables (outbox, global settings) stay out. */
 export const BACKUP_TABLES: readonly TableSpec[] = [
@@ -122,6 +132,8 @@ export const BACKUP_TABLES: readonly TableSpec[] = [
       createdAt,
       updatedAt,
       { name: 'purged_at', type: 'int', nullable: true },
+      { name: 'field_map', type: 'json', since: 2, fallback: '{}' },
+      { name: 'source', type: 'json', nullable: true, since: 2, fallback: null },
     ],
     where: inProjects,
   },
@@ -133,8 +145,24 @@ export const BACKUP_TABLES: readonly TableSpec[] = [
       { name: 'position', type: 'int' },
       { name: 'values', type: 'json' },
     ],
-    where: `list_id IN (SELECT recipient_lists.id FROM recipient_lists
-      JOIN projects ON projects.id = recipient_lists.project_id WHERE projects.workspace_id = ?)`,
+    where: IN_WORKSPACE_LISTS,
+  },
+  {
+    name: 'recipient_photos',
+    since: 2,
+    columns: [
+      id,
+      { name: 'list_id', type: 'ref', refs: 'recipient_lists' },
+      { name: 'file_key', type: 'text' },
+      { name: 'file_name', type: 'text' },
+      { name: 'mime', type: 'text' },
+      { name: 'size', type: 'int' },
+      { name: 'width', type: 'int' },
+      { name: 'height', type: 'int' },
+      { name: 'sha256', type: 'sha256' },
+      createdAt,
+    ],
+    where: IN_WORKSPACE_LISTS,
   },
   {
     name: 'batches',
@@ -178,3 +206,11 @@ export const BACKUP_TABLES: readonly TableSpec[] = [
     where: inWorkspace,
   },
 ]
+
+/** Tables and columns as a backup of `schemaVersion` has them. */
+export function tablesAt(schemaVersion: number): TableSpec[] {
+  return BACKUP_TABLES.filter((table) => (table.since ?? 1) <= schemaVersion).map((table) => ({
+    ...table,
+    columns: table.columns.filter((column) => (column.since ?? 1) <= schemaVersion),
+  }))
+}

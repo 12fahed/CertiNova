@@ -19,12 +19,15 @@ describe('stats.summary', () => {
       mime: 'font/ttf',
       bytes: new Uint8Array(100),
     })
-    await db.data.recipients.createList({
+    const list = await db.data.recipients.createList({
       projectId: project.id,
       name: 'L',
       columns: ['n'],
       rows: [{ n: '1' }, { n: '2' }],
     })
+    await db.data.recipients.putPhotos(list.id, [
+      { fileName: 'a.png', mime: 'image/png', bytes: new Uint8Array(30), width: 1, height: 1 },
+    ])
     await db.data.batches.create({
       projectId: project.id,
       kind: 'plain',
@@ -39,6 +42,7 @@ describe('stats.summary', () => {
     expect(main).toMatchObject({
       workspaceId: workspace.id,
       assetBytes: 100,
+      photoBytes: 30,
       counts: {
         folders: 0,
         projects: 1,
@@ -47,12 +51,13 @@ describe('stats.summary', () => {
         assets: 1,
         recipientLists: 1,
         recipientRows: 2,
+        recipientPhotos: 1,
         batches: 1,
         batchRows: 1,
         keys: 0,
       },
     })
     expect(main!.dataBytes).toBeGreaterThan(0)
-    expect(empty).toMatchObject({ name: 'Empty', assetBytes: 0, dataBytes: 0 })
+    expect(empty).toMatchObject({ name: 'Empty', assetBytes: 0, photoBytes: 0, dataBytes: 0 })
   })
 })

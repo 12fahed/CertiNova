@@ -29,13 +29,34 @@ describe('openLocalDatabase (WASM on OPFS)', () => {
       mime: 'image/png',
       bytes: new Uint8Array([1, 2, 3]),
     })
+    const [photo] = await first.data.recipients.putPhotos(list.id, [
+      {
+        fileName: 'Ada.png',
+        mime: 'image/png',
+        bytes: new Uint8Array([4, 5]),
+        width: 2,
+        height: 2,
+      },
+    ])
+    await first.data.recipients.updateList(list.id, {
+      fieldMap: { name: 'recipient' },
+      source: { kind: 'csv', name: 'big.csv' },
+    })
     await first.close()
     await expect(first.data.workspaces.list()).rejects.toMatchObject({ code: 'closed' })
 
     const second = ready(await openLocalDatabase({ filename, requestPersistence: false }))
     const found = await second.data.workspaces.get(workspace.id)
     expect(found?.name).toBe('Persisted')
-    expect((await second.data.recipients.getList(list.id))?.rowCount).toBe(20_000)
+    expect(await second.data.recipients.getList(list.id)).toMatchObject({
+      rowCount: 20_000,
+      photoCount: 1,
+      fieldMap: { name: 'recipient' },
+      source: { kind: 'csv', name: 'big.csv' },
+    })
+    const [byKey] = await second.data.recipients.photosByKeys(list.id, ['ada.PNG'])
+    expect(byKey?.id).toBe(photo!.id)
+    expect(await second.data.recipients.photoBytes(photo!.id)).toEqual(new Uint8Array([4, 5]))
 
     const archive = await second.local.backup.exportWorkspace(workspace.id)
     expect(archive).toBeInstanceOf(Uint8Array)

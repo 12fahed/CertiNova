@@ -1,6 +1,7 @@
 import { invalid } from '../errors.ts'
 import type { SqlExecutor } from '../sql/driver.ts'
 import type { Context } from '../sqlite/context.ts'
+import { deleteListPhotos } from '../sqlite/recipients.ts'
 import { readSetting } from '../sqlite/settings.ts'
 import { requireWorkspace } from '../sqlite/workspaces.ts'
 
@@ -14,6 +15,7 @@ export interface PurgeResult {
   batchRows: number
   recipientLists: number
   recipientRows: number
+  recipientPhotos: number
 }
 
 export interface RetentionService {
@@ -60,6 +62,7 @@ export function createRetentionService(db: SqlExecutor, ctx: Context): Retention
           batchRows: 0,
           recipientLists: 0,
           recipientRows: 0,
+          recipientPhotos: 0,
         }
         const rules = await tx.all<{ workspace_id: string; value: string }>(
           'SELECT workspace_id, value FROM settings WHERE key = ? AND workspace_id IS NOT NULL',
@@ -92,6 +95,7 @@ export function createRetentionService(db: SqlExecutor, ctx: Context): Retention
             result.recipientRows += (
               await tx.run('DELETE FROM recipient_rows WHERE list_id = ?', [id])
             ).changes
+            result.recipientPhotos += await deleteListPhotos(tx, id)
             await tx.run('UPDATE recipient_lists SET purged_at = ? WHERE id = ?', [now, id])
             result.recipientLists++
           }

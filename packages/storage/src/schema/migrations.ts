@@ -160,6 +160,29 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX outbox_next_attempt ON outbox (next_attempt_at);
     `,
   },
+  {
+    version: 2,
+    name: 'recipient field map, source and photos',
+    up: /* sql */ `
+      ALTER TABLE recipient_lists ADD COLUMN field_map TEXT NOT NULL DEFAULT '{}';
+      ALTER TABLE recipient_lists ADD COLUMN source TEXT;
+
+      CREATE TABLE recipient_photos (
+        id TEXT PRIMARY KEY,
+        list_id TEXT NOT NULL REFERENCES recipient_lists (id) ON DELETE CASCADE,
+        file_key TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        mime TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        width INTEGER NOT NULL,
+        height INTEGER NOT NULL,
+        sha256 TEXT NOT NULL REFERENCES asset_blobs (sha256),
+        created_at INTEGER NOT NULL,
+        UNIQUE (list_id, file_key)
+      ) STRICT;
+      CREATE INDEX recipient_photos_sha256 ON recipient_photos (sha256);
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.at(-1)?.version ?? 0

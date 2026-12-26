@@ -37,9 +37,26 @@ async function fill(db: TestDatabase) {
   const list = await db.data.recipients.createList({
     projectId: project.id,
     name: 'People',
-    columns: ['name'],
-    rows: [{ name: 'Ada' }, { name: 'Grace' }],
+    columns: ['name', 'photo'],
+    rows: [
+      { name: 'Ada', photo: 'ada.png' },
+      { name: 'Grace', photo: 'grace.png' },
+    ],
+    fieldMap: { name: 'recipient', photo: null },
+    source: { kind: 'csv', name: 'people.csv' },
   })
+  const image = (fileName: string, bytes: Uint8Array) => ({
+    fileName,
+    mime: 'image/png',
+    bytes,
+    width: 4,
+    height: 3,
+  })
+  // ada.png has the logo's bytes, so the backup holds two files, not three.
+  await db.data.recipients.putPhotos(list.id, [
+    image('Ada.png', new Uint8Array([137, 80, 78, 71, 1, 2, 3])),
+    image('Grace.png', new Uint8Array([137, 80, 78, 71, 9])),
+  ])
   await db.data.batches.create({
     projectId: project.id,
     kind: 'verifiable',
@@ -53,7 +70,7 @@ async function fill(db: TestDatabase) {
   await db.data.settings.set('recipients.retentionDays', 30, workspace.id)
   await db.data.settings.set('install.id', 'global-only')
   await db.data.outbox.enqueue('app_opened', {})
-  return { workspace, asset }
+  return { workspace, asset, list }
 }
 
 async function dump(db: TestDatabase, workspaceId: string) {
@@ -79,6 +96,29 @@ function editJson(archive: Uint8Array, entry: string, edit: (value: never) => un
   })
 }
 
+/** Rewrites a current backup the way schema 1 wrote it. */
+function toSchema1(archive: Uint8Array): Uint8Array {
+  return rezip(archive, (files) => {
+    const manifest = JSON.parse(strFromU8(files['manifest.json']!))
+    const assets = JSON.parse(strFromU8(files['data/assets.json']!)) as { sha256: string }[]
+    const keep = new Set(assets.map((asset) => `blobs/${asset.sha256}`))
+    for (const name of Object.keys(files)) {
+      if (name.startsWith('blobs/') && !keep.has(name)) delete files[name]
+    }
+    delete files['data/recipient_photos.json']
+    delete manifest.counts.recipient_photos
+    manifest.counts.blobs = keep.size
+    manifest.schemaVersion = 1
+    files['manifest.json'] = strToU8(JSON.stringify(manifest))
+    const lists = JSON.parse(strFromU8(files['data/recipient_lists.json']!))
+    files['data/recipient_lists.json'] = strToU8(
+      JSON.stringify(
+        lists.map(({ field_map: _, source: __, ...row }: Record<string, unknown>) => row),
+      ),
+    )
+  })
+}
+
 describe('backup', () => {
   it('writes a readable manifest and no global data', async () => {
     const { workspace } = await fill(source)
@@ -91,7 +131,14 @@ describe('backup', () => {
       schemaVersion: SCHEMA_VERSION,
       app: { name: 'CertiNova', version: '2.0.0' },
       workspace: { id: workspace.id, name: 'Main' },
-      counts: { workspaces: 1, folders: 2, design_versions: 2, recipient_rows: 2, blobs: 1 },
+      counts: {
+        workspaces: 1,
+        folders: 2,
+        design_versions: 2,
+        recipient_rows: 2,
+        recipient_photos: 2,
+        blobs: 2,
+      },
     })
     const settings = JSON.parse(strFromU8(files['data/settings.json']!))
     expect(settings).toEqual([
@@ -100,10 +147,16 @@ describe('backup', () => {
     expect(Object.keys(files).some((name) => name.includes('outbox'))).toBe(false)
     const designs = JSON.parse(strFromU8(files['data/designs.json']!))
     expect(designs[0].document).toEqual({ width: 800, layers: [] })
+    const lists = JSON.parse(strFromU8(files['data/recipient_lists.json']!))
+    expect(lists[0]).toMatchObject({
+      field_map: { name: 'recipient', photo: null },
+      source: { kind: 'csv', name: 'people.csv' },
+    })
+    expect(Object.keys(files).filter((name) => name.startsWith('blobs/'))).toHaveLength(2)
   })
 
   it('round-trips into another device with the same IDs', async () => {
-    const { workspace } = await fill(source)
+    const { workspace, list } = await fill(source)
     const archive = await source.local.backup.exportWorkspace(workspace.id)
     const target = await setup()
     const result = await target.local.backup.importWorkspace(archive)
@@ -111,6 +164,31 @@ describe('backup', () => {
     expect(await dump(target, workspace.id)).toEqual(await dump(source, workspace.id))
     expect(await target.data.settings.get('install.id')).toBeNull()
     expect(await target.data.outbox.count()).toBe(0)
+    const photos = await target.data.recipients.photos(list.id)
+    expect(photos).toEqual(await source.data.recipients.photos(list.id))
+    expect(await target.data.recipients.photoBytes(photos[0]!.id)).toEqual(
+      new Uint8Array([137, 80, 78, 71, 1, 2, 3]),
+    )
+    expect(await target.data.recipients.getList(list.id)).toEqual(
+      await source.data.recipients.getList(list.id),
+    )
+    await target.driver.close()
+  })
+
+  it('imports a backup from schema 1, before field maps, sources and photos', async () => {
+    const { workspace, list } = await fill(source)
+    const old = toSchema1(await source.local.backup.exportWorkspace(workspace.id))
+    const target = await setup()
+    const result = await target.local.backup.importWorkspace(old)
+    expect(result.counts).toMatchObject({ recipient_lists: 1, recipient_photos: 0, blobs: 1 })
+    expect(await target.data.recipients.getList(list.id)).toMatchObject({
+      columns: ['name', 'photo'],
+      rowCount: 2,
+      fieldMap: {},
+      source: null,
+      photoCount: 0,
+    })
+    expect(await target.data.assets.list(workspace.id)).toHaveLength(1)
     await target.driver.close()
   })
 
@@ -148,7 +226,7 @@ describe('backup', () => {
     }
     expect(await source.driver.all('PRAGMA foreign_key_check')).toEqual([])
     const blobs = await source.driver.get<{ n: number }>('SELECT count(*) AS n FROM asset_blobs')
-    expect(blobs?.n).toBe(1)
+    expect(blobs?.n).toBe(2)
     const copies = await source.data.assets.list(result.workspaceId)
     expect(copies[0]!.sha256).toBe(asset.sha256)
   })
@@ -250,6 +328,80 @@ describe('backup', () => {
         () =>
           editJson(archive, 'data/batches.json', (rows: Record<string, unknown>[]) =>
             rows.map((r) => ({ ...r, kind: 'gold' })),
+          ),
+        'backup-invalid',
+      ],
+      [
+        'a malformed field map',
+        () =>
+          editJson(archive, 'data/recipient_lists.json', (rows: Record<string, unknown>[]) =>
+            rows.map((r) => ({ ...r, field_map: { name: 42 } })),
+          ),
+        'backup-invalid',
+      ],
+      [
+        'a malformed source',
+        () =>
+          editJson(archive, 'data/recipient_lists.json', (rows: Record<string, unknown>[]) =>
+            rows.map((r) => ({ ...r, source: { kind: 'pdf' } })),
+          ),
+        'backup-invalid',
+      ],
+      [
+        'a photo without its file',
+        () =>
+          rezip(archive, (files) => {
+            const photos = JSON.parse(strFromU8(files['data/recipient_photos.json']!))
+            delete files[`blobs/${photos[1].sha256}`]
+          }),
+        'backup-invalid',
+      ],
+      [
+        'a photo with the wrong size',
+        () =>
+          editJson(archive, 'data/recipient_photos.json', (rows: Record<string, unknown>[]) =>
+            rows.map((r) => ({ ...r, size: 1 })),
+          ),
+        'backup-invalid',
+      ],
+      [
+        'a photo that is not an image',
+        () =>
+          editJson(archive, 'data/recipient_photos.json', (rows: Record<string, unknown>[]) =>
+            rows.map((r) => ({ ...r, mime: 'text/html' })),
+          ),
+        'backup-invalid',
+      ],
+      [
+        'two photos with one key in a list',
+        () =>
+          editJson(archive, 'data/recipient_photos.json', (rows: Record<string, unknown>[]) =>
+            rows.map((r) => ({ ...r, file_key: 'same.png' })),
+          ),
+        'backup-invalid',
+      ],
+      [
+        'a photo count missing from the manifest',
+        () =>
+          editJson(archive, 'manifest.json', (m: { counts: Record<string, number> }) => {
+            delete m.counts['recipient_photos']
+            return m
+          }),
+        'backup-invalid',
+      ],
+      [
+        'a schema 1 backup with photos',
+        () =>
+          rezip(toSchema1(archive), (files) => {
+            files['data/recipient_photos.json'] = strToU8('[]')
+          }),
+        'backup-invalid',
+      ],
+      [
+        'a schema 1 backup with a field map',
+        () =>
+          editJson(toSchema1(archive), 'data/recipient_lists.json', (rows: object[]) =>
+            rows.map((r) => ({ ...r, field_map: {} })),
           ),
         'backup-invalid',
       ],

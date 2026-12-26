@@ -75,19 +75,19 @@ Options: `filename`, `requestPersistence` (default `true`: calls `navigator.stor
 
 `DataSource` (`src/data-source.ts`) is the same for both kinds of workspace. The Supabase adapter for team workspaces (P7) implements the same interfaces.
 
-| Repository       | Methods                                                                                                                                                                                                           |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspaces`     | `list()`, `get(id)`, `create({ name })`, `rename(id, name)`, `delete(id)`                                                                                                                                         |
-| `folders`        | `list(workspaceId)`, `get`, `create({ workspaceId, name, parentId? })`, `update(id, { name?, parentId? })`, `delete`                                                                                              |
-| `projects`       | `list(workspaceId, { folderId? })` (`null` = top level), `get`, `create({ workspaceId, name, folderId? })`, `update(id, { name?, folderId? })`, `delete`                                                          |
-| `designs`        | `list(projectId)`, `get`, `create({ projectId, name, document })`, `update(id, { name?, document? })`, `delete`                                                                                                   |
-| `designVersions` | `list(designId)` (newest first, no documents), `get(id)`, `save(designId, { label? })`, `restore(versionId)`, `rename(versionId, label)`, `delete`                                                                |
-| `assets`         | `list(workspaceId, { kind? })`, `get`, `create({ workspaceId, kind, name, mime, bytes })`, `bytes(id)`, `rename`, `delete`                                                                                        |
-| `recipients`     | `lists(projectId)`, `getList`, `createList({ projectId, name, columns, rows? })`, `updateList`, `deleteList`, `rows(listId, { offset?, limit? })`, `replaceRows`, `appendRows`, `updateRow`, `deleteRows(rowIds)` |
-| `batches`        | `list(projectId)`, `get`, `create({ projectId, kind, status?, designId?, recipientListId?, keyId?, rows? })`, `addRows`, `setStatus`, `rows(batchId, page?)`, `delete`                                            |
-| `keys`           | `list(workspaceId)`, `get`, `create({ workspaceId, label, publicKey, algorithm? })`, `rename`, `delete`. Public keys only.                                                                                        |
-| `settings`       | `get(key, workspaceId?)`, `set(key, value, workspaceId?)`, `delete`, `list(workspaceId?)`. No `workspaceId` = global.                                                                                             |
-| `outbox`         | `enqueue(kind, payload)`, `due({ now?, limit? })`, `retryLater(id, nextAttemptAt)`, `remove(ids)`, `count()`                                                                                                      |
+| Repository       | Methods                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspaces`     | `list()`, `get(id)`, `create({ name })`, `rename(id, name)`, `delete(id)`                                                                                                                                                                                                                                                                                                                                        |
+| `folders`        | `list(workspaceId)`, `get`, `create({ workspaceId, name, parentId? })`, `update(id, { name?, parentId? })`, `delete`                                                                                                                                                                                                                                                                                             |
+| `projects`       | `list(workspaceId, { folderId? })` (`null` = top level), `get`, `create({ workspaceId, name, folderId? })`, `update(id, { name?, folderId? })`, `delete`                                                                                                                                                                                                                                                         |
+| `designs`        | `list(projectId)`, `get`, `create({ projectId, name, document })`, `update(id, { name?, document? })`, `delete`                                                                                                                                                                                                                                                                                                  |
+| `designVersions` | `list(designId)` (newest first, no documents), `get(id)`, `save(designId, { label? })`, `restore(versionId)`, `rename(versionId, label)`, `delete`                                                                                                                                                                                                                                                               |
+| `assets`         | `list(workspaceId, { kind? })`, `get`, `create({ workspaceId, kind, name, mime, bytes })`, `bytes(id)`, `rename`, `delete`                                                                                                                                                                                                                                                                                       |
+| `recipients`     | `lists(projectId)`, `getList`, `createList({ projectId, name, columns, rows?, fieldMap?, source? })`, `updateList(id, { name?, columns?, fieldMap?, source? })`, `deleteList`, `rows(listId, { offset?, limit? })`, `replaceRows`, `appendRows`, `updateRow`, `deleteRows(rowIds)`, `photos(listId)`, `putPhotos(listId, photos)`, `photoBytes(photoId)`, `deletePhotos(photoIds)`, `photosByKeys(listId, keys)` |
+| `batches`        | `list(projectId)`, `get`, `create({ projectId, kind, status?, designId?, recipientListId?, keyId?, rows? })`, `addRows`, `setStatus`, `rows(batchId, page?)`, `delete`                                                                                                                                                                                                                                           |
+| `keys`           | `list(workspaceId)`, `get`, `create({ workspaceId, label, publicKey, algorithm? })`, `rename`, `delete`. Public keys only.                                                                                                                                                                                                                                                                                       |
+| `settings`       | `get(key, workspaceId?)`, `set(key, value, workspaceId?)`, `delete`, `list(workspaceId?)`. No `workspaceId` = global.                                                                                                                                                                                                                                                                                            |
+| `outbox`         | `enqueue(kind, payload)`, `due({ now?, limit? })`, `retryLater(id, nextAttemptAt)`, `remove(ids)`, `count()`                                                                                                                                                                                                                                                                                                     |
 
 `LocalServices` exist only for data on the device:
 
@@ -98,6 +98,22 @@ Options: `filename`, `requestPersistence` (default `true`: calls `navigator.stor
 | `stats`     | `summary()` → counts and bytes per workspace, plus the database size ("Your data")                    |
 
 IDs are UUIDv7 strings. Times are epoch milliseconds. Names are trimmed and must be 1 to 200 characters.
+
+## Recipient lists
+
+- `fieldMap`: column name → design field key, or `null` for "not on the design". Keys and values are trimmed names. `updateList` replaces the whole map. It is not checked against `columns`.
+- `source`: `{ kind: 'csv' | 'xlsx' | 'paste' | 'sheet' | 'manual', name?, sheet?, url? }` or `null`, for "312 rows from participants.xlsx". `url` must be http or https. `updateList({ source: null })` clears it.
+- `rowCount` and `photoCount` come with every list.
+
+### Photos
+
+Photos belong to a list and are matched to rows by file name. `photoFileKey(name)` makes the key: the part after the last `/` or `\`, trimmed, NFC, lower case. Use it for the values of a photo column too. A key is unique per list.
+
+- `putPhotos(listId, [{ fileName, mime, bytes, width, height }])` adds or replaces by key in one transaction, and returns one `RecipientPhoto` per input (no bytes). A replaced photo keeps its ID. When two inputs share a key, the last one wins. `mime` must be `image/*`, at most 20 MiB a photo (`MAX_PHOTO_BYTES`), width and height whole numbers from 1.
+- `photosByKeys(listId, keys)` normalises the keys and returns `RecipientPhoto | null` for each, in order. Fetch bytes with `photoBytes(photoId)`.
+- Adding or deleting photos counts as a change to the list (`updatedAt`, clears `purgedAt`).
+
+Photo bytes live in `asset_blobs` next to asset files, stored once per SHA-256. A file is deleted when no asset and no photo uses it any more: after deleting an asset, photos, a list, a project, a folder or a workspace, after replacing a photo and after a purge.
 
 ## Versions
 
@@ -114,13 +130,15 @@ A ZIP (fflate) with one workspace. Not encrypted.
 manifest.json            format "certinova-backup", formatVersion 1, schemaVersion, app { name, version },
                          createdAt, workspace { id, name }, counts (rows per table, plus blobs)
 data/<table>.json        rows of workspaces, folders, projects, designs, design_versions, assets, keys,
-                         recipient_lists, recipient_rows, batches, batch_rows, settings
-blobs/<sha256>           asset files, stored without compression
+                         recipient_lists, recipient_rows, recipient_photos, batches, batch_rows, settings
+blobs/<sha256>           asset and photo files, stored without compression
 ```
 
 Rows use the table's column names. JSON columns stay JSON, BLOB columns (public keys, records, signatures) are base64. Not included: global settings, the outbox and private keys (they never enter this database).
 
-Import checks everything before it writes: entry names, sizes declared in the ZIP (before inflating), manifest format, format version and schema version, the row counts, every column's type, that each reference points to a row in the same backup, the size and SHA-256 of each asset file. Then it inserts all rows in one transaction. If any ID in the backup already exists on this device, every row gets a new ID, all references are remapped and the workspace name gets " (imported)" added. Asset files that already exist (same SHA-256) are shared. Defaults for the limits are in `DEFAULT_BACKUP_LIMITS` (1 GiB file, 2 GiB unpacked, 20,000 entries, 50 MiB per asset file).
+Import checks everything before it writes: entry names, sizes declared in the ZIP (before inflating), manifest format, format version and schema version, the row counts, every column's type, that each reference points to a row in the same backup, the size and SHA-256 of each asset and photo file. Then it inserts all rows in one transaction. If any ID in the backup already exists on this device, every row gets a new ID, all references are remapped and the workspace name gets " (imported)" added. Asset files that already exist (same SHA-256) are shared. Defaults for the limits are in `DEFAULT_BACKUP_LIMITS` (1 GiB file, 2 GiB unpacked, 100,000 entries, 50 MiB per file).
+
+Backups from an older schema import too: the manifest's `schemaVersion` says which tables and columns the file has (`since` in `src/local/backup/tables.ts`), and newer ones get defaults. A schema 1 backup has no `recipient_photos.json`, and its lists get `field_map` `{}` and `source` `null`. A table or column the backup's schema does not have is rejected. Backups from a newer schema are refused (`backup-unsupported`).
 
 ## Remove recipients after N days
 
@@ -129,7 +147,7 @@ A per-workspace setting, `recipients.retentionDays`, off by default. Set it with
 `purge()` runs each time the database opens and can be called at any time. For each workspace with the setting on, with `cutoff = now - days × 24 h`:
 
 - Each batch created before `cutoff` that is not purged yet: delete all its `batch_rows` (names, values, records, signatures). The batch row stays with its kind, status, row count, design version and dates, and gets `purgedAt = now`.
-- Each recipient list whose `updatedAt` is before `cutoff` and is not purged yet: delete all its rows. The list stays with its name and columns, and gets `purgedAt = now`. Any change to a list's rows updates `updatedAt` and clears `purgedAt`.
+- Each recipient list whose `updatedAt` is before `cutoff` and is not purged yet: delete all its rows and photos (and photo files nothing else uses). The list stays with its name, columns, field map and source, and gets `purgedAt = now`. Any change to a list's rows or photos updates `updatedAt` and clears `purgedAt`.
 
 Designs, versions, assets and settings are never purged.
 

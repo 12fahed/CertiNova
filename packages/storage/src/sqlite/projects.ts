@@ -4,7 +4,7 @@ import type { SqlExecutor } from '../sql/driver.ts'
 import type { Project } from '../types.ts'
 import { requireName, type Context } from './context.ts'
 import { requireFolderIn } from './folders.ts'
-import { requireWorkspace } from './workspaces.ts'
+import { collectUnusedBlobs, requireWorkspace } from './workspaces.ts'
 
 interface ProjectRow {
   id: string
@@ -106,6 +106,9 @@ export class SqliteProjects implements ProjectsRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.#db.run('DELETE FROM projects WHERE id = ?', [id])
+    await this.#db.transaction(async (tx) => {
+      await tx.run('DELETE FROM projects WHERE id = ?', [id])
+      await collectUnusedBlobs(tx)
+    })
   }
 }
