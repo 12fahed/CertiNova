@@ -3,7 +3,7 @@ import {
   buildVerifyUrl,
   toEpochDays,
   type RandomSource,
-} from '@certinova/render/record'
+} from '@certinova/record'
 import { photoFields, rowPhotos, loadDesignAssets, type AssetSource } from './assets.ts'
 import { GenerateError, RowError, toRowFailure, type RowFailure } from './errors.ts'
 import { createFileNamer } from './file-names.ts'

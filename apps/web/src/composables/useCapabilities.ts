@@ -9,7 +9,7 @@ import {
 
 export interface CapabilitiesContext {
   readonly capabilities: ComputedRef<Capabilities>
-  /** Set by the auth layer (P7). Ignored on desktop, which never signs in. */
+  /** Set by the auth layer. Ignored on desktop and without accounts. */
   readonly auth: Ref<AuthState>
 }
 
@@ -18,14 +18,17 @@ const key: InjectionKey<CapabilitiesContext> = Symbol('capabilities')
 export interface CapabilitiesOptions {
   platform?: Platform
   auth?: AuthState
+  /** Whether this build has accounts (the Supabase variables). Defaults to true. */
+  accounts?: boolean
 }
 
 export function createCapabilities(options: CapabilitiesOptions = {}) {
   const platform = options.platform ?? detectPlatform()
+  const accounts = options.accounts ?? true
   const auth = ref<AuthState>(options.auth ?? 'signed-out')
   const context: CapabilitiesContext = {
     auth,
-    capabilities: computed(() => capabilitiesFor(platform, auth.value)),
+    capabilities: computed(() => capabilitiesFor(platform, auth.value, accounts)),
   }
   return {
     ...context,

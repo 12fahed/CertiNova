@@ -6,7 +6,7 @@ import {
   matchesName,
   parseVerifyUrl,
   verifySignedRecord,
-} from '@certinova/render/record'
+} from '@certinova/record'
 import { describe, expect, it } from 'vitest'
 import type { GenerateJob } from './job.ts'
 import { checkVerifyUrlSizes, createRecordIssuer, sampleKeyProvider } from './records.ts'

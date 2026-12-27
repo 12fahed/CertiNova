@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChevronLeft, House, MonitorSmartphone } from '@lucide/vue'
+import OfflineBanner from '@/components/teams/OfflineBanner.vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip/index.ts'
 import { provideFocusHeading } from '@/composables/useFocusHeading.ts'
@@ -56,6 +57,7 @@ const stepText = computed(() =>
       </div>
       <div id="focus-actions" class="flex flex-wrap items-center gap-2" />
     </header>
+    <OfflineBanner />
     <p
       class="flex items-center gap-2 border-b border-hairline bg-info-soft px-4 py-2 text-sm text-info md:hidden"
     >

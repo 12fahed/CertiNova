@@ -34,6 +34,24 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # Postgres with the migrations, plus the API, Auth, Storage and Realtime for the adapter tests.
+      - run: pnpm exec supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor,postgres-meta
+      - run: pnpm exec supabase test db
+      - run: pnpm --filter @certinova/storage test:supabase
+
   browser:
     runs-on: ubuntu-latest
     steps:

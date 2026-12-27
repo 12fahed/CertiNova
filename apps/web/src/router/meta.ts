@@ -6,6 +6,8 @@ declare module 'vue-router' {
     title?: string
     /** The project step this screen belongs to. */
     step?: StepId
+    /** Only with accounts configured (web builds with the Supabase variables). */
+    accounts?: boolean
   }
 }
 

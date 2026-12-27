@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import AuthLayout from '@/layouts/AuthLayout.vue'
 import FocusLayout from '@/layouts/FocusLayout.vue'
 import ProjectLayout from '@/layouts/ProjectLayout.vue'
 import SidebarLayout from '@/layouts/SidebarLayout.vue'
@@ -23,6 +24,57 @@ export const routes: RouteRecordRaw[] = [
         name: 'your-data',
         component: () => import('@/pages/YourDataPage.vue'),
         meta: { title: 'Your data' },
+      },
+      {
+        path: 'members',
+        name: 'members',
+        component: () => import('@/pages/MembersPage.vue'),
+        meta: { title: 'Members', accounts: true },
+      },
+    ],
+  },
+  {
+    // Sign-in and invites: no sidebar. Only in builds with accounts.
+    path: '/',
+    component: AuthLayout,
+    meta: { accounts: true },
+    children: [
+      {
+        path: 'sign-in',
+        name: 'sign-in',
+        component: () => import('@/pages/auth/SignInPage.vue'),
+        meta: { title: 'Sign in' },
+      },
+      {
+        path: 'sign-up',
+        name: 'sign-up',
+        component: () => import('@/pages/auth/SignUpPage.vue'),
+        meta: { title: 'Create an account' },
+      },
+      {
+        path: 'forgot-password',
+        name: 'forgot-password',
+        component: () => import('@/pages/auth/ForgotPasswordPage.vue'),
+        meta: { title: 'Reset your password' },
+      },
+      {
+        path: 'auth/reset',
+        name: 'reset-password',
+        component: () => import('@/pages/auth/ResetPasswordPage.vue'),
+        meta: { title: 'Choose a new password' },
+      },
+      {
+        path: 'auth/callback',
+        name: 'auth-callback',
+        component: () => import('@/pages/auth/AuthCallbackPage.vue'),
+        meta: { title: 'Signing in' },
+      },
+      {
+        // The token is in the fragment: /invite#<token>.
+        path: 'invite',
+        name: 'invite',
+        component: () => import('@/pages/auth/InvitePage.vue'),
+        meta: { title: 'Team invite' },
       },
     ],
   },

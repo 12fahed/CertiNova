@@ -1,5 +1,5 @@
 import { parseDesign, type DesignDocument } from '@certinova/render'
-import { computeDesignHash } from '@certinova/render/record'
+import { computeDesignHash } from '@certinova/record'
 import type { Batch, BatchRow, BatchStatus, DataSource } from '@certinova/storage'
 import {
   buildRecipientsCsv,

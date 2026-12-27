@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { Monitor, Moon, Sun } from '@lucide/vue'
+import AccountSection from '@/components/settings/AccountSection.vue'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
 import {
   getColorSchemePreference,
@@ -23,6 +24,8 @@ const schemes = [
 <template>
   <div class="flex max-w-3xl flex-col gap-8">
     <h1 class="text-[34px] leading-tight font-normal">Settings</h1>
+
+    <AccountSection v-if="capabilities.signIn" />
 
     <section class="flex flex-col gap-3" aria-labelledby="appearance-heading">
       <h2 id="appearance-heading" class="text-xl font-medium">Appearance</h2>

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { History, Redo2, Undo2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip/index.ts'
+import { useStudioLock } from '@/composables/studio/useDesignLock.ts'
 import { useStudio } from '@/composables/studio/useStudio.ts'
 import { saveStatusAnnouncement } from '@/lib/studio/save-status.ts'
 import RowNavigator from './rows/RowNavigator.vue'
@@ -14,6 +15,9 @@ import VersionsSheet from './VersionsSheet.vue'
 const studio = useStudio()
 const { session } = studio
 const router = useRouter()
+const lock = useStudioLock()
+// After a takeover the banner explains what happened; retrying would fail again.
+const lost = computed(() => lock?.status.value === 'lost')
 const savingVersion = ref(false)
 const versionsOpen = ref(false)
 
@@ -47,7 +51,7 @@ async function done(): Promise<void> {
 
 <template>
   <span class="sr-only" role="status">{{ saveStatusAnnouncement(session.saveStatus.value) }}</span>
-  <template v-if="session.saveStatus.value === 'error'">
+  <template v-if="session.saveStatus.value === 'error' && !lost">
     <span class="text-sm text-bad">Not saved</span>
     <Button variant="outline" size="sm" @click="session.flush()">Try again</Button>
   </template>

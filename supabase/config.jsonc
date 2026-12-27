@@ -187,12 +187,18 @@
   "auth": {
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
-    // in emails.
+    // in emails. Local: the web app's Vite dev server. Production sets its own in the dashboard.
     "site_url": "http://localhost:5173",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:5173"],
+    // The last entry is a placeholder for the production web app; see supabase/README.md.
+    "additional_redirect_urls": [
+      "http://localhost:5173",
+      "http://localhost:5173/**",
+      "http://127.0.0.1:5173/**",
+      "https://app.certinova.example/**"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -211,7 +217,7 @@
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    "minimum_password_length": 6,
+    "minimum_password_length": 8,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "",
@@ -245,12 +251,13 @@
       "web3": 30
     },
 
-    // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    // Cloudflare Turnstile on sign-up and sign-in (ADR 017). Off locally. To turn it on, set
+    // SUPABASE_AUTH_CAPTCHA_ENABLED=true and SUPABASE_AUTH_CAPTCHA_SECRET in the shell or supabase/.env.
+    "captcha": {
+      "enabled": false,
+      "provider": "turnstile",
+      "secret": "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
@@ -259,8 +266,9 @@
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
-      // If enabled, users need to confirm their email address before signing in.
-      "enable_confirmations": false,
+      // If enabled, users need to confirm their email address before signing in. Local mails go to
+      // the mail catcher (local_smtp) at http://127.0.0.1:54324.
+      "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
@@ -284,13 +292,13 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Magic link and one-time code sign-in share one email: it holds both.
+      "template": {
+        "magic_link": {
+          "subject": "Your CertiNova sign-in code",
+          "content_path": "./supabase/templates/magic-link.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -381,6 +389,17 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
+      // Off unless SUPABASE_AUTH_EXTERNAL_GOOGLE_ENABLED=true. The callback to register with Google is
+      // <API URL>/auth/v1/callback, e.g. http://127.0.0.1:54321/auth/v1/callback locally.
+      "google": {
+        "enabled": false,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "redirect_uri": "",
+        "url": "",
+        "skip_nonce_check": false,
+        "email_optional": false
+      },
       "apple": {
         "enabled": false,
         "client_id": "",

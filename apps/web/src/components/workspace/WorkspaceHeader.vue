@@ -2,6 +2,7 @@
 import { FolderPlus, Plus } from '@lucide/vue'
 import BreadcrumbTrail from '@/components/common/BreadcrumbTrail.vue'
 import { Button } from '@/components/ui/button/index.ts'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import SearchBox from './SearchBox.vue'
 import type { Crumb } from './types.ts'
 
@@ -14,6 +15,7 @@ defineProps<{
 
 const search = defineModel<string>('search', { default: '' })
 const emit = defineEmits<{ 'new-project': []; 'new-folder': [] }>()
+const access = useWorkspaceAccess()
 </script>
 
 <template>
@@ -27,7 +29,7 @@ const emit = defineEmits<{ 'new-project': []; 'new-folder': [] }>()
         <h1 class="text-[34px] leading-tight font-normal">{{ title }}</h1>
       </div>
       <SearchBox v-model="search" class="w-full sm:w-72" />
-      <div class="flex gap-2">
+      <div v-if="access.canEdit" class="flex gap-2">
         <Button variant="outline" @click="emit('new-folder')">
           <FolderPlus aria-hidden="true" />
           New folder

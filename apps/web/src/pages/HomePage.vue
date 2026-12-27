@@ -9,6 +9,9 @@ import FolderGrid from '@/components/workspace/FolderGrid.vue'
 import ProjectGrid from '@/components/workspace/ProjectGrid.vue'
 import WorkspaceHeader from '@/components/workspace/WorkspaceHeader.vue'
 import type { FolderSummary, ProjectCardData } from '@/components/workspace/types.ts'
+import ReadOnlyNotice from '@/components/teams/ReadOnlyNotice.vue'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
+import { useCapabilities } from '@/composables/useCapabilities.ts'
 import { useWorkspaceDialogs } from '@/composables/useWorkspaceDialogs.ts'
 import { useWorkspaceHome } from '@/composables/useWorkspaceHome.ts'
 
@@ -21,6 +24,14 @@ const folderId = computed(() => {
 const { workspace, folder, crumbs, folders, projects, search, loading, isEmpty, notFound } =
   useWorkspaceHome(folderId)
 const dialogs = useWorkspaceDialogs()
+const access = useWorkspaceAccess()
+const capabilities = useCapabilities()
+const copyable = computed(() => access.value.kind === 'personal' && capabilities.value.teams)
+const emptyCopy = computed(() =>
+  access.value.kind === 'team'
+    ? 'A project holds your designs, recipient lists and issued batches. Everyone in the team sees it.'
+    : 'A project holds your designs, recipient lists and issued batches. Everything stays on this device.',
+)
 
 const title = computed(() => folder.value?.name ?? 'Projects')
 const searching = computed(() => search.value.trim().length > 0)
@@ -54,14 +65,17 @@ const named = (entry: FolderSummary | ProjectCardData) => ({ id: entry.id, name:
         @new-project="newProject"
         @new-folder="newFolder"
       />
+      <ReadOnlyNotice :message="access.offline ? null : access.readOnlyReason" />
 
       <EmptyState
         v-if="isEmpty && !searching"
         :icon="Sparkles"
         :title="folder ? 'This folder is empty' : 'Make your first certificate'"
-        description="A project holds your designs, recipient lists and issued batches. Everything stays on this device."
+        :description="emptyCopy"
       >
-        <Button @click="newProject"><Plus aria-hidden="true" />New project</Button>
+        <Button v-if="access.canEdit" @click="newProject">
+          <Plus aria-hidden="true" />New project
+        </Button>
       </EmptyState>
 
       <template v-else>
@@ -84,8 +98,10 @@ const named = (entry: FolderSummary | ProjectCardData) => ({ id: entry.id, name:
           <ProjectGrid
             v-if="projects.length > 0"
             :projects="projects"
+            :copyable="copyable"
             @rename="dialogs.open({ kind: 'rename-project', item: named($event) })"
             @delete="dialogs.open({ kind: 'delete-project', item: named($event) })"
+            @copy-to-team="dialogs.open({ kind: 'copy-to-team', item: named($event) })"
           />
           <EmptyState
             v-else-if="searching"

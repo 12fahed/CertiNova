@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Check, ChevronsUpDown, Users } from '@lucide/vue'
+import RoleBadge from '@/components/teams/RoleBadge.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu/index.ts'
 import type { WorkspaceSummary } from '@/components/workspace/types.ts'
 
-defineProps<{
+const props = defineProps<{
   current: WorkspaceSummary
   workspaces: readonly WorkspaceSummary[]
   /** Show the team entry at all (web only). */
@@ -20,6 +22,9 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{ select: [id: string]; 'create-team': [] }>()
+
+const personal = computed(() => props.workspaces.filter((w) => w.kind === 'personal'))
+const teams = computed(() => props.workspaces.filter((w) => w.kind === 'team'))
 
 function initials(name: string): string {
   return name
@@ -34,6 +39,7 @@ function initials(name: string): string {
   <DropdownMenu>
     <DropdownMenuTrigger
       class="flex w-full items-center gap-2.5 rounded-[10px] border bg-surface px-2.5 py-2 text-left hover:border-border-strong"
+      data-testid="workspace-switcher"
     >
       <span
         class="grid size-[30px] shrink-0 place-items-center rounded-lg bg-oat text-[13px] font-semibold"
@@ -49,9 +55,9 @@ function initials(name: string): string {
       <span class="sr-only">Switch workspace</span>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" class="w-64">
-      <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+      <DropdownMenuLabel>{{ teams.length ? 'On this device' : 'Workspaces' }}</DropdownMenuLabel>
       <DropdownMenuItem
-        v-for="workspace in workspaces"
+        v-for="workspace in personal"
         :key="workspace.id"
         @select="emit('select', workspace.id)"
       >
@@ -61,6 +67,20 @@ function initials(name: string): string {
         </span>
         <Check v-if="workspace.id === current.id" aria-label="Current workspace" />
       </DropdownMenuItem>
+      <template v-if="teams.length">
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Teams</DropdownMenuLabel>
+        <DropdownMenuItem
+          v-for="workspace in teams"
+          :key="workspace.id"
+          data-testid="team-option"
+          @select="emit('select', workspace.id)"
+        >
+          <span class="min-w-0 flex-1 truncate">{{ workspace.name }}</span>
+          <RoleBadge v-if="workspace.role" :role="workspace.role" />
+          <Check v-if="workspace.id === current.id" aria-label="Current workspace" />
+        </DropdownMenuItem>
+      </template>
       <template v-if="teamsAvailable">
         <DropdownMenuSeparator />
         <DropdownMenuItem :disabled="!canCreateTeam" @select="emit('create-team')">

@@ -7,12 +7,14 @@
   "exports": {
     ".": "./src/index.ts",
     "./web": "./src/web/index.ts",
-    "./node": "./src/node/index.ts"
+    "./node": "./src/node/index.ts",
+    "./supabase": "./src/supabase/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "vitest run --config vitest.browser.config.ts"
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "test:supabase": "vitest run --config vitest.supabase.config.ts"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
@@ -23,6 +25,7 @@
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "@supabase/supabase-js": "2.121.0",
     "fflate": "0.8.4"
   }
 }

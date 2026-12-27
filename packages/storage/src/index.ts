@@ -2,7 +2,19 @@ export { DATABASE_FILENAME } from './constants.ts'
 
 export * from './types.ts'
 export * from './data-source.ts'
-export { StorageError, type StorageErrorCode } from './errors.ts'
+export {
+  StorageError,
+  type StorageErrorCode,
+  type StorageErrorOptions,
+  type TeamErrorReason,
+} from './errors.ts'
+export {
+  createWorkspaceRouter,
+  type RoutedDataSource,
+  type TeamDirectory,
+  type WorkspaceRouterOptions,
+} from './routing.ts'
+export { createSignal, type Signal, type WritableSignal } from './signal.ts'
 export { uuidv7, isUuid } from './ids.ts'
 export type {
   SqlDriver,

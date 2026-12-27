@@ -38,6 +38,11 @@ export interface DesignSession {
   readonly saveStatus: ComputedRef<SaveStatus>
   readonly saveError: ComputedRef<unknown>
   load(): Promise<void>
+  /**
+   * Replaces the document with the stored one without the loading state, e.g. to show a
+   * teammate's change. Drops undo history and anything unsaved.
+   */
+  reload(): Promise<void>
   /** Runs `mutator` on the current document. The result must pass `parseDesign`, else nothing changes. */
   apply(mutator: DocumentMutator, options: EditOptions): ApplyResult
   undo(): boolean
@@ -156,6 +161,21 @@ export function createDesignSession(
     }
   }
 
+  async function reload(): Promise<void> {
+    const record = await store.get(designId)
+    if (!record) {
+      state.value = { status: 'missing' }
+      return
+    }
+    await refreshVersions()
+    const parsed = validateDocument(record.document)
+    if (!parsed.ok) {
+      state.value = { status: 'invalid', failure: parsed }
+      return
+    }
+    start(record, parsed.value)
+  }
+
   function apply(mutator: DocumentMutator, edit: EditOptions): ApplyResult {
     const current = document.value
     if (!history || !current || state.value.status !== 'ready') {
@@ -193,6 +213,7 @@ export function createDesignSession(
     saveStatus: computed(() => saveStatus.value),
     saveError: computed(() => saveError.value),
     load,
+    reload,
     apply,
     undo: () => step('undo'),
     redo: () => step('redo'),

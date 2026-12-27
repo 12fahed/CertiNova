@@ -197,7 +197,7 @@ async function storageEstimate(): Promise<StorageEstimate | null> {
 
 export * from '../types.ts'
 export type * from '../data-source.ts'
-export { StorageError, type StorageErrorCode } from '../errors.ts'
+export { StorageError, type StorageErrorCode, type TeamErrorReason } from '../errors.ts'
 export type { LocalServices } from '../local/manifest.ts'
 export type { BackupService } from '../local/backup/index.ts'
 export type { PurgeResult, RetentionService } from '../local/retention.ts'

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@certinova/fonts": "workspace:*",
+    "@certinova/record": "workspace:*",
     "@certinova/render": "workspace:*",
     "@certinova/storage": "workspace:*",
     "@fontsource-variable/instrument-sans": "5.3.1",

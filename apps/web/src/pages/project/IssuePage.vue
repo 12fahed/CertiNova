@@ -17,6 +17,7 @@ import { createGenerateRun } from '@/composables/issue/useGenerateRun.ts'
 import { useIssuedBatches } from '@/composables/issue/useIssuedBatches.ts'
 import { useIssueEnv } from '@/composables/issue/useIssueEnv.ts'
 import { useIssuerKey } from '@/composables/issue/useIssuerKey.ts'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
 import { useFocusHeading } from '@/composables/useFocusHeading.ts'
 import { useLeaveGuard } from '@/composables/useLeaveGuard.ts'
@@ -30,6 +31,7 @@ import { clearIssueSelection, issueSelection } from '@/lib/issue/selection.ts'
 const route = useRoute()
 const session = useSession()
 const capabilities = useCapabilities()
+const access = useWorkspaceAccess()
 const env = useIssueEnv()
 const issuer = useIssuerKey()
 const render = useRenderService()
@@ -227,6 +229,7 @@ async function confirmDelete(): Promise<void> {
           :sign-in="capabilities.signIn"
           :busy="busy"
           :problem="problem"
+          :issue-blocked="access.issueReason"
           @issue="issue"
           @test="testExport"
         />
@@ -259,6 +262,7 @@ async function confirmDelete(): Promise<void> {
           :batches="batches.data.value"
           :busy="busy"
           :active-id="activeId"
+          :can-delete="access.canIssue"
           @download="openAgain"
           @csv="batchCsv"
           @delete="(batch) => (deleting = batch)"

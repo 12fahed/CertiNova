@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
 import { cn } from '@/lib/utils.ts'
-import { primaryNav, type NavItem } from './nav-items.ts'
+import { useNavItems, type NavItem } from './nav-items.ts'
 
 const route = useRoute()
+const items = useNavItems()
 
 function isActive(item: NavItem): boolean {
   return item.exact ? route.path === item.to : route.path.startsWith(item.to)
@@ -13,7 +14,7 @@ function isActive(item: NavItem): boolean {
 <template>
   <nav aria-label="Main">
     <ul class="flex flex-col gap-0.5 text-sm">
-      <li v-for="item in primaryNav" :key="item.to">
+      <li v-for="item in items" :key="item.to">
         <RouterLink
           :to="item.to"
           :aria-current="isActive(item) ? 'page' : undefined"

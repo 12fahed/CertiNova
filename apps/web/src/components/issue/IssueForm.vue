@@ -24,6 +24,8 @@ const props = defineProps<{
   busy: boolean
   /** Why the last action did not start. */
   problem: string | null
+  /** Why this person cannot issue here (team editors and viewers). Null: they can. */
+  issueBlocked?: string | null
 }>()
 const emit = defineEmits<{ issue: []; test: [] }>()
 
@@ -58,10 +60,11 @@ const field = computed(
 )
 const longLinks = computed(() => urlIssues.value.filter((i) => i.status === 'warn').length)
 const tooLong = computed(() => urlIssues.value.filter((i) => i.status === 'block').length)
-const canIssue = computed(
+const canRun = computed(
   () =>
     !props.busy && ready.value > 0 && !endDateError.value && props.sources.design.value !== null,
 )
+const canIssue = computed(() => canRun.value && !props.issueBlocked)
 const issueLabel = computed(() => `Issue ${plural(ready.value, 'certificate')}`)
 </script>
 
@@ -158,6 +161,14 @@ const issueLabel = computed(() => `Issue ${plural(ready.value, 'certificate')}`)
     </p>
 
     <p v-if="problem" class="text-sm text-bad" role="alert">{{ problem }}</p>
+    <p
+      v-if="issueBlocked"
+      class="flex gap-2.5 rounded-[10px] bg-info-soft px-3.5 py-3 text-sm text-info"
+      data-testid="issue-blocked"
+    >
+      <Info class="mt-0.5 size-4.5 shrink-0" aria-hidden="true" />
+      {{ issueBlocked }}
+    </p>
 
     <div class="flex flex-wrap items-center gap-3 pt-1">
       <Button
@@ -171,7 +182,7 @@ const issueLabel = computed(() => `Issue ${plural(ready.value, 'certificate')}`)
       <Button
         variant="outline"
         class="h-12 px-4.5 text-[15px]"
-        :disabled="!canIssue"
+        :disabled="!canRun"
         @click="emit('test')"
       >
         Test export

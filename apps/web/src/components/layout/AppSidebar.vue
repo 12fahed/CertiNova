@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button/index.ts'
 import { ScrollArea } from '@/components/ui/scroll-area/index.ts'
 import FolderTree from '@/components/workspace/FolderTree.vue'
 import type { FolderNode, WorkspaceSummary } from '@/components/workspace/types.ts'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
 import AccountArea from './AccountArea.vue'
 import AppLogo from './AppLogo.vue'
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 }>()
 
 const capabilities = useCapabilities()
+const access = useWorkspaceAccess()
 </script>
 
 <template>
@@ -51,7 +53,13 @@ const capabilities = useCapabilities()
         >
           Folders
         </h2>
-        <Button variant="ghost" size="icon-sm" aria-label="New folder" @click="emit('new-folder')">
+        <Button
+          v-if="access.canEdit"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="New folder"
+          @click="emit('new-folder')"
+        >
           <Plus aria-hidden="true" />
         </Button>
       </div>

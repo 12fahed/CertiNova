@@ -1,0 +1,216 @@
+-- Shared by every test file through \ir. Everything here is rolled back with the test.
+
+create extension if not exists pgtap with schema extensions;
+
+create schema tests;
+grant usage on schema tests to public;
+
+-- Fixture: team T with an owner, admin, editor and viewer, plus an outsider with only a team of one.
+create function tests.id(name text) returns uuid
+language sql immutable as $$
+  select case name
+    when 'team' then '0190f000-0000-7000-8000-000000000001'
+    when 'owner' then '0190f000-0000-7000-8000-0000000000a1'
+    when 'admin' then '0190f000-0000-7000-8000-0000000000a2'
+    when 'editor' then '0190f000-0000-7000-8000-0000000000a3'
+    when 'viewer' then '0190f000-0000-7000-8000-0000000000a4'
+    when 'outsider' then '0190f000-0000-7000-8000-0000000000a5'
+    when 'newcomer' then '0190f000-0000-7000-8000-0000000000a6'
+    when 'folder' then '0190f000-0000-7000-8000-0000000000b1'
+    when 'project' then '0190f000-0000-7000-8000-0000000000b2'
+    when 'design' then '0190f000-0000-7000-8000-0000000000b3'
+    when 'version' then '0190f000-0000-7000-8000-0000000000b4'
+    when 'list' then '0190f000-0000-7000-8000-0000000000b5'
+    when 'batch' then '0190f000-0000-7000-8000-0000000000b6'
+  end::uuid
+$$;
+
+create function tests.create_user(id uuid, email text, name text default null) returns uuid
+language sql security definer as $$
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+  values (
+    id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', email,
+    case when name is null then '{}'::jsonb else jsonb_build_object('full_name', name) end,
+    now(), now()
+  )
+  returning id
+$$;
+
+-- The user's team of one.
+create function tests.own_team(uid uuid) returns uuid
+language sql stable security definer as $$
+  select t.id from public.teams t where t.created_by = uid order by t.created_at limit 1
+$$;
+
+create function tests.setup_team() returns void
+language plpgsql security definer as $$
+declare
+  who text;
+begin
+  foreach who in array array['owner', 'admin', 'editor', 'viewer', 'outsider', 'newcomer'] loop
+    perform tests.create_user(tests.id(who), who || '@example.test', initcap(who));
+  end loop;
+  insert into public.teams (id, name, created_by) values (tests.id('team'), 'Team', tests.id('owner'));
+  insert into public.team_members (team_id, user_id, role)
+  select tests.id('team'), tests.id(r), r from unnest(array['owner', 'admin', 'editor', 'viewer']) r;
+end
+$$;
+
+create function tests.sha(seed text) returns text
+language sql immutable as $$
+  select encode(sha256(convert_to(seed, 'UTF8')), 'hex')
+$$;
+
+-- One of everything in team T, plus a batch that is still issuing.
+create function tests.setup_content() returns void
+language plpgsql security definer as $$
+declare
+  team uuid := tests.id('team');
+begin
+  insert into public.folders (id, team_id, name) values (tests.id('folder'), team, 'Folder');
+  insert into public.projects (id, team_id, folder_id, name)
+  values (tests.id('project'), team, tests.id('folder'), 'Project');
+  insert into public.designs (id, team_id, project_id, name, document)
+  values (tests.id('design'), team, tests.id('project'), 'Design', '{"v": 1}');
+  insert into public.design_versions (id, team_id, design_id, number, reason, document)
+  values (tests.id('version'), team, tests.id('design'), 0, 'manual', '{"v": 1}');
+  insert into public.team_files (team_id, sha256, size, mime)
+  values (team, tests.sha('file'), 100, 'image/png');
+  insert into public.assets (team_id, kind, name, mime, size, sha256)
+  values (team, 'image', 'Logo', 'image/png', 100, tests.sha('file'));
+  insert into public.recipient_lists (id, team_id, project_id, name, columns)
+  values (tests.id('list'), team, tests.id('project'), 'List', '["Name"]');
+  insert into public.recipient_rows (team_id, list_id, position, "values")
+  values (team, tests.id('list'), 0, '{"Name": "Ada"}');
+  insert into public.recipient_photos
+    (team_id, list_id, file_key, file_name, mime, size, width, height, sha256)
+  values (team, tests.id('list'), 'ada.png', 'Ada.png', 'image/png', 100, 10, 10, tests.sha('file'));
+  insert into public.batches (id, team_id, project_id, design_id, kind, status)
+  values (tests.id('batch'), team, tests.id('project'), tests.id('design'), 'plain', 'issuing');
+  insert into public.batch_rows (team_id, batch_id, position, "values")
+  values (team, tests.id('batch'), 0, '{"Name": "Ada"}');
+  insert into public.batch_photos
+    (team_id, batch_id, file_key, file_name, mime, size, width, height, sha256)
+  values (team, tests.id('batch'), 'ada.png', 'Ada.png', 'image/png', 100, 10, 10, tests.sha('file'));
+  insert into public.settings (team_id, key, value) values (team, 'theme', '"light"');
+  insert into public.design_locks (design_id, team_id, holder, expires_at)
+  values (tests.id('design'), team, tests.id('editor'), now() + interval '90 seconds');
+  insert into public.team_invites (team_id, role, created_by, expires_at)
+  values (team, 'viewer', tests.id('owner'), now());
+end
+$$;
+
+-- Acts as a fixture user (or a user ID), 'anon' or 'postgres' for the rest of the transaction.
+create function tests.become(who text) returns void
+language plpgsql as $$
+begin
+  if who = 'postgres' then
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role postgres';
+  elsif who = 'anon' then
+    perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+    execute 'set local role anon';
+  else
+    perform set_config(
+      'request.jwt.claims',
+      json_build_object('sub', coalesce(tests.id(who), who::uuid), 'role', 'authenticated')::text,
+      true
+    );
+    execute 'set local role authenticated';
+  end if;
+end
+$$;
+
+-- Runs a statement as someone. Returns 'rows <n>' or the SQLSTATE of the error.
+create function tests.run_as(who text, statement text) returns text
+language plpgsql as $$
+declare
+  n bigint;
+  result text;
+begin
+  perform tests.become(who);
+  begin
+    execute statement;
+    get diagnostics n = row_count;
+    result := 'rows ' || n;
+  exception when others then
+    result := sqlstate;
+  end;
+  perform tests.become('postgres');
+  return result;
+end
+$$;
+
+-- Like run_as, but returns the error message too.
+create function tests.error_as(who text, statement text) returns text
+language plpgsql as $$
+declare
+  result text := 'no error';
+begin
+  perform tests.become(who);
+  begin
+    execute statement;
+  exception when others then
+    result := sqlstate || ' ' || sqlerrm;
+  end;
+  perform tests.become('postgres');
+  return result;
+end
+$$;
+
+-- Select, insert, update and delete for six actors. Roles: the lowest role allowed, null for nobody.
+-- Statements are format() strings: %1$s is a fresh UUID, %2$s the fixture team.
+create function tests.crud(
+  tbl text, write_role text, update_role text, delete_role text,
+  insert_sql text, update_sql text, delete_sql text
+) returns setof text
+language plpgsql as $$
+declare
+  who text;
+  rank int;
+  id uuid;
+  expected text;
+  got text;
+begin
+  foreach who in array array['owner', 'admin', 'editor', 'viewer', 'outsider', 'anon'] loop
+    rank := private.role_rank(case when who in ('outsider', 'anon') then null else who end);
+
+    got := tests.run_as(who, format('select 1 from public.%I where team_id = %L', tbl, tests.id('team')));
+    if who = 'anon' then
+      return next is(got, '42501', format('%s: anon cannot select', tbl));
+    elsif rank > 0 then
+      return next ok(got ~ '^rows [1-9]', format('%s: %s selects (%s)', tbl, who, got));
+    else
+      return next is(got, 'rows 0', format('%s: %s sees nothing', tbl, who));
+    end if;
+
+    if insert_sql is null then
+      continue;
+    end if;
+
+    expected := case when write_role is not null and rank >= private.role_rank(write_role)
+      then 'rows 1' else '42501' end;
+    got := tests.run_as(who, format(insert_sql, gen_random_uuid(), tests.id('team')));
+    return next is(got, expected, format('%s: %s insert', tbl, who));
+
+    id := gen_random_uuid();
+    perform tests.run_as('postgres', format(insert_sql, id, tests.id('team')));
+
+    expected := case
+      when who = 'anon' or update_role is null then '42501'
+      when rank >= private.role_rank(update_role) then 'rows 1'
+      else 'rows 0' end;
+    got := tests.run_as(who, format(update_sql, id, tests.id('team')));
+    return next is(got, expected, format('%s: %s update', tbl, who));
+
+    expected := case
+      when who = 'anon' or delete_role is null then '42501'
+      when rank >= private.role_rank(delete_role) then 'rows 1'
+      else 'rows 0' end;
+    got := tests.run_as(who, format(delete_sql, id, tests.id('team')));
+    return next is(got, expected, format('%s: %s delete', tbl, who));
+  end loop;
+end
+$$;
+
+grant execute on all functions in schema tests to public;
