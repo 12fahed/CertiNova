@@ -20,15 +20,18 @@ export interface CapabilitiesOptions {
   auth?: AuthState
   /** Whether this build has accounts (the Supabase variables). Defaults to true. */
   accounts?: boolean
+  /** Whether this build knows the directory (`VITE_DIRECTORY_URL`). Defaults to true. */
+  directory?: boolean
 }
 
 export function createCapabilities(options: CapabilitiesOptions = {}) {
   const platform = options.platform ?? detectPlatform()
   const accounts = options.accounts ?? true
+  const directory = options.directory ?? true
   const auth = ref<AuthState>(options.auth ?? 'signed-out')
   const context: CapabilitiesContext = {
     auth,
-    capabilities: computed(() => capabilitiesFor(platform, auth.value, accounts)),
+    capabilities: computed(() => capabilitiesFor(platform, auth.value, accounts, directory)),
   }
   return {
     ...context,

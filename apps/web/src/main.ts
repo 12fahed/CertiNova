@@ -6,6 +6,11 @@ import { createApp } from 'vue'
 import { version } from '../package.json'
 import App from './App.vue'
 import { createAccountsHost } from './composables/accounts/useAccounts.ts'
+import { issueEnvPlugin } from './composables/issue/useIssueEnv.ts'
+import {
+  createSigningServices,
+  signingServicesPlugin,
+} from './composables/signing/useSigningServices.ts'
 import { createCapabilities } from './composables/useCapabilities.ts'
 import { leaveGuardPlugin } from './composables/useLeaveGuard.ts'
 import { starterSourcePlugin } from './composables/useStarterSource.ts'
@@ -15,6 +20,7 @@ import { accountsConfigFrom, authOptionsFrom } from './lib/accounts/config.ts'
 import { checkBrowserSupport } from './lib/browser-support.ts'
 import { detectPlatform } from './lib/capabilities.ts'
 import { followSystemColorScheme } from './lib/color-scheme.ts'
+import { directoryUrlFrom, verifyOriginFrom } from './lib/signing/config.ts'
 import { attachLeaveGuard, createLeaveGuard } from './lib/leave-guard.ts'
 import { bundledStarterSource } from './lib/studio/bundled-starters.ts'
 import { createAppRouter, guardAccountRoutes } from './router/index.ts'
@@ -28,7 +34,12 @@ attachLeaveGuard(router, leaveGuard)
 
 // The desktop app never signs in.
 const accountsConfig = detectPlatform() === 'web' ? accountsConfigFrom(import.meta.env) : null
-const capabilities = createCapabilities({ accounts: accountsConfig !== null })
+// Verifiable certificates need accounts and the directory Worker.
+const directoryUrl = accountsConfig ? directoryUrlFrom(import.meta.env) : null
+const capabilities = createCapabilities({
+  accounts: accountsConfig !== null,
+  directory: directoryUrl !== null,
+})
 guardAccountRoutes(router, () => capabilities.capabilities.value.signIn)
 
 // Supabase stays out of the main bundle and out of builds without accounts.
@@ -50,9 +61,16 @@ const database = createDatabase({
   onUnsupported: (reason) => reportUnsupported([reason]),
 })
 
+const signing = createSigningServices({
+  directoryUrl,
+  accessToken: async () => (accounts ? (await accounts.start()).accessToken() : null),
+})
+
 const app = createApp(App)
 if (accounts) app.use(accounts)
 app
+  .use(signingServicesPlugin(signing))
+  .use(issueEnvPlugin({ verifyOrigin: verifyOriginFrom(import.meta.env) }))
   .use(router)
   .use(capabilities)
   .use(leaveGuardPlugin(leaveGuard))

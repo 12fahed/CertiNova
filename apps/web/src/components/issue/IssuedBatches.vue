@@ -6,6 +6,7 @@ import { Badge, type BadgeTone } from '@/components/ui/badge/index.ts'
 import { Button } from '@/components/ui/button/index.ts'
 import type { IssuedBatch } from '@/composables/issue/useIssuedBatches.ts'
 import { formatDate } from '@/lib/format.ts'
+import { revocable } from '@/lib/signing/batch-revocations.ts'
 
 /** P6.5: the project's batches, with download again, recipients CSV and delete. */
 const props = withDefaults(
@@ -17,14 +18,22 @@ const props = withDefaults(
     activeId: string | null
     /** False hides Delete (team members who cannot issue). */
     canDelete?: boolean
+    /** Revoked count per team verifiable batch; null while it loads. */
+    revoked?: ReadonlyMap<string, number | null>
+    /** Owners and admins revoke team verifiable batches. */
+    canRevoke?: boolean
   }>(),
-  { canDelete: true },
+  { canDelete: true, revoked: () => new Map(), canRevoke: false },
 )
 const emit = defineEmits<{
   download: [batch: Batch]
   csv: [batch: Batch]
   delete: [batch: Batch]
+  certificates: [batch: Batch]
+  revoke: [batch: Batch]
 }>()
+
+const tracked = (batch: Batch) => props.revoked.has(batch.id) && revocable(batch)
 
 const statusBadge: Record<BatchStatus, { tone: BadgeTone; label: string }> = {
   issued: { tone: 'good', label: 'Issued' },
@@ -86,7 +95,25 @@ function purgedNote(batch: Batch): string {
             </td>
             <td class="px-4 py-3.5 text-ink-soft">{{ designLabel }}</td>
             <td class="px-4 py-3.5 text-ink-soft">{{ kindLabel(batch) }}</td>
-            <td class="px-4 py-3.5 font-mono">{{ batch.rowCount.toLocaleString('en-US') }}</td>
+            <td class="px-4 py-3.5">
+              <div class="font-mono">{{ batch.rowCount.toLocaleString('en-US') }}</div>
+              <template v-if="tracked(batch)">
+                <Badge
+                  v-if="(revoked.get(batch.id) ?? 0) > 0"
+                  tone="bad"
+                  class="mt-1"
+                  data-testid="revoked-count"
+                >
+                  {{ revoked.get(batch.id)!.toLocaleString('en-US') }} revoked
+                </Badge>
+                <span
+                  v-else-if="revoked.get(batch.id) === null"
+                  class="mt-1 block text-xs text-muted-foreground"
+                >
+                  Checking revocations…
+                </span>
+              </template>
+            </td>
             <td class="px-4 py-3.5">
               <Badge :tone="badge(batch).tone">{{ badge(batch).label }}</Badge>
             </td>
@@ -101,6 +128,23 @@ function purgedNote(batch: Batch): string {
                   @click="emit('download', batch)"
                 >
                   Download again
+                </Button>
+                <Button
+                  v-if="tracked(batch)"
+                  variant="outline"
+                  size="sm"
+                  @click="emit('certificates', batch)"
+                >
+                  Certificates
+                </Button>
+                <Button
+                  v-if="tracked(batch) && canRevoke"
+                  variant="outline"
+                  size="sm"
+                  :aria-label="`Revoke batch of ${listName}, ${formatDate(new Date(batch.createdAt))}`"
+                  @click="emit('revoke', batch)"
+                >
+                  Revoke…
                 </Button>
                 <Button
                   v-if="batch.rowCount > 0 && batch.purgedAt === null"

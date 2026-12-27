@@ -17,6 +17,7 @@ import {
   today,
   type FormatType,
 } from '@/lib/issue/options.ts'
+import { usesUploadedFonts } from '@/lib/signing/publish.ts'
 import type { IssueRequest } from './issue-actions.ts'
 import type { IssueSources } from './issue-sources.ts'
 import type { IssueEnv } from './useIssueEnv.ts'
@@ -30,6 +31,10 @@ export interface IssueForm {
   /** `yyyy-mm-dd` */
   readonly endDate: Ref<string>
   readonly showImage: Ref<boolean>
+  /** "I may share these fonts", for the verify page image. */
+  readonly fontsShared: Ref<boolean>
+  /** The verify page image is on and the design uses uploaded fonts: ask for the tick. */
+  readonly needsFontTick: ComputedRef<boolean>
   readonly verifiable: ComputedRef<boolean>
   readonly extension: ComputedRef<'pdf' | 'png'>
   readonly example: ComputedRef<string>
@@ -63,9 +68,14 @@ export function createIssueForm(
   const endsOn = ref(false)
   const endDate = ref('')
   const showImage = ref(DEFAULT_ISSUE_OPTIONS.showImage)
+  const fontsShared = ref(false)
   const urlIssues = shallowRef<readonly UrlSizeIssue[]>([])
 
   const verifiable = computed(() => verifiableAllowed() && key.value !== null)
+  const needsFontTick = computed(() => {
+    const design = sources.design.value?.document
+    return verifiable.value && showImage.value && design !== undefined && usesUploadedFonts(design)
+  })
   const extension = computed(() => fileExtension(format.value))
   const expiry = computed(() => (endsOn.value ? parseDay(endDate.value) : null))
 
@@ -154,6 +164,7 @@ export function createIssueForm(
       expiryDate: expiry.value,
       key: verifiable.value ? key.value : null,
       showImage: showImage.value,
+      fontsShared: fontsShared.value,
     }
   }
 
@@ -164,6 +175,8 @@ export function createIssueForm(
     endsOn,
     endDate,
     showImage,
+    fontsShared,
+    needsFontTick,
     verifiable,
     extension,
     example,

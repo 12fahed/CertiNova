@@ -13,6 +13,9 @@ import { folderPath } from '@/database/folders.ts'
 import { useQuery } from '@/database/query.ts'
 import { useSession } from '@/database/session.ts'
 import { describePageSize } from '@/lib/design/paper.ts'
+import { revocable, revokedInBatch } from '@/lib/signing/batch-revocations.ts'
+import type { RevocationReader } from '@/lib/signing/revocations.ts'
+import { useSigningServices } from './signing/useSigningServices.ts'
 
 function pageSizeOf(document: unknown): string | null {
   const page = (document as { page?: { width?: unknown; height?: unknown } } | null)?.page
@@ -49,10 +52,14 @@ function sourceName(list: RecipientList): string | undefined {
 
 const withSource = (source: string | undefined) => (source === undefined ? {} : { source })
 
-/** Loads one project with its designs, lists and batches. `null` means it does not exist. */
+/**
+ * Loads one project with its designs, lists and batches. `null` means it does not exist.
+ * With a revocation reader, team verifiable batches get their revoked count.
+ */
 export async function loadProjectSummary(
   data: DataSource,
   projectId: string,
+  revocations: RevocationReader | null = null,
 ): Promise<ProjectSummary | null> {
   const project = await data.projects.get(projectId)
   if (!project) return null
@@ -68,6 +75,15 @@ export async function loadProjectSummary(
   const listNames = new Map(lists.map((l) => [l.id, l.name]))
   const versionNumbers = new Map(versions.flat().map((v) => [v.id, v.number]))
   const shown = batches.filter((b) => b.kind !== 'sample')
+  const revoked = new Map<string, number>()
+  if (revocations) {
+    await Promise.all(
+      shown.filter(revocable).map(async (batch) => {
+        const count = await revokedInBatch(revocations, data.batches, batch).catch(() => 0)
+        revoked.set(batch.id, count)
+      }),
+    )
+  }
 
   const toBatch = (batch: Batch): BatchSummary => ({
     id: batch.id,
@@ -77,7 +93,7 @@ export async function loadProjectSummary(
     status: batch.status,
     count: batch.rowCount,
     issuedAt: new Date(batch.createdAt),
-    revoked: 0,
+    revoked: revoked.get(batch.id) ?? 0,
   })
 
   const path = project.folderId ? folderPath(folders, project.folderId) : []
@@ -116,9 +132,10 @@ export async function loadProjectSummary(
 /** One project's summary, refreshed after writes. `project` is `null` when it does not exist. */
 export function useProjectSummary(projectId: MaybeRefOrGetter<string>) {
   const session = useSession()
+  const revocations = useSigningServices().revocations
   const query = useQuery(
     () => toValue(projectId) || null,
-    (id) => loadProjectSummary(session.db.data, id),
+    (id) => loadProjectSummary(session.db.data, id, revocations),
     null as ProjectSummary | null,
   )
   return { project: query.data, loading: query.loading, error: query.error }
