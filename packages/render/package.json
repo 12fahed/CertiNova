@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./pdf": "./src/pdf/index.ts",
     "./canvas": "./src/canvas/index.ts",
-    "./layout": "./src/layout/index.ts"
+    "./layout": "./src/layout/index.ts",
+    "./snapshot": "./src/snapshot/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
