@@ -4,7 +4,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { DirectoryError, type TeamDomain, type TeamKey } from '@certinova/directory-client'
 import { createDeviceKeyStore, memoryKeyRecords } from '@/lib/signing/device-key-store.ts'
 import type { DeviceKeyState } from '@/lib/signing/key-state.ts'
-import { dayToIso, todayNumber } from '@/lib/signing/days.ts'
+import { dayToIso, formatDayNumber, todayNumber } from '@/lib/signing/days.ts'
 import DeviceSigningPanel from './DeviceSigningPanel.vue'
 import DomainsPanel from './DomainsPanel.vue'
 import IssuerSummary from './IssuerSummary.vue'
@@ -125,7 +125,7 @@ describe('TeamKeysTable', () => {
     expect(text).toContain('abababababababab')
     expect(text).toContain('by Bob Iyer')
     expect(text).toContain('Compromised')
-    expect(text).toMatch(/from \d+ \w+ 2025/)
+    expect(text).toContain(`from ${formatDayNumber(20_400)}`)
   })
 
   it('retires after a confirm', async () => {
