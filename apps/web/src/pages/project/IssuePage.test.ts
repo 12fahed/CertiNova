@@ -1,14 +1,16 @@
 // @vitest-environment happy-dom
 /* eslint-disable vue/one-component-per-file -- small test harness components */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, shallowRef } from 'vue'
+import { computed, defineComponent, h, shallowRef } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
-import { createSeedSigner } from '@certinova/render/record'
+import { createSeedSigner } from '@certinova/record'
+import type { TeamRole } from '@certinova/storage'
 import { unzipSync } from 'fflate'
 import LeaveConfirmDialog from '@/components/layout/LeaveConfirmDialog.vue'
 import { issueEnvPlugin, type IssueEnv } from '@/composables/issue/useIssueEnv.ts'
 import { issuerKeyPlugin, type IssuerKey } from '@/composables/issue/useIssuerKey.ts'
+import { teamWorkspaceKey } from '@/composables/teams/useTeamWorkspace.ts'
 import { createCapabilities } from '@/composables/useCapabilities.ts'
 import { leaveGuardPlugin } from '@/composables/useLeaveGuard.ts'
 import { contentsKey } from '@/database/contents.ts'
@@ -20,6 +22,7 @@ import {
 } from '@/lib/generate/index.ts'
 import { testDesign } from '@/lib/generate/testing.ts'
 import { setIssueSelection } from '@/lib/issue/selection.ts'
+import { workspaceAccess } from '@/lib/teams/access.ts'
 import { attachLeaveGuard, createLeaveGuard } from '@/lib/leave-guard.ts'
 import { toStored } from '@/lib/studio/design-store.ts'
 import { domTestPool } from '@/test/generate-pool.ts'
@@ -55,6 +58,8 @@ interface VisitOptions {
   before?: (setup: Setup) => Promise<void> | void
   /** Wait for the readiness line; off when the list is gone. */
   ready?: boolean
+  /** Open as a member of a team with this role. */
+  teamRole?: TeamRole
 }
 
 interface Setup {
@@ -132,6 +137,13 @@ async function visit(options: VisitOptions = {}) {
       provide: {
         [sessionKey as symbol]: test.session,
         [contentsKey as symbol]: test.contents,
+        ...(options.teamRole && {
+          [teamWorkspaceKey as symbol]: {
+            access: computed(() =>
+              workspaceAccess({ kind: 'team', role: options.teamRole!, offline: false }),
+            ),
+          },
+        }),
       },
     },
   })
@@ -238,6 +250,21 @@ describe('IssuePage', () => {
     const [batch] = await data.batches.list(project.id)
     expect(batch).toMatchObject({ kind: 'verifiable', status: 'issued' })
   }, 30_000)
+
+  it('lets team editors test but not issue, and says who can', async () => {
+    await visit({ teamRole: 'editor' })
+    expect(button('Issue 3 certificates').disabled).toBe(true)
+    expect(button('Test export').disabled).toBe(false)
+    expect(wrapper!.get('[data-testid=issue-blocked]').text()).toBe(
+      'Only owners and admins issue certificates in a team. You can still run a test export.',
+    )
+  })
+
+  it('lets team admins issue', async () => {
+    await visit({ teamRole: 'admin' })
+    expect(button('Issue 3 certificates').disabled).toBe(false)
+    expect(wrapper!.find('[data-testid=issue-blocked]').exists()).toBe(false)
+  })
 
   it('makes a test export that is not saved as a batch', async () => {
     const { data, project, downloads } = await visit()

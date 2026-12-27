@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { Users } from '@lucide/vue'
 import ItemMenu from '@/components/common/ItemMenu.vue'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu/index.ts'
 import ProjectCard from './ProjectCard.vue'
 import type { ProjectCardData } from './types.ts'
 
-defineProps<{ projects: ProjectCardData[] }>()
+withDefaults(defineProps<{ projects: ProjectCardData[]; copyable?: boolean }>(), {
+  copyable: false,
+})
 const emit = defineEmits<{
   rename: [project: ProjectCardData]
   delete: [project: ProjectCardData]
+  'copy-to-team': [project: ProjectCardData]
 }>()
 </script>
 
@@ -19,7 +24,15 @@ const emit = defineEmits<{
         class="absolute top-2 right-2 bg-surface/90 shadow-sm"
         @rename="emit('rename', project)"
         @delete="emit('delete', project)"
-      />
+      >
+        <template v-if="copyable">
+          <DropdownMenuItem @select="emit('copy-to-team', project)">
+            <Users aria-hidden="true" />
+            Copy to team…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </template>
+      </ItemMenu>
     </li>
   </ul>
 </template>

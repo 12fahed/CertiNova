@@ -4,6 +4,7 @@ import type { FolderNode, WorkspaceSummary } from '@/components/workspace/types.
 import { useWorkspaceContents } from '@/database/contents.ts'
 import { buildFolderTree } from '@/database/folders.ts'
 import { useSession } from '@/database/session.ts'
+import { roleLabels } from '@/lib/teams/roles.ts'
 
 export interface WorkspaceNav {
   workspace: ComputedRef<WorkspaceSummary>
@@ -13,6 +14,15 @@ export interface WorkspaceNav {
 }
 
 export function toWorkspaceSummary(workspace: Workspace): WorkspaceSummary {
+  if (workspace.kind === 'team') {
+    return {
+      id: workspace.id,
+      name: workspace.name,
+      kind: 'team',
+      detail: workspace.role ? `Team · ${roleLabels[workspace.role]}` : 'Team workspace',
+      ...(workspace.role && { role: workspace.role }),
+    }
+  }
   return { id: workspace.id, name: workspace.name, kind: 'personal', detail: 'On this device' }
 }
 

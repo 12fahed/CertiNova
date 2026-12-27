@@ -8,13 +8,18 @@ import type { IssuedBatch } from '@/composables/issue/useIssuedBatches.ts'
 import { formatDate } from '@/lib/format.ts'
 
 /** P6.5: the project's batches, with download again, recipients CSV and delete. */
-const props = defineProps<{
-  batches: readonly IssuedBatch[]
-  /** A run is on: actions wait. */
-  busy: boolean
-  /** The batch being issued now, so its "issuing" status is live. */
-  activeId: string | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    batches: readonly IssuedBatch[]
+    /** A run is on: actions wait. */
+    busy: boolean
+    /** The batch being issued now, so its "issuing" status is live. */
+    activeId: string | null
+    /** False hides Delete (team members who cannot issue). */
+    canDelete?: boolean
+  }>(),
+  { canDelete: true },
+)
 const emit = defineEmits<{
   download: [batch: Batch]
   csv: [batch: Batch]
@@ -108,6 +113,7 @@ function purgedNote(batch: Batch): string {
                   <FileSpreadsheet aria-hidden="true" />
                 </Button>
                 <Button
+                  v-if="canDelete"
                   variant="ghost"
                   size="icon-sm"
                   class="text-bad hover:text-bad"

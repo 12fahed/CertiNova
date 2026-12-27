@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onScopeDispose, ref } from 'vue'
 import type { ReadyDatabase } from '@certinova/storage/web'
+import { accountsWithin, useAccounts } from '@/composables/accounts/useAccounts.ts'
+import { followSignIn } from '@/composables/teams/useAuthWorkspaces.ts'
+import { createTeamWorkspace, provideTeamWorkspace } from '@/composables/teams/useTeamWorkspace.ts'
 import {
   createWorkspaceDialogs,
   provideWorkspaceDialogs,
@@ -13,10 +16,29 @@ import DatabaseLoading from './DatabaseLoading.vue'
 /** Everything below needs an open database: the session, shared contents and dialogs. */
 const props = defineProps<{ db: ReadyDatabase | SessionDatabase }>()
 
-const session = createSession(props.db)
+// With accounts, team workspaces come from the server and personal ones stay on the device.
+const accounts = useAccounts()
+const session = createSession(
+  props.db,
+  accounts
+    ? {
+        teams: () =>
+          accounts.user.value ? (accounts.accounts.value?.services.directory ?? null) : null,
+        // Offline at start: open the device's workspaces rather than wait.
+        beforeInit: () => accountsWithin(accounts, 5000),
+      }
+    : {},
+)
 provideSession(session)
 provideWorkspaceContents(createWorkspaceContents(session))
 provideWorkspaceDialogs(createWorkspaceDialogs())
+const team = createTeamWorkspace(session, accounts)
+provideTeamWorkspace(team)
+const signIn = accounts ? followSignIn(session, accounts) : null
+onScopeDispose(() => {
+  team.dispose()
+  signIn?.stop()
+})
 
 const ready = ref(false)
 const failure = ref<string | null>(null)
@@ -24,6 +46,7 @@ const failure = ref<string | null>(null)
 onMounted(async () => {
   try {
     await session.init()
+    signIn?.start()
     ready.value = true
   } catch (error) {
     failure.value = errorMessage(error)

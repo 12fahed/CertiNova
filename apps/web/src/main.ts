@@ -5,16 +5,19 @@ import { openLocalDatabase } from '@certinova/storage/web'
 import { createApp } from 'vue'
 import { version } from '../package.json'
 import App from './App.vue'
+import { createAccountsHost } from './composables/accounts/useAccounts.ts'
 import { createCapabilities } from './composables/useCapabilities.ts'
 import { leaveGuardPlugin } from './composables/useLeaveGuard.ts'
 import { starterSourcePlugin } from './composables/useStarterSource.ts'
 import { reportUnsupported } from './composables/useSupportGate.ts'
 import { createDatabase } from './database/database.ts'
+import { accountsConfigFrom, authOptionsFrom } from './lib/accounts/config.ts'
 import { checkBrowserSupport } from './lib/browser-support.ts'
+import { detectPlatform } from './lib/capabilities.ts'
 import { followSystemColorScheme } from './lib/color-scheme.ts'
 import { attachLeaveGuard, createLeaveGuard } from './lib/leave-guard.ts'
 import { bundledStarterSource } from './lib/studio/bundled-starters.ts'
-import { createAppRouter } from './router/index.ts'
+import { createAppRouter, guardAccountRoutes } from './router/index.ts'
 import './styles/main.css'
 
 followSystemColorScheme()
@@ -23,15 +26,35 @@ const router = createAppRouter()
 const leaveGuard = createLeaveGuard()
 attachLeaveGuard(router, leaveGuard)
 
+// The desktop app never signs in.
+const accountsConfig = detectPlatform() === 'web' ? accountsConfigFrom(import.meta.env) : null
+const capabilities = createCapabilities({ accounts: accountsConfig !== null })
+guardAccountRoutes(router, () => capabilities.capabilities.value.signIn)
+
+// Supabase stays out of the main bundle and out of builds without accounts.
+const accounts = accountsConfig
+  ? createAccountsHost(
+      () =>
+        import('./lib/accounts/accounts.ts').then(({ startAccounts, followAuthState }) => {
+          const started = startAccounts(accountsConfig)
+          followAuthState(started.auth, capabilities.auth)
+          return started
+        }),
+      authOptionsFrom(import.meta.env),
+    )
+  : null
+
 // Persistence is asked later, from the first thing the user creates.
 const database = createDatabase({
   open: () => openLocalDatabase({ requestPersistence: false, appVersion: version }),
   onUnsupported: (reason) => reportUnsupported([reason]),
 })
 
-createApp(App)
+const app = createApp(App)
+if (accounts) app.use(accounts)
+app
   .use(router)
-  .use(createCapabilities())
+  .use(capabilities)
   .use(leaveGuardPlugin(leaveGuard))
   .use(starterSourcePlugin(bundledStarterSource))
   .use(database)
@@ -47,6 +70,8 @@ if (import.meta.env.DEV) {
     })
   })
 }
+
+void accounts?.start().catch(() => undefined)
 
 const support = checkBrowserSupport()
 if (support.ok) void database.start()

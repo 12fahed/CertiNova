@@ -13,6 +13,8 @@ import RecipientGrid from '@/components/recipients/RecipientGrid.vue'
 import type { ImportChoice } from '@/components/recipients/types.ts'
 import { Button } from '@/components/ui/button/index.ts'
 import { createRecipientList } from '@/composables/recipients/useRecipientList.ts'
+import ReadOnlyNotice from '@/components/teams/ReadOnlyNotice.vue'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import { useFocusHeading } from '@/composables/useFocusHeading.ts'
 import { useLeaveGuard } from '@/composables/useLeaveGuard.ts'
 import { DESKTOP_QUERY, useMediaQuery } from '@/composables/useMediaQuery.ts'
@@ -69,7 +71,8 @@ const visible = computed(() => {
     test ? (i) => test(rows[i]?.values ?? {}) : null,
   )
 })
-const editable = computed(() => desktop.value)
+const access = useWorkspaceAccess()
+const editable = computed(() => desktop.value && access.value.canEdit)
 
 const photoUrls = createPhotoUrls({
   async load(id) {
@@ -268,6 +271,7 @@ async function addFieldColumn(field: string): Promise<void> {
     </Button>
   </div>
   <div v-else class="flex flex-1 flex-wrap items-start gap-6 p-4 md:p-6">
+    <ReadOnlyNotice v-if="!access.offline" class="w-full" :message="access.readOnlyReason" />
     <aside class="flex max-w-full min-w-0 flex-[1_1_340px] flex-col gap-4 lg:max-w-[360px]">
       <MatchColumns
         :columns="columns"

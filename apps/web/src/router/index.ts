@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
+import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router'
 import { routes } from './routes.ts'
 
 export function createAppRouter(
@@ -14,4 +14,12 @@ export function createAppRouter(
     document.title = to.meta.title ? `${to.meta.title} · CertiNova` : 'CertiNova'
   })
   return router
+}
+
+/** Sign-in, invites and team pages do not exist in builds without accounts. */
+export function guardAccountRoutes(router: Router, enabled: () => boolean): void {
+  router.beforeEach((to) => {
+    if (to.matched.some((record) => record.meta.accounts) && !enabled()) return { path: '/' }
+    return true
+  })
 }

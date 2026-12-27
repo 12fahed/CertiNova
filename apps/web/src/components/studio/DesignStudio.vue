@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose } from 'vue'
+import { provideStudioLock, useDesignLock } from '@/composables/studio/useDesignLock.ts'
 import { createRowPreview, provideRowPreview } from '@/composables/studio/useRowPreview.ts'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import {
   useRowShortcuts,
   useStudioAutosave,
@@ -11,6 +13,7 @@ import { useFocusHeading } from '@/composables/useFocusHeading.ts'
 import { DESKTOP_QUERY, useMediaQuery } from '@/composables/useMediaQuery.ts'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
 import { useRenderService } from '@/composables/useRenderService.ts'
+import { useDesignActions } from '@/database/design-actions.ts'
 import { useSession } from '@/database/session.ts'
 import { createRowSource } from '@/lib/rows/row-source.ts'
 import { createScanClient } from '@/lib/scan/client.ts'
@@ -18,6 +21,7 @@ import { pageScanPort, workerScanPort } from '@/lib/scan/ports.ts'
 import { createDesignStore } from '@/lib/studio/design-store.ts'
 import { saveStatusLine } from '@/lib/studio/save-status.ts'
 import AddPanel from './AddPanel.vue'
+import DesignLockBanner from './DesignLockBanner.vue'
 import LayersPanel from './LayersPanel.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
 import StudioCanvas from './StudioCanvas.vue'
@@ -30,12 +34,16 @@ const props = defineProps<{ projectId: string; designId: string }>()
 const session = useSession()
 const desktop = useMediaQuery(DESKTOP_QUERY)
 const capabilities = useCapabilities()
+// Team designs: one editor at a time (P7.5). Personal designs have no lock.
+const access = useWorkspaceAccess()
+const lock = useDesignLock(props.designId)
+provideStudioLock(lock)
 const studio = createStudio({
   projectId: props.projectId,
   designId: props.designId,
   store: createDesignStore(session.db.data, session.invalidate),
   render: useRenderService(),
-  editable: desktop,
+  editable: computed(() => desktop.value && lock.canEdit.value && access.value.canEdit),
   verifiable: computed(() => capabilities.value.verifiableCertificates),
   settings: {
     get: (key) => session.db.data.settings.get(key),
@@ -43,6 +51,7 @@ const studio = createStudio({
   },
 })
 provideStudio(studio)
+lock.bind(studio.session)
 const rows = createRowPreview(studio, {
   designId: props.designId,
   source: createRowSource(session.db.data.recipients),
@@ -52,7 +61,19 @@ provideRowPreview(rows)
 useStudioAutosave(studio)
 useStudioShortcuts(studio)
 useRowShortcuts(rows)
-onMounted(() => void studio.session.load())
+onMounted(() => {
+  void studio.session.load()
+  void lock.start()
+})
+
+const designActions = useDesignActions()
+async function saveCopy(): Promise<string> {
+  const doc = studio.session.document.value
+  const name = `${studio.session.design.value?.name ?? 'Design'} (my edits)`
+  if (!doc) throw new Error('Nothing to keep')
+  await designActions.create({ projectId: props.projectId, name, document: doc })
+  return name
+}
 onScopeDispose(() => {
   rows.dispose()
   studio.dispose()
@@ -76,6 +97,7 @@ useFocusHeading(() => {
     <StudioHeaderActions v-if="state === 'ready'" />
   </Teleport>
 
+  <DesignLockBanner v-if="state === 'ready'" :lock="lock" :save-copy="saveCopy" />
   <p v-if="state === 'loading'" class="p-8 text-sm text-muted-foreground" role="status">
     Opening the design…
   </p>

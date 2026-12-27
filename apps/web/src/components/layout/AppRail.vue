@@ -3,9 +3,10 @@ import { useRoute } from 'vue-router'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip/index.ts'
 import { cn } from '@/lib/utils.ts'
 import AppLogo from './AppLogo.vue'
-import { primaryNav, type NavItem } from './nav-items.ts'
+import { useNavItems, type NavItem } from './nav-items.ts'
 
 const route = useRoute()
+const items = useNavItems()
 
 function isActive(item: NavItem): boolean {
   return item.exact ? route.path === item.to : route.path.startsWith(item.to)
@@ -17,7 +18,7 @@ function isActive(item: NavItem): boolean {
     <RouterLink to="/" aria-label="CertiNova home" class="mb-3 rounded-lg p-1">
       <AppLogo :with-name="false" :size="26" />
     </RouterLink>
-    <Tooltip v-for="item in primaryNav" :key="item.to">
+    <Tooltip v-for="item in items" :key="item.to">
       <TooltipTrigger as-child>
         <RouterLink
           :to="item.to"

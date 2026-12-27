@@ -4,6 +4,7 @@ import ItemMenu from '@/components/common/ItemMenu.vue'
 import SectionHeading from '@/components/common/SectionHeading.vue'
 import { Badge } from '@/components/ui/badge/index.ts'
 import { Button } from '@/components/ui/button/index.ts'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import { formatDay } from '@/lib/format.ts'
 import { studioPath } from '@/lib/studio/design-entry.ts'
 import DesignThumbnail from './DesignThumbnail.vue'
@@ -15,6 +16,7 @@ const emit = defineEmits<{
   rename: [design: DesignSummary]
   delete: [design: DesignSummary]
 }>()
+const access = useWorkspaceAccess()
 </script>
 
 <template>
@@ -22,7 +24,7 @@ const emit = defineEmits<{
     <SectionHeading variant="serif">
       <span id="designs-heading">Designs</span>
       <template #actions>
-        <Button variant="ghost" size="sm" @click="emit('new-design')">
+        <Button v-if="access.canEdit" variant="ghost" size="sm" @click="emit('new-design')">
           <Plus aria-hidden="true" />
           New design
         </Button>

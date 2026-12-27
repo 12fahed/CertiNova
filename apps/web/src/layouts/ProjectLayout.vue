@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { FileQuestion, House } from '@lucide/vue'
+import { FileQuestion, House, WifiOff } from '@lucide/vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import AppLogo from '@/components/layout/AppLogo.vue'
 import AppRail from '@/components/layout/AppRail.vue'
 import ProjectHeader from '@/components/project/ProjectHeader.vue'
 import StepStrip from '@/components/project/StepStrip.vue'
+import OfflineBanner from '@/components/teams/OfflineBanner.vue'
+import ReadOnlyNotice from '@/components/teams/ReadOnlyNotice.vue'
 import { Button } from '@/components/ui/button/index.ts'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
+import { useWorkspaceDialogs } from '@/composables/useWorkspaceDialogs.ts'
 import { useProjectSummary } from '@/composables/useProjectSummary.ts'
 import { formatDay } from '@/lib/format.ts'
 import { deriveSteps, type StepId } from '@/lib/project-steps.ts'
@@ -16,7 +20,16 @@ import { deriveSteps, type StepId } from '@/lib/project-steps.ts'
 const route = useRoute()
 const capabilities = useCapabilities()
 const projectId = computed(() => String(route.params['projectId'] ?? ''))
-const { project, loading } = useProjectSummary(projectId)
+const { project, loading, error } = useProjectSummary(projectId)
+const access = useWorkspaceAccess()
+const unreachable = computed(() => !project.value && (access.value.offline || error.value !== null))
+const dialogs = useWorkspaceDialogs()
+const canCopy = computed(() => capabilities.value.teams && project.value?.storedIn === 'device')
+function copyToTeam(): void {
+  if (project.value) {
+    dialogs.open({ kind: 'copy-to-team', item: { id: project.value.id, name: project.value.name } })
+  }
+}
 
 const steps = computed(() =>
   project.value ? deriveSteps(project.value.progress, capabilities.value) : [],
@@ -52,29 +65,44 @@ function testExport(): void {
     >
       <AppRail />
     </aside>
-    <main id="main" class="flex min-w-0 flex-1 flex-col gap-6 px-5 pt-6 pb-12 md:px-10">
-      <template v-if="project">
-        <ProjectHeader
-          :name="project.name"
-          :crumbs="project.crumbs"
-          :status="status"
-          :issue-to="`/projects/${project.id}/issue`"
-          @test-export="testExport"
-        />
-        <StepStrip :steps="steps" :project-id="project.id" :active-id="activeStep" />
-        <RouterView :project="project" />
-      </template>
-      <p v-else-if="loading" class="text-sm text-muted-foreground" role="status">
-        Loading project…
-      </p>
-      <EmptyState
-        v-else
-        :icon="FileQuestion"
-        title="Project not found"
-        description="It may have been deleted, or it belongs to another workspace."
-      >
-        <Button as-child><RouterLink to="/">Back to projects</RouterLink></Button>
-      </EmptyState>
-    </main>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <OfflineBanner />
+      <main id="main" class="flex min-w-0 flex-1 flex-col gap-6 px-5 pt-6 pb-12 md:px-10">
+        <template v-if="project">
+          <ProjectHeader
+            :name="project.name"
+            :crumbs="project.crumbs"
+            :status="status"
+            :issue-to="`/projects/${project.id}/issue`"
+            :can-issue="access.canIssue"
+            :can-copy="canCopy"
+            @test-export="testExport"
+            @copy-to-team="copyToTeam"
+          />
+          <ReadOnlyNotice :message="access.offline ? null : access.readOnlyReason" />
+          <StepStrip :steps="steps" :project-id="project.id" :active-id="activeStep" />
+          <RouterView :project="project" />
+        </template>
+        <p v-else-if="loading" class="text-sm text-muted-foreground" role="status">
+          Loading project…
+        </p>
+        <EmptyState
+          v-else-if="unreachable"
+          :icon="WifiOff"
+          title="Can't open this project right now"
+          description="CertiNova can't reach your team. Check your connection and try again."
+        >
+          <Button as-child><RouterLink to="/">Back to projects</RouterLink></Button>
+        </EmptyState>
+        <EmptyState
+          v-else
+          :icon="FileQuestion"
+          title="Project not found"
+          description="It may have been deleted, or it belongs to another workspace."
+        >
+          <Button as-child><RouterLink to="/">Back to projects</RouterLink></Button>
+        </EmptyState>
+      </main>
+    </div>
   </div>
 </template>

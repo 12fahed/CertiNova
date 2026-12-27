@@ -38,6 +38,21 @@ describe('capabilitiesFor', () => {
     }
   })
 
+  it('hides sign-in, teams and verification on the web without accounts', () => {
+    for (const auth of ['signed-out', 'signed-in'] as const) {
+      expect(capabilitiesFor('web', auth, false)).toEqual({
+        platform: 'web',
+        signedIn: false,
+        signIn: false,
+        teams: false,
+        verifiableCertificates: false,
+        plainQr: true,
+        exportToFolder: false,
+        systemFonts: false,
+      })
+    }
+  })
+
   it('returns frozen flags', () => {
     expect(Object.isFrozen(capabilitiesFor('web', 'signed-out'))).toBe(true)
   })

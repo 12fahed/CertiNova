@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BatchesSummary from '@/components/project/BatchesSummary.vue'
 import DesignsSummary from '@/components/project/DesignsSummary.vue'
 import RecipientListsSummary from '@/components/project/RecipientListsSummary.vue'
 import type { ProjectSummary } from '@/components/project/types.ts'
+import { useTeamWorkspace, useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
 import { useWorkspaceDialogs } from '@/composables/useWorkspaceDialogs.ts'
 import { useListProblems } from '@/composables/recipients/useListProblems.ts'
@@ -15,6 +16,18 @@ const capabilities = useCapabilities()
 const dialogs = useWorkspaceDialogs()
 const route = useRoute()
 const router = useRouter()
+const team = useTeamWorkspace()
+const access = useWorkspaceAccess()
+
+// In a team, a design someone else has open shows "<name> is editing".
+const designs = computed(() =>
+  props.project.designs.map((design) => {
+    const holder = team?.locks.value.get(design.id)
+    return holder && holder !== team?.userId.value
+      ? { ...design, lockedBy: team!.memberName(holder) }
+      : design
+  }),
+)
 
 function newDesign(): void {
   dialogs.open({ kind: 'new-design', projectId: props.project.id })
@@ -36,8 +49,11 @@ const problems = useListProblems(
 onMounted(() => {
   const wanted = route.query['new']
   if (wanted !== 'design' && wanted !== 'list') return
-  if (wanted === 'design') newDesign()
-  else newList()
+  // Viewers land on the overview without a dialog.
+  if (access.value.canEdit) {
+    if (wanted === 'design') newDesign()
+    else newList()
+  }
   void router.replace({ query: { ...route.query, new: undefined } })
 })
 
@@ -51,7 +67,7 @@ function download(batchId: string): void {
     <div class="flex flex-wrap items-start gap-6">
       <DesignsSummary
         class="flex-[2_1_520px]"
-        :designs="project.designs"
+        :designs="designs"
         :project-id="project.id"
         @new-design="newDesign"
         @rename="(d) => dialogs.open({ kind: 'rename-design', item: item(d) })"

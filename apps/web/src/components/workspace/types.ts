@@ -1,3 +1,5 @@
+import type { TeamRole } from '@certinova/storage'
+
 /** View models for the workspace home. Storage records are mapped into these. */
 export type ThumbnailTone = 'clay' | 'oat' | 'sage' | 'lavender' | 'paper' | 'rose'
 
@@ -7,6 +9,8 @@ export interface WorkspaceSummary {
   kind: 'personal' | 'team'
   /** Short line under the name, e.g. "On this device" or "4 people". */
   detail: string
+  /** The signed-in user's role, for teams. */
+  role?: TeamRole
 }
 
 export interface FolderNode {

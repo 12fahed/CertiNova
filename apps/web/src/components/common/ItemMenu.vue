@@ -6,15 +6,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu/index.ts'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import { cn } from '@/lib/utils.ts'
 
-/** Rename and delete for one item. `label` names the item for screen readers. */
+/**
+ * Rename and delete for one item. `label` names the item for screen readers. Hidden where the
+ * workspace is read-only (team viewers, or offline).
+ */
 defineProps<{ label: string; class?: string }>()
 const emit = defineEmits<{ rename: []; delete: [] }>()
+const access = useWorkspaceAccess()
 </script>
 
 <template>
-  <DropdownMenu>
+  <DropdownMenu v-if="access.canEdit">
     <DropdownMenuTrigger
       :aria-label="label"
       :class="
@@ -27,6 +32,7 @@ const emit = defineEmits<{ rename: []; delete: [] }>()
       <Ellipsis class="size-4" aria-hidden="true" />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="min-w-40">
+      <slot />
       <DropdownMenuItem @select="emit('rename')">
         <Pencil aria-hidden="true" />
         Rename

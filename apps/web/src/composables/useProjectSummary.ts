@@ -5,6 +5,7 @@ import type {
   Design,
   DesignVersionSummary,
   RecipientList,
+  RoutedDataSource,
 } from '@certinova/storage'
 import { toneFor } from '@/components/common/tone-for.ts'
 import type { BatchSummary, DesignSummary, ProjectSummary } from '@/components/project/types.ts'
@@ -87,7 +88,10 @@ export async function loadProjectSummary(
       { name: 'Projects', to: '/' },
       ...path.map((folder) => ({ name: folder.name, to: `/folders/${folder.id}` })),
     ],
-    storedIn: 'device',
+    storedIn:
+      'kindOf' in data && (data as RoutedDataSource).kindOf(project.workspaceId) === 'team'
+        ? 'team'
+        : 'device',
     updatedAt: new Date(project.updatedAt),
     designs: designs.map((d, i) => toDesign(d, versions[i] ?? [])),
     lists: lists.map((l) => ({

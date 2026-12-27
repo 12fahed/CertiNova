@@ -3,7 +3,9 @@
  * never the platform itself (ADR 018).
  *
  * The platform is fixed at build time: `VITE_PLATFORM=desktop` builds the desktop (Tauri) app,
- * anything else builds the web app. The auth state changes at run time.
+ * anything else builds the web app. Accounts are configured at build time too (the Supabase
+ * variables); without them the web app runs signed out with sign-in hidden. The auth state
+ * changes at run time.
  */
 export type Platform = 'web' | 'desktop'
 export type AuthState = 'signed-out' | 'signed-in'
@@ -11,7 +13,7 @@ export type AuthState = 'signed-out' | 'signed-in'
 export interface Capabilities {
   readonly platform: Platform
   readonly signedIn: boolean
-  /** Offer sign-in at all. Web only. */
+  /** Offer sign-in at all. Web only, with accounts configured. */
   readonly signIn: boolean
   /** Team workspaces, members and roles. Web, signed in. */
   readonly teams: boolean
@@ -25,8 +27,12 @@ export interface Capabilities {
   readonly systemFonts: boolean
 }
 
-export function capabilitiesFor(platform: Platform, auth: AuthState): Capabilities {
-  const web = platform === 'web'
+export function capabilitiesFor(
+  platform: Platform,
+  auth: AuthState,
+  accounts = true,
+): Capabilities {
+  const web = platform === 'web' && accounts
   const signedIn = web && auth === 'signed-in'
   return Object.freeze({
     platform,
@@ -35,8 +41,8 @@ export function capabilitiesFor(platform: Platform, auth: AuthState): Capabiliti
     teams: signedIn,
     verifiableCertificates: signedIn,
     plainQr: true,
-    exportToFolder: !web,
-    systemFonts: !web,
+    exportToFolder: platform === 'desktop',
+    systemFonts: platform === 'desktop',
   })
 }
 

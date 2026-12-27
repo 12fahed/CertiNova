@@ -3,10 +3,12 @@ import { computed, defineAsyncComponent, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import NameDialog from '@/components/common/NameDialog.vue'
+import { useAccounts } from '@/composables/accounts/useAccounts.ts'
 import { useWorkspaceDialogs, type WorkspaceDialog } from '@/composables/useWorkspaceDialogs.ts'
 import { useWorkspaceActions } from '@/database/actions.ts'
 import { useDesignActions } from '@/database/design-actions.ts'
 import { useRecipientActions } from '@/database/recipient-actions.ts'
+import { useSession } from '@/database/session.ts'
 import { useWorkspaceContents } from '@/database/contents.ts'
 import { folderContents, subtreeIds } from '@/database/folders.ts'
 import { plural } from '@/lib/format.ts'
@@ -18,6 +20,9 @@ const NewDesignDialog = defineAsyncComponent(
 const NewListDialog = defineAsyncComponent(
   () => import('@/components/recipients/NewListDialog.vue'),
 )
+const CopyToTeamDialog = defineAsyncComponent(
+  () => import('@/components/teams/CopyToTeamDialog.vue'),
+)
 
 const dialogs = useWorkspaceDialogs()
 const actions = useWorkspaceActions()
@@ -26,6 +31,8 @@ const listActions = useRecipientActions()
 const contents = useWorkspaceContents()
 const router = useRouter()
 const route = useRoute()
+const session = useSession()
+const accounts = useAccounts()
 
 // Keeps the last dialog's words while it animates closed.
 const dialog = shallowRef<WorkspaceDialog | null>(null)
@@ -35,9 +42,10 @@ watch(
     if (next) dialog.value = next
   },
 )
+const ownDialogs: readonly WorkspaceDialog['kind'][] = ['new-design', 'new-list', 'copy-to-team']
 const isOpen = (kind: 'name' | 'delete'): boolean => {
   const current = dialogs.current.value
-  if (!current || current.kind === 'new-design' || current.kind === 'new-list') return false
+  if (!current || ownDialogs.includes(current.kind)) return false
   return current.kind.startsWith('delete') === (kind === 'delete')
 }
 const isName = computed(() => isOpen('name'))
@@ -47,6 +55,10 @@ const newDesignProject = computed(() =>
   dialog.value?.kind === 'new-design' ? dialog.value.projectId : '',
 )
 const isNewList = computed(() => dialogs.current.value?.kind === 'new-list')
+const isCopy = computed(() => dialogs.current.value?.kind === 'copy-to-team')
+const copyProject = computed(() =>
+  dialog.value?.kind === 'copy-to-team' ? dialog.value.item : null,
+)
 const newListProject = computed(() =>
   dialog.value?.kind === 'new-list' ? dialog.value.projectId : '',
 )
@@ -62,6 +74,15 @@ const nameCopy = computed(() => {
       return { title: 'New project', label: 'Project name', submitLabel: 'Create', initial: '' }
     case 'new-folder':
       return { title: 'New folder', label: 'Folder name', submitLabel: 'Create', initial: '' }
+    case 'new-team':
+      return {
+        title: 'New team workspace',
+        label: 'Team name',
+        submitLabel: 'Create team',
+        initial: '',
+        description:
+          'A team workspace lives on the CertiNova server, so members can work on it together. You can own up to 3 teams.',
+      }
     case 'rename-project':
       return {
         title: 'Rename project',
@@ -95,6 +116,14 @@ const nameCopy = computed(() => {
   }
 })
 
+async function createTeam(name: string): Promise<void> {
+  if (!accounts) return
+  const { services } = await accounts.start()
+  const team = await services.teams.create(name)
+  await session.refreshWorkspaces()
+  await session.selectWorkspace(team.id)
+}
+
 async function submitName(name: string): Promise<void> {
   const d = dialog.value
   switch (d?.kind) {
@@ -120,12 +149,17 @@ async function submitName(name: string): Promise<void> {
     case 'rename-list':
       await listActions.rename(d.item.id, name)
       break
+    case 'new-team':
+      await createTeam(name)
+      await router.push('/')
+      break
   }
 }
 
 function describeDelete(d: WorkspaceDialog | null): string {
+  const place = session.kind.value === 'team' ? 'for everyone in the team' : 'from this device'
   if (d?.kind === 'delete-project') {
-    return `“${d.item.name}” and its designs, recipient lists and issued batches will be removed from this device.`
+    return `“${d.item.name}” and its designs, recipient lists and issued batches will be removed ${place}.`
   }
   if (d?.kind === 'delete-folder') {
     const inside = folderContents(contents.folders.value, contents.projects.value, d.item.id)
@@ -134,13 +168,13 @@ function describeDelete(d: WorkspaceDialog | null): string {
       inside.projects > 0 ? plural(inside.projects, 'project') : '',
     ].filter(Boolean)
     const what = parts.length > 0 ? `, its ${parts.join(' and ')}` : ''
-    return `“${d.item.name}”${what} and everything in them will be removed from this device.`
+    return `“${d.item.name}”${what} and everything in them will be removed ${place}.`
   }
   if (d?.kind === 'delete-design') {
-    return `“${d.item.name}” and its saved versions will be removed from this device. Issued batches keep the version they used.`
+    return `“${d.item.name}” and its saved versions will be removed ${place}. Issued batches keep the version they used.`
   }
   if (d?.kind === 'delete-list') {
-    return `“${d.item.name}”, its rows and photos will be removed from this device. Issued batches keep their own copy.`
+    return `“${d.item.name}”, its rows and photos will be removed ${place}. Issued batches keep their own copy.`
   }
   return ''
 }
@@ -187,6 +221,7 @@ async function confirmDelete(): Promise<void> {
     :label="nameCopy.label"
     :submit-label="nameCopy.submitLabel"
     :initial="nameCopy.initial"
+    :description="'description' in nameCopy ? nameCopy.description : undefined"
     :submit="submitName"
     @update:open="setOpen"
   />
@@ -208,6 +243,12 @@ async function confirmDelete(): Promise<void> {
     v-if="newListProject"
     :open="isNewList"
     :project-id="newListProject"
+    @update:open="setOpen"
+  />
+  <CopyToTeamDialog
+    v-if="copyProject"
+    :open="isCopy"
+    :project="copyProject"
     @update:open="setOpen"
   />
 </template>

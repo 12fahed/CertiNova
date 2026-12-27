@@ -1,5 +1,7 @@
 import type { Component } from 'vue'
-import { Database, House, Settings } from '@lucide/vue'
+import { computed, type ComputedRef } from 'vue'
+import { Database, House, Settings, Users } from '@lucide/vue'
+import { useTeamWorkspace } from '@/composables/teams/useTeamWorkspace.ts'
 
 export interface NavItem {
   label: string
@@ -14,3 +16,13 @@ export const primaryNav: readonly NavItem[] = [
   { label: 'Settings', to: '/settings', icon: Settings },
   { label: 'Your data', to: '/your-data', icon: Database },
 ]
+
+export const membersNav: NavItem = { label: 'Members', to: '/members', icon: Users }
+
+/** The main entries, with Members while a team is open. */
+export function useNavItems(): ComputedRef<readonly NavItem[]> {
+  const team = useTeamWorkspace()
+  return computed(() =>
+    team?.team.value ? [primaryNav[0]!, membersNav, ...primaryNav.slice(1)] : primaryNav,
+  )
+}

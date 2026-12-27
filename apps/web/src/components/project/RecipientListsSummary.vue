@@ -4,6 +4,7 @@ import ItemMenu from '@/components/common/ItemMenu.vue'
 import SectionHeading from '@/components/common/SectionHeading.vue'
 import { Badge } from '@/components/ui/badge/index.ts'
 import { Button } from '@/components/ui/button/index.ts'
+import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
 import { formatDay, plural } from '@/lib/format.ts'
 import { listPath } from '@/lib/recipients/list-entry.ts'
 import type { RecipientListSummary } from './types.ts'
@@ -19,6 +20,7 @@ const emit = defineEmits<{
   rename: [list: RecipientListSummary]
   delete: [list: RecipientListSummary]
 }>()
+const access = useWorkspaceAccess()
 </script>
 
 <template>
@@ -26,7 +28,7 @@ const emit = defineEmits<{
     <SectionHeading variant="serif">
       <span id="lists-heading">Recipient lists</span>
       <template #actions>
-        <Button variant="ghost" size="sm" @click="emit('new-list')">
+        <Button v-if="access.canEdit" variant="ghost" size="sm" @click="emit('new-list')">
           <Plus aria-hidden="true" />
           Add list
         </Button>

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import MobileTopBar from '@/components/layout/MobileTopBar.vue'
+import OfflineBanner from '@/components/teams/OfflineBanner.vue'
 import type { FolderNode } from '@/components/workspace/types.ts'
 import { useCloseOnNavigate } from '@/composables/useCloseOnNavigate.ts'
 import { useWorkspaceDialogs } from '@/composables/useWorkspaceDialogs.ts'
@@ -36,6 +37,7 @@ const item = (node: FolderNode) => ({ id: node.id, name: node.name })
 
 const sidebarEvents = {
   'select-workspace': onSelectWorkspace,
+  'create-team': () => dialogs.open({ kind: 'new-team' }),
   'new-folder': () => dialogs.open({ kind: 'new-folder', parentId: activeFolderId.value }),
   'rename-folder': (node: FolderNode) => dialogs.open({ kind: 'rename-folder', item: item(node) }),
   'delete-folder': (node: FolderNode) => dialogs.open({ kind: 'delete-folder', item: item(node) }),
@@ -55,8 +57,11 @@ const sidebarEvents = {
     >
       <AppSidebar v-bind="sidebarProps" v-on="sidebarEvents" />
     </aside>
-    <main id="main" class="min-w-0 flex-1 px-5 pt-6 pb-12 md:px-10 md:pt-7">
-      <RouterView />
-    </main>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <OfflineBanner />
+      <main id="main" class="min-w-0 flex-1 px-5 pt-6 pb-12 md:px-10 md:pt-7">
+        <RouterView />
+      </main>
+    </div>
   </div>
 </template>

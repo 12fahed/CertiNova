@@ -18,6 +18,8 @@ export type WorkspaceDialog =
   | { kind: 'new-list'; projectId: string }
   | { kind: 'rename-list'; item: NamedItem }
   | { kind: 'delete-list'; item: NamedItem }
+  | { kind: 'new-team' }
+  | { kind: 'copy-to-team'; item: NamedItem }
 
 export interface WorkspaceDialogs {
   readonly current: ShallowRef<WorkspaceDialog | null>
