@@ -41,8 +41,9 @@ onMounted(() => {
   void router.replace({ query: { ...route.query, new: undefined } })
 })
 
-// Downloads arrive with issuing.
-function download(_batchId: string): void {}
+function download(batchId: string): void {
+  void router.push({ path: `/projects/${props.project.id}/issue`, query: { batch: batchId } })
+}
 </script>
 
 <template>

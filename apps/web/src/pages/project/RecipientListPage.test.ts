@@ -9,6 +9,7 @@ import { createCapabilities } from '@/composables/useCapabilities.ts'
 import { leaveGuardPlugin } from '@/composables/useLeaveGuard.ts'
 import { contentsKey } from '@/database/contents.ts'
 import { sessionKey } from '@/database/session.ts'
+import { issueSelection } from '@/lib/issue/selection.ts'
 import { attachLeaveGuard, createLeaveGuard } from '@/lib/leave-guard.ts'
 import { toStored } from '@/lib/studio/design-store.ts'
 import { openTestSession } from '@/test/database.ts'
@@ -196,6 +197,25 @@ describe('RecipientListPage', () => {
     confirm!.click()
     await vi.waitFor(async () => expect((await data.recipients.rows(list.id)).length).toBe(4))
     expect(rowTexts()).not.toContain('Ravi Kumar')
+  })
+
+  it('sends picked rows to the Issue screen', async () => {
+    const { router, data, list, project } = await visit()
+    await grid().findAll('[role=row]')[1]!.get('input[type=checkbox]').trigger('click')
+    await grid().findAll('[role=row]')[3]!.get('input[type=checkbox]').trigger('click')
+    await tab(/Issue 2 rows/).trigger('click')
+    // The list still has problems, so leaving asks first.
+    await vi.waitFor(() => expect(document.querySelector('[role=alertdialog]')).not.toBeNull())
+    ;[...document.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Leave')!
+      .click()
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(
+        `/projects/${project.id}/issue?list=${list.id}&rows=selected`,
+      ),
+    )
+    const rows = await data.recipients.rows(list.id)
+    expect([...(issueSelection(list.id) ?? [])].sort()).toEqual([rows[0]!.id, rows[2]!.id].sort())
   })
 
   it('saves a changed column match and checks again', async () => {
