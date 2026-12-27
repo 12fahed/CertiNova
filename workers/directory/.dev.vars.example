@@ -1,4 +1,15 @@
-TURNSTILE_SECRET_KEY=
+# Copy to .dev.vars for `wrangler dev`. .dev.vars is gitignored.
+
+# Web app and verify app origins, comma-separated.
+ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
+
+# Local Supabase. The anon (publishable) key is public: copy it from `pnpm exec supabase status`.
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_ANON_KEY=
+
+# Secret. Ed25519 seed that signs revocation lists: 32 random bytes as base64url, no padding.
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+DIRECTORY_SIGNING_KEY=
 
 # Object storage over S3 (ADR 015). Local Supabase values.
 # Run `pnpm exec supabase status` and copy the S3 access key and secret.

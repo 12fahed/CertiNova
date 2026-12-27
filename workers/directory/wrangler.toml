@@ -2,8 +2,12 @@ name = "certinova-directory"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# Object storage over S3: Supabase Storage now, R2 later (ADR 015).
-# Local values live in .dev.vars. Production values are set in the Cloudflare dashboard.
+# Configuration. Local values live in .dev.vars (copy .dev.vars.example). Production values are
+# set in the Cloudflare dashboard; keep_vars stops a deploy from deleting them.
+#   Vars:    ALLOWED_ORIGINS, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_JWT_ISSUER (optional),
+#            STORAGE_S3_ENDPOINT, STORAGE_S3_REGION, STORAGE_BUCKET_DESIGNS, STORAGE_BUCKET_BACKUPS
+#   Secrets: DIRECTORY_SIGNING_KEY, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY
+#            (`wrangler secret put <NAME>`)
 keep_vars = true
 
 [observability]
@@ -16,3 +20,20 @@ binding = "DB"
 database_name = "certinova-directory"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
+
+# Rate limits. Keys are a day-salted IP hash or a user ID. Period is 10 or 60 seconds.
+# namespace_id is any integer unique within the account.
+[[ratelimits]]
+name = "RL_PUBLIC"
+namespace_id = "1001"
+simple = { limit = 300, period = 60 }
+
+[[ratelimits]]
+name = "RL_WRITE"
+namespace_id = "1002"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "RL_REPORT"
+namespace_id = "1003"
+simple = { limit = 5, period = 60 }

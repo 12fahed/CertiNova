@@ -33,20 +33,21 @@ Version 2 does not import data from these versions. See [ADR 014](./docs/adr/014
 
 ## Repository layout
 
-| Path                | Contents                                                         |
-| ------------------- | ---------------------------------------------------------------- |
-| `apps/web`          | The main app: design editor, recipients, batches (Vue 3, PWA)    |
-| `apps/verify`       | The public verify page                                           |
-| `apps/site`         | The website and the docs (VitePress)                             |
-| `apps/desktop`      | The desktop app (Tauri 2), planned                               |
-| `packages/record`   | Signed record format: CBOR encoding and Ed25519 signatures (MIT) |
-| `packages/render`   | Layout engine with canvas and PDF painters                       |
-| `packages/storage`  | SQLite schema and data access for the browser and the desktop    |
-| `packages/sync`     | Supabase access for accounts and team workspaces                 |
-| `packages/ui`       | Shared UI components (shadcn-vue, Tailwind 4)                    |
-| `workers/directory` | Cloudflare Worker for issuers, keys and revocation lists         |
-| `supabase`          | Supabase migrations and config for accounts and teams            |
-| `docs/adr`          | Architecture decision records                                    |
+| Path                        | Contents                                                         |
+| --------------------------- | ---------------------------------------------------------------- |
+| `apps/web`                  | The main app: design editor, recipients, batches (Vue 3, PWA)    |
+| `apps/verify`               | The public verify page                                           |
+| `apps/site`                 | The website and the docs (VitePress)                             |
+| `apps/desktop`              | The desktop app (Tauri 2), planned                               |
+| `packages/directory-client` | Typed client and API contract for the directory Worker           |
+| `packages/record`           | Signed record format: CBOR encoding and Ed25519 signatures (MIT) |
+| `packages/render`           | Layout engine with canvas and PDF painters                       |
+| `packages/storage`          | SQLite schema and data access for the browser and the desktop    |
+| `packages/sync`             | Supabase access for accounts and team workspaces                 |
+| `packages/ui`               | Shared UI components (shadcn-vue, Tailwind 4)                    |
+| `workers/directory`         | Cloudflare Worker for issuers, keys and revocation lists         |
+| `supabase`                  | Supabase migrations and config for accounts and teams            |
+| `docs/adr`                  | Architecture decision records                                    |
 
 ## Getting started
 
