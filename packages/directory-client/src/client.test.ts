@@ -95,6 +95,23 @@ describe('directory client', () => {
     expect(await directory.design('00')).toBeNull()
   })
 
+  it('revalidates key lookups and revocation lists but not designs', async () => {
+    const { seen, directory } = client((request) =>
+      request.url.endsWith('/revocations') || request.url.includes('/designs/')
+        ? new Response(new Uint8Array([1, 2]))
+        : Response.json({ key: { keyId: '0011223344556677' } }),
+    )
+    expect(await directory.lookupKey('0011223344556677')).toEqual({ keyId: '0011223344556677' })
+    expect(await directory.revocationList('0011223344556677')).toEqual(new Uint8Array([1, 2]))
+    expect(await directory.design('ab'.repeat(16))).toEqual(new Uint8Array([1, 2]))
+    expect(seen.map((request) => [new URL(request.url).pathname, request.cache])).toEqual([
+      ['/v1/keys/0011223344556677', 'no-cache'],
+      ['/v1/keys/0011223344556677/revocations', 'no-cache'],
+      [`/v1/designs/${'ab'.repeat(16)}`, 'default'],
+    ])
+    expect(seen.every((request) => request.headers.get('authorization') === null)).toBe(true)
+  })
+
   it('sends revocations in batches of 5,000', async () => {
     let sequence = 0
     const { seen, directory } = client(async (request) => {
@@ -126,5 +143,23 @@ describe('directory client', () => {
     )
     expect(await directory.report({ keyId: 'k', reason: 'spam' })).toEqual({ id: 'r' })
     expect(seen[0]!.headers.get('authorization')).toBeNull()
+    await directory.report({ keyId: 'k', reason: 'other', message: 'Looks fake' })
+    expect(seen[1]!.method).toBe('POST')
+    expect(new URL(seen[1]!.url).pathname).toBe('/v1/reports')
+    expect(await seen[1]!.json()).toEqual({ keyId: 'k', reason: 'other', message: 'Looks fake' })
+  })
+
+  it('keeps the retry delay of rate-limited reports', async () => {
+    const { directory } = client(() =>
+      Response.json(
+        { error: { code: 'rate_limited', message: 'slow down' } },
+        { status: 429, headers: { 'retry-after': '42' } },
+      ),
+    )
+    await expect(directory.report({ keyId: 'k', reason: 'spam' })).rejects.toMatchObject({
+      status: 429,
+      code: 'rate_limited',
+      retryAfter: 42,
+    })
   })
 })
