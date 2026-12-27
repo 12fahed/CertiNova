@@ -98,6 +98,10 @@ pnpm db:start
 
 Stop it with `pnpm db:stop`.
 
+The verify page runs at `http://localhost:5174`. To check certificates it needs the directory Worker
+and the Worker's revocation list key: set `VITE_DIRECTORY_URL` and `VITE_DIRECTORY_KEY` in
+`apps/verify/.env.local`. See [`apps/verify/README.md`](./apps/verify/README.md).
+
 ## Documentation
 
 - [Architecture decision records](./docs/adr/README.md)

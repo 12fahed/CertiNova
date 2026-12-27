@@ -1,17 +1,37 @@
-import { readRecordFragment } from './fragment.ts'
-import './style.css'
+import '@fontsource-variable/instrument-sans'
+import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/source-serif-4'
+import { createApp } from 'vue'
+import { createDirectoryClient } from '@certinova/directory-client'
+import App from './App.vue'
+import { servicesKey, type VerifyServices } from './composables/services.ts'
+import { checkCertificate } from './lib/check.ts'
+import { configFrom } from './lib/config.ts'
+import { todayNumber } from './lib/days.ts'
+import { getQrReader } from './lib/qr/reader.ts'
+import './styles/main.css'
 
-function render(root: HTMLElement, record: string | null): void {
-  const heading = document.createElement('h1')
-  heading.textContent = 'Verify a certificate'
+const config = configFrom(import.meta.env)
+const directory = config.directoryUrl
+  ? createDirectoryClient({ baseUrl: config.directoryUrl })
+  : null
 
-  const status = document.createElement('p')
-  status.textContent = record
-    ? 'Verification is not available yet.'
-    : 'Scan the QR code on a CertiNova certificate to verify it.'
-
-  root.replaceChildren(heading, status)
+const services: VerifyServices = {
+  directory,
+  check: (fragment) =>
+    checkCertificate(fragment, {
+      directory,
+      directoryKeys: config.directoryKeys,
+      today: todayNumber(),
+    }),
+  qrReader: () => getQrReader(),
+  loadRedraw: () => import('./lib/redraw/index.ts'),
 }
 
-const root = document.querySelector<HTMLElement>('#app')
-if (root) render(root, readRecordFragment(window.location.hash))
+// Follow the system's light or dark setting.
+const dark = window.matchMedia('(prefers-color-scheme: dark)')
+const applyScheme = () => document.documentElement.classList.toggle('dark', dark.matches)
+dark.addEventListener('change', applyScheme)
+applyScheme()
+
+createApp(App).provide(servicesKey, services).mount('#app')

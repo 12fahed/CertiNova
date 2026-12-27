@@ -19,6 +19,7 @@ const design = await team.designs.publish(snapshotBytes, { fontLicence: true }) 
 await team.domains.add('example.edu') // then publish design.record as TXT and call check()
 
 // Public, no account.
+// lookupKey and revocationList revalidate with the server (cache: 'no-cache').
 const info = await directory.lookupKey(keyIdHex) // null when unknown
 const list = await directory.revocationList(keyIdHex) // verify with verifyRevocationList
 const bytes = await directory.design(hashHex)

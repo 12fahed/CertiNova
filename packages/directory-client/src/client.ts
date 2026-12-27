@@ -80,9 +80,12 @@ export interface TeamApi {
 
 export interface DirectoryClient {
   directoryKey(): Promise<DirectoryKeyInfo>
-  /** Null when the directory does not know the key. */
+  /** Null when the directory does not know the key. Revalidates, so status changes show. */
   lookupKey(keyId: string): Promise<PublicKeyInfo | null>
-  /** The signed list as served. Check it with `verifyRevocationList` from the record package. */
+  /**
+   * The signed list as served. Check it with `verifyRevocationList` from the record package.
+   * Revalidates with the server, so a revocation shows at once.
+   */
   revocationList(keyId: string): Promise<Uint8Array | null>
   design(hash: string): Promise<Uint8Array | null>
   report(input: ReportInput): Promise<{ id: string }>
@@ -95,6 +98,8 @@ interface CallOptions {
   readonly bytes?: Uint8Array
   readonly auth?: boolean
   readonly nullOn404?: boolean
+  /** Revalidate with the server instead of trusting the browser's HTTP cache. */
+  readonly fresh?: boolean
 }
 
 export function createDirectoryClient(options: DirectoryClientOptions): DirectoryClient {
@@ -123,6 +128,7 @@ export function createDirectoryClient(options: DirectoryClientOptions): Director
         method: call.method ?? 'GET',
         headers,
         ...(body === undefined ? {} : { body }),
+        ...(call.fresh ? { cache: 'no-cache' as const } : {}),
       })
     } catch {
       throw new DirectoryError(0, 'network_error', 'the directory is unreachable', null)
@@ -136,8 +142,8 @@ export function createDirectoryClient(options: DirectoryClientOptions): Director
     return (await (await send(path, call))!.json()) as T
   }
 
-  async function bytesOrNull(path: string): Promise<Uint8Array | null> {
-    const response = await send(path, { nullOn404: true })
+  async function bytesOrNull(path: string, fresh = false): Promise<Uint8Array | null> {
+    const response = await send(path, { nullOn404: true, fresh })
     return response && new Uint8Array(await response.arrayBuffer())
   }
 
@@ -223,10 +229,14 @@ export function createDirectoryClient(options: DirectoryClientOptions): Director
   return {
     directoryKey: () => json<DirectoryKeyInfo>('/v1/directory-key'),
     async lookupKey(keyId) {
-      const response = await send(`/v1/keys/${encodeURIComponent(keyId)}`, { nullOn404: true })
+      const response = await send(`/v1/keys/${encodeURIComponent(keyId)}`, {
+        nullOn404: true,
+        fresh: true,
+      })
       return response && ((await response.json()) as { key: PublicKeyInfo }).key
     },
-    revocationList: (keyId) => bytesOrNull(`/v1/keys/${encodeURIComponent(keyId)}/revocations`),
+    revocationList: (keyId) =>
+      bytesOrNull(`/v1/keys/${encodeURIComponent(keyId)}/revocations`, true),
     design: (hash) => bytesOrNull(`/v1/designs/${encodeURIComponent(hash)}`),
     async report(input) {
       const body = await json<{ report: { id: string } }>('/v1/reports', {
