@@ -1,5 +1,5 @@
 import type { BatchKind, BatchRow, BatchRowInput, RecipientValues } from '@certinova/storage'
-import { buildVerifyUrl, decodeRecord, shortId } from '@certinova/render/record'
+import { buildVerifyUrl, decodeRecord, shortId } from '@certinova/record'
 import type { GenerateRow, RecipientsCsvRow, RowOutcome } from '@/lib/generate/index.ts'
 
 // Kept beside the field values. Field keys are letters, digits and underscores, never "@".

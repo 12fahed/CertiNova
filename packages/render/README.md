@@ -50,13 +50,10 @@ if (result.ok) {
 | `contrastRatio`, `isHexColor`, `isAssetHash`, `isFontFamily` | Checks the studio can reuse.                                                    |
 | `mmToPx`, `attachRecordToPdf`, `savePdfWithRecord`           | Unchanged.                                                                      |
 
-Two narrow entries for workers and apps:
-
-- `@certinova/render/layout`: `createLayoutEngine`, `loadHarfBuzzShaper`, `recordInputs` and
-  `SAMPLE_VERIFY_URL` without the painters, so a worker that imports it does not bundle pdf-lib,
-  fontkit or pdf.js (a test walks its imports).
-- `@certinova/render/record`: `@certinova/record` with `embedInPng`, `extractFromPng` and
-  `extractFromPdf`, for apps that depend on render only.
+A narrow entry for workers: `@certinova/render/layout` has `createLayoutEngine`,
+`loadHarfBuzzShaper`, `recordInputs` and `SAMPLE_VERIFY_URL` without the painters, so a worker that
+imports it does not bundle pdf-lib, fontkit or pdf.js (a test walks its imports). Apps import the
+record format from `@certinova/record` directly.
 
 `recordInputs(design, row)` is the `report.record` of a layout, without running layout.
 

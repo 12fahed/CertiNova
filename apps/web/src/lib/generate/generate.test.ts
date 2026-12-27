@@ -1,10 +1,6 @@
-import {
-  createSeedSigner,
-  extractFromPdf,
-  extractFromPng,
-  parseVerifyUrl,
-  verifySignedRecord,
-} from '@certinova/render/record'
+import { createSeedSigner, parseVerifyUrl, verifySignedRecord } from '@certinova/record'
+import { extractFromPdf } from '@certinova/record/pdf'
+import { extractFromPng } from '@certinova/record/png'
 import { unzipSync } from 'fflate'
 import { PDFDocument } from 'pdf-lib'
 import { afterEach, describe, expect, it, vi } from 'vitest'

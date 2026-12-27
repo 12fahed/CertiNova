@@ -4,7 +4,6 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import * as layout from './index.ts'
-import * as record from '../record.ts'
 
 const PAINTER_PACKAGES = ['pdf-lib', 'fontkit', 'pdfjs-dist']
 
@@ -59,13 +58,5 @@ describe('@certinova/render/layout', () => {
       name: 'Ada',
       fields: { course: 'Math' },
     })
-  })
-})
-
-describe('@certinova/render/record', () => {
-  it('re-exports the record package with the file helpers', () => {
-    expect(typeof record.createRecord).toBe('function')
-    expect(typeof record.embedInPng).toBe('function')
-    expect(typeof record.extractFromPdf).toBe('function')
   })
 })

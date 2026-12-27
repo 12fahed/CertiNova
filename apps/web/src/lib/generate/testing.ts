@@ -3,7 +3,7 @@
 import { crc32, deflateSync } from 'node:zlib'
 import { createNodeFontSource } from '@certinova/fonts/node'
 import { loadHarfBuzzShaper, type DesignDocument, type Shaper } from '@certinova/render'
-import { embedInPng } from '@certinova/render/record'
+import { embedInPng } from '@certinova/record/png'
 import { box, font, photo, text, verifyQr } from '@/starters/elements.ts'
 import type { AssetSource } from './assets.ts'
 import type { PoolFactory } from './generate.ts'

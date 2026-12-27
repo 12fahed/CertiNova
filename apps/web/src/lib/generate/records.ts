@@ -18,7 +18,7 @@ import {
   type RandomSource,
   type Signer,
   type UrlSizeStatus,
-} from '@certinova/render/record'
+} from '@certinova/record'
 import { RowError } from './errors.ts'
 import { rowSource, type GenerateJob, type GenerateRow } from './job.ts'
 
