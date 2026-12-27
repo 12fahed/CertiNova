@@ -3,12 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Verify a CertiNova certificate." />
+    <meta name="description" content="Check that a CertiNova certificate is genuine." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Verify a certificate · CertiNova</title>
+    <script>
+      if (matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark')
+      }
+    </script>
   </head>
   <body>
-    <main id="app"></main>
+    <div id="app"></div>
+    <noscript>
+      <p
+        style="
+          max-width: 32rem;
+          margin: 4rem auto;
+          padding: 0 1.5rem;
+          font-family: system-ui, sans-serif;
+        "
+      >
+        Checking a certificate needs JavaScript. Turn it on, or open this page in Chrome, Edge,
+        Firefox or Safari.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
