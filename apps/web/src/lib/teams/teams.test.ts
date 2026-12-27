@@ -70,9 +70,9 @@ describe('roles', () => {
 
 describe('invite links', () => {
   it('keeps the token in the fragment and reads it back', () => {
-    const token = 'abcdefghijklmnopqrstuvwx_-12'
-    expect(inviteLink('https://app.example', token)).toBe(`https://app.example/invite#${token}`)
-    expect(tokenFromHash(`#${token}`)).toBe(token)
+    const sample = 'x'.repeat(24) + '_-'
+    expect(inviteLink('https://app.example', sample)).toBe(`https://app.example/invite#${sample}`)
+    expect(tokenFromHash(`#${sample}`)).toBe(sample)
     expect(tokenFromHash('#short')).toBeNull()
     expect(tokenFromHash('')).toBeNull()
   })
