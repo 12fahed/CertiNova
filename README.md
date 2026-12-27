@@ -33,21 +33,21 @@ Version 2 does not import data from these versions. See [ADR 014](./docs/adr/014
 
 ## Repository layout
 
-| Path                        | Contents                                                         |
-| --------------------------- | ---------------------------------------------------------------- |
-| `apps/web`                  | The main app: design editor, recipients, batches (Vue 3, PWA)    |
-| `apps/verify`               | The public verify page                                           |
-| `apps/site`                 | The website and the docs (VitePress)                             |
-| `apps/desktop`              | The desktop app (Tauri 2), planned                               |
-| `packages/directory-client` | Typed client and API contract for the directory Worker           |
-| `packages/record`           | Signed record format: CBOR encoding and Ed25519 signatures (MIT) |
-| `packages/render`           | Layout engine with canvas and PDF painters                       |
-| `packages/storage`          | SQLite schema and data access for the browser and the desktop    |
-| `packages/sync`             | Supabase access for accounts and team workspaces                 |
-| `packages/ui`               | Shared UI components (shadcn-vue, Tailwind 4)                    |
-| `workers/directory`         | Cloudflare Worker for issuers, keys and revocation lists         |
-| `supabase`                  | Supabase migrations and config for accounts and teams            |
-| `docs/adr`                  | Architecture decision records                                    |
+| Path                        | Contents                                                          |
+| --------------------------- | ----------------------------------------------------------------- |
+| `apps/web`                  | The main app: design editor, recipients, batches (Vue 3, PWA)     |
+| `apps/verify`               | The public verify page                                            |
+| `apps/site`                 | The website and the docs (VitePress)                              |
+| `apps/desktop`              | The desktop app (Tauri 2), planned                                |
+| `packages/directory-client` | Typed client and API contract for the directory Worker            |
+| `packages/record`           | Signed record format: CBOR encoding and Ed25519 signatures (MIT)  |
+| `packages/render`           | Layout engine with canvas and PDF painters                        |
+| `packages/storage`          | SQLite schema and data access for the browser and the desktop     |
+| `packages/sync`             | Supabase access for accounts and team workspaces                  |
+| `packages/ui`               | Shared UI components (shadcn-vue, Tailwind 4)                     |
+| `workers/directory`         | Cloudflare Worker for issuers, keys, revocations and usage counts |
+| `supabase`                  | Supabase migrations and config for accounts and teams             |
+| `docs/adr`                  | Architecture decision records                                     |
 
 ## Getting started
 
@@ -97,6 +97,21 @@ pnpm db:start
 ```
 
 Stop it with `pnpm db:stop`.
+
+The web app counts certificates generated and app opens anonymously (ADR
+[019](./docs/adr/019-count-usage-anonymously-per-install.md)) and sends the counts to the directory
+Worker set in `VITE_DIRECTORY_URL`. Before the first `pnpm dev`, create the Worker's two local
+databases:
+
+```bash
+cp workers/directory/.dev.vars.example workers/directory/.dev.vars
+pnpm --filter @certinova/directory exec wrangler d1 migrations apply certinova-directory --local
+pnpm --filter @certinova/directory exec wrangler d1 migrations apply certinova-metrics --local
+```
+
+The totals are on `http://localhost:8787/admin` with `ADMIN_DEV_BYPASS=true` in `.dev.vars`. The
+production steps (the metrics database, Cloudflare Access and the nightly cron) are in
+[`workers/directory/README.md`](./workers/directory/README.md#production-setup-for-usage-metrics).
 
 The verify page runs at `http://localhost:5174`. To check certificates it needs the directory Worker
 and the Worker's revocation list key: set `VITE_DIRECTORY_URL` and `VITE_DIRECTORY_KEY` in
