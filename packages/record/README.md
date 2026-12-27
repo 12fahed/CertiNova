@@ -52,6 +52,21 @@ if (result.ok) {
 Expected failures return `{ ok: false, code, message }`. Only programming errors throw
 (`RecordError` with a `code`, for example when encoding an invalid record).
 
+## Revocation lists
+
+```ts
+import { verifyRevocationList } from '@certinova/record'
+
+// envelope: bytes of GET /v1/keys/<keyId>/revocations; directoryKey: the pinned 32-byte key
+const list = verifyRevocationList(envelope, directoryKey, { keyId: record.keyId })
+if (list.ok && list.value.has(record.id)) {
+  // revoked
+}
+```
+
+The list format is in [SPEC.md, Appendix A](SPEC.md#appendix-a-signed-revocation-lists-version-1).
+`signRevocationList(list, signer)` builds a list; the directory Worker uses it.
+
 ## Embed in files
 
 ```ts

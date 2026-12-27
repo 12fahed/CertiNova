@@ -35,6 +35,10 @@ export const ErrorCode = {
 
   ShortIdInvalid: 'short_id_invalid',
 
+  RevocationsInvalid: 'revocations_invalid',
+  RevocationsBadVersion: 'revocations_bad_version',
+  RevocationsUnknownSigner: 'revocations_unknown_signer',
+
   PngInvalid: 'png_invalid',
   PngCrcMismatch: 'png_crc_mismatch',
   EmbedNotFound: 'embed_not_found',
