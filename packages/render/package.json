@@ -7,7 +7,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./pdf": "./src/pdf/index.ts",
-    "./canvas": "./src/canvas/index.ts"
+    "./canvas": "./src/canvas/index.ts",
+    "./layout": "./src/layout/index.ts",
+    "./record": "./src/record.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

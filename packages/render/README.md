@@ -50,6 +50,16 @@ if (result.ok) {
 | `contrastRatio`, `isHexColor`, `isAssetHash`, `isFontFamily` | Checks the studio can reuse.                                                    |
 | `mmToPx`, `attachRecordToPdf`, `savePdfWithRecord`           | Unchanged.                                                                      |
 
+Two narrow entries for workers and apps:
+
+- `@certinova/render/layout`: `createLayoutEngine`, `loadHarfBuzzShaper`, `recordInputs` and
+  `SAMPLE_VERIFY_URL` without the painters, so a worker that imports it does not bundle pdf-lib,
+  fontkit or pdf.js (a test walks its imports).
+- `@certinova/render/record`: `@certinova/record` with `embedInPng`, `extractFromPng` and
+  `extractFromPdf`, for apps that depend on render only.
+
+`recordInputs(design, row)` is the `report.record` of a layout, without running layout.
+
 Error codes (`RenderErrorCode`) are stable. `parseDesign` returns the `design_*` codes.
 `engine.layout` fails with `verify_url_missing` (a visible verify QR, not `sample`, no `verifyUrl`)
 or `qr_data_too_long`. Everything else (overflow, missing glyphs, fonts or photos) is reported, not
