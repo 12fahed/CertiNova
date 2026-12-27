@@ -155,6 +155,8 @@ export interface Batch {
   updatedAt: Timestamp
   /** Set when the retention rule removed the rows. */
   purgedAt: Timestamp | null
+  /** How the app drew the batch. Opaque to storage. */
+  options: JsonValue | null
 }
 
 export interface BatchRow {
@@ -170,6 +172,22 @@ export interface BatchRowInput {
   values: RecipientValues
   record?: Uint8Array | null
   signature?: Uint8Array | null
+}
+
+/**
+ * A photo a batch's rows were drawn with. The batch keeps a reference to the bytes, so it can be
+ * drawn again after the list's photo is replaced or deleted. Bytes come from `photoBytes`.
+ */
+export interface BatchPhoto {
+  batchId: string
+  /** Normalised file name, as on the list photo: see `photoFileKey()`. Unique per batch. */
+  fileKey: string
+  fileName: string
+  mime: string
+  size: number
+  width: number
+  height: number
+  sha256: string
 }
 
 /** Public keys only. Private keys never enter this database. */

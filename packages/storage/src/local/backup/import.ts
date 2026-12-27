@@ -78,12 +78,14 @@ export async function importWorkspace(
   const owners = [
     ...tables.assets.map((row) => ['Asset', row] as const),
     ...tables.recipient_photos.map((row) => ['Photo', row] as const),
+    ...tables.batch_photos.map((row) => ['Batch photo', row] as const),
   ]
   for (const [what, row] of owners) {
     const sha256 = row['sha256'] as string
     const bytes = files[blobEntry(sha256)]
-    if (!bytes) reject(`Missing file for ${what.toLowerCase()} ${row['id']}`)
-    if (bytes.byteLength !== row['size']) reject(`${what} ${row['id']} has the wrong size`)
+    const label = row['id'] ?? `${row['batch_id']}/${row['file_key']}`
+    if (!bytes) reject(`Missing file for ${what.toLowerCase()} ${label}`)
+    if (bytes.byteLength !== row['size']) reject(`${what} ${label} has the wrong size`)
     blobs.set(sha256, bytes)
   }
   const blobEntries = Object.keys(files).filter((name) => name.startsWith('blobs/'))
@@ -206,16 +208,17 @@ function decodeRow(table: TableSpec, value: unknown): Row {
       ? decodeValue(table, column, value[column.name])
       : (column.fallback ?? null)
   }
-  if (table.name === 'recipient_photos') checkPhoto(row)
+  if (table.name === 'recipient_photos' || table.name === 'batch_photos') checkPhoto(table, row)
   return row
 }
 
-function checkPhoto(row: Row): void {
+function checkPhoto(table: TableSpec, row: Row): void {
+  const label = `${table.name} row ${row['id'] ?? `${row['batch_id']}/${row['file_key']}`}`
   const mime = row['mime'] as string
   if (!row['file_key'] || !row['file_name'] || !/^image\/[\w.+-]+$/.test(mime)) {
-    reject(`recipient_photos row ${row['id']} is invalid`)
+    reject(`${label} is invalid`)
   }
-  if (!row['width'] || !row['height']) reject(`recipient_photos row ${row['id']} has no size`)
+  if (!row['width'] || !row['height']) reject(`${label} has no size`)
 }
 
 function decodeValue(table: TableSpec, column: ColumnSpec, value: unknown): SqlValue {

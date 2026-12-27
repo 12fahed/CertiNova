@@ -183,6 +183,25 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX recipient_photos_sha256 ON recipient_photos (sha256);
     `,
   },
+  {
+    version: 3,
+    name: 'batch photos and options',
+    up: /* sql */ `
+      ALTER TABLE batches ADD COLUMN options TEXT;
+      CREATE TABLE batch_photos (
+        batch_id TEXT NOT NULL REFERENCES batches (id) ON DELETE CASCADE,
+        file_key TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        mime TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        width INTEGER NOT NULL,
+        height INTEGER NOT NULL,
+        sha256 TEXT NOT NULL REFERENCES asset_blobs (sha256),
+        PRIMARY KEY (batch_id, file_key)
+      ) STRICT;
+      CREATE INDEX batch_photos_sha256 ON batch_photos (sha256);
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.at(-1)?.version ?? 0

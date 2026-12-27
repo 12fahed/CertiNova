@@ -84,7 +84,7 @@ Options: `filename`, `requestPersistence` (default `true`: calls `navigator.stor
 | `designVersions` | `list(designId)` (newest first, no documents), `get(id)`, `save(designId, { label? })`, `restore(versionId)`, `rename(versionId, label)`, `delete`                                                                                                                                                                                                                                                               |
 | `assets`         | `list(workspaceId, { kind? })`, `get`, `create({ workspaceId, kind, name, mime, bytes })`, `bytes(id)`, `rename`, `delete`                                                                                                                                                                                                                                                                                       |
 | `recipients`     | `lists(projectId)`, `getList`, `createList({ projectId, name, columns, rows?, fieldMap?, source? })`, `updateList(id, { name?, columns?, fieldMap?, source? })`, `deleteList`, `rows(listId, { offset?, limit? })`, `replaceRows`, `appendRows`, `updateRow`, `deleteRows(rowIds)`, `photos(listId)`, `putPhotos(listId, photos)`, `photoBytes(photoId)`, `deletePhotos(photoIds)`, `photosByKeys(listId, keys)` |
-| `batches`        | `list(projectId)`, `get`, `create({ projectId, kind, status?, designId?, recipientListId?, keyId?, rows? })`, `addRows`, `setStatus`, `rows(batchId, page?)`, `delete`                                                                                                                                                                                                                                           |
+| `batches`        | `list(projectId)`, `get`, `create({ projectId, kind, status?, designId?, recipientListId?, keyId?, rows?, photoIds?, options? })`, `addRows(batchId, rows, photoIds?)`, `setStatus`, `rows(batchId, page?)`, `photos(batchId)`, `photoBytes(batchId, fileKey)`, `delete`                                                                                                                                         |
 | `keys`           | `list(workspaceId)`, `get`, `create({ workspaceId, label, publicKey, algorithm? })`, `rename`, `delete`. Public keys only.                                                                                                                                                                                                                                                                                       |
 | `settings`       | `get(key, workspaceId?)`, `set(key, value, workspaceId?)`, `delete`, `list(workspaceId?)`. No `workspaceId` = global.                                                                                                                                                                                                                                                                                            |
 | `outbox`         | `enqueue(kind, payload)`, `due({ now?, limit? })`, `retryLater(id, nextAttemptAt)`, `remove(ids)`, `count()`                                                                                                                                                                                                                                                                                                     |
@@ -113,12 +113,14 @@ Photos belong to a list and are matched to rows by file name. `photoFileKey(name
 - `photosByKeys(listId, keys)` normalises the keys and returns `RecipientPhoto | null` for each, in order. Fetch bytes with `photoBytes(photoId)`.
 - Adding or deleting photos counts as a change to the list (`updatedAt`, clears `purgedAt`).
 
-Photo bytes live in `asset_blobs` next to asset files, stored once per SHA-256. A file is deleted when no asset and no photo uses it any more: after deleting an asset, photos, a list, a project, a folder or a workspace, after replacing a photo and after a purge.
+Photo bytes live in `asset_blobs` next to asset files, stored once per SHA-256. A file is deleted when no asset, no list photo and no batch photo uses it any more: after deleting an asset, photos, a list, a batch, a project, a folder or a workspace, after replacing a photo and after a purge.
+
+A batch keeps the photos its rows were drawn with (`batch_photos`: batch, file key, name, type, size and the SHA-256 of the bytes). `create` and `addRows` take the IDs of the list photos the rows use and copy their references, not their bytes, so the batch can be drawn again after the list's photos are replaced or deleted. A file key the batch already holds keeps its first photo.
 
 ## Versions
 
 - "Save version" is `designVersions.save(designId, { label })` (reason `manual`).
-- `batches.create({ designId, ... })` snapshots the design first (reason `issue`) and stores the version ID on the batch, in the same transaction.
+- `batches.create({ designId, ... })` stores a version ID on the batch, in the same transaction. When the design's newest version holds its current document, whatever its reason, the batch uses that version; otherwise it snapshots the design first (reason `issue`). Issuing twice from an unchanged design gives one version.
 - `restore(versionId)` snapshots the current document (reason `restore`), then replaces it.
 - Each design keeps its last 20 versions. Older versions are deleted when a new one is saved, except versions that a batch uses (`pinned: true`): those stay so the batch can be drawn again. A pinned version cannot be deleted by hand.
 
@@ -130,15 +132,16 @@ A ZIP (fflate) with one workspace. Not encrypted.
 manifest.json            format "certinova-backup", formatVersion 1, schemaVersion, app { name, version },
                          createdAt, workspace { id, name }, counts (rows per table, plus blobs)
 data/<table>.json        rows of workspaces, folders, projects, designs, design_versions, assets, keys,
-                         recipient_lists, recipient_rows, recipient_photos, batches, batch_rows, settings
-blobs/<sha256>           asset and photo files, stored without compression
+                         recipient_lists, recipient_rows, recipient_photos, batches, batch_rows,
+                         batch_photos, settings
+blobs/<sha256>           asset, list photo and batch photo files, stored without compression
 ```
 
 Rows use the table's column names. JSON columns stay JSON, BLOB columns (public keys, records, signatures) are base64. Not included: global settings, the outbox and private keys (they never enter this database).
 
 Import checks everything before it writes: entry names, sizes declared in the ZIP (before inflating), manifest format, format version and schema version, the row counts, every column's type, that each reference points to a row in the same backup, the size and SHA-256 of each asset and photo file. Then it inserts all rows in one transaction. If any ID in the backup already exists on this device, every row gets a new ID, all references are remapped and the workspace name gets " (imported)" added. Asset files that already exist (same SHA-256) are shared. Defaults for the limits are in `DEFAULT_BACKUP_LIMITS` (1 GiB file, 2 GiB unpacked, 100,000 entries, 50 MiB per file).
 
-Backups from an older schema import too: the manifest's `schemaVersion` says which tables and columns the file has (`since` in `src/local/backup/tables.ts`), and newer ones get defaults. A schema 1 backup has no `recipient_photos.json`, and its lists get `field_map` `{}` and `source` `null`. A table or column the backup's schema does not have is rejected. Backups from a newer schema are refused (`backup-unsupported`).
+Backups from an older schema import too: the manifest's `schemaVersion` says which tables and columns the file has (`since` in `src/local/backup/tables.ts`), and newer ones get defaults. A schema 1 backup has no `recipient_photos.json`, and its lists get `field_map` `{}` and `source` `null`. A schema 2 backup has no `batch_photos.json`, and its batches get `options` `null`. A table or column the backup's schema does not have is rejected. Backups from a newer schema are refused (`backup-unsupported`).
 
 ## Remove recipients after N days
 
@@ -146,7 +149,7 @@ A per-workspace setting, `recipients.retentionDays`, off by default. Set it with
 
 `purge()` runs each time the database opens and can be called at any time. For each workspace with the setting on, with `cutoff = now - days × 24 h`:
 
-- Each batch created before `cutoff` that is not purged yet: delete all its `batch_rows` (names, values, records, signatures). The batch row stays with its kind, status, row count, design version and dates, and gets `purgedAt = now`.
+- Each batch created before `cutoff` that is not purged yet: delete all its `batch_rows` (names, values, records, signatures). Its `batch_photos` go too, and files nothing else uses are deleted. The batch row stays with its kind, status, row count, design version, options and dates, and gets `purgedAt = now`.
 - Each recipient list whose `updatedAt` is before `cutoff` and is not purged yet: delete all its rows and photos (and photo files nothing else uses). The list stays with its name, columns, field map and source, and gets `purgedAt = now`. Any change to a list's rows or photos updates `updatedAt` and clears `purgedAt`.
 
 Designs, versions, assets and settings are never purged.

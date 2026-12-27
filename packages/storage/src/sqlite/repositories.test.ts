@@ -347,6 +347,81 @@ describe('batches', () => {
     ).rejects.toMatchObject({ code: 'invalid' })
   })
 
+  it('stores options as opaque JSON', async () => {
+    const { project } = await seed(db)
+    const options = { title: 'Hackathon', issued: 1_800_000_000_000, end: null, tags: ['a'] }
+    const batch = await db.data.batches.create({ projectId: project.id, kind: 'plain', options })
+    expect(batch.options).toEqual(options)
+    expect((await db.data.batches.get(batch.id))?.options).toEqual(options)
+    const bare = await db.data.batches.create({ projectId: project.id, kind: 'plain' })
+    expect(bare.options).toBeNull()
+    await expect(
+      db.data.batches.create({ projectId: project.id, kind: 'plain', options: 'x'.repeat(70_000) }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+  })
+
+  it('shares one version between batches from an unchanged design', async () => {
+    const { project, design } = await seed(db)
+    const create = () =>
+      db.data.batches.create({ projectId: project.id, kind: 'plain', designId: design.id })
+    const first = await create()
+    const second = await create()
+    expect(second.designVersionId).toBe(first.designVersionId)
+    expect(await db.data.designVersions.list(design.id)).toHaveLength(1)
+  })
+
+  it('snapshots again when the design changed between batches', async () => {
+    const { project, design } = await seed(db)
+    const create = () =>
+      db.data.batches.create({ projectId: project.id, kind: 'plain', designId: design.id })
+    const first = await create()
+    await db.data.designs.update(design.id, { document: { width: 900, layers: [] } })
+    const second = await create()
+    expect(second.designVersionId).not.toBe(first.designVersionId)
+    const list = await db.data.designVersions.list(design.id)
+    expect(list.map((v) => [v.number, v.reason])).toEqual([
+      [2, 'issue'],
+      [1, 'issue'],
+    ])
+    expect((await db.data.designVersions.get(second.designVersionId!))?.document).toEqual({
+      width: 900,
+      layers: [],
+    })
+  })
+
+  it('reuses a version saved by hand when it holds the current document', async () => {
+    const { project, design } = await seed(db)
+    const saved = await db.data.designVersions.save(design.id, { label: 'Final' })
+    const batch = await db.data.batches.create({
+      projectId: project.id,
+      kind: 'plain',
+      designId: design.id,
+    })
+    expect(batch.designVersionId).toBe(saved.id)
+    expect(await db.data.designVersions.list(design.id)).toMatchObject([
+      { id: saved.id, reason: 'manual', label: 'Final', pinned: true },
+    ])
+  })
+
+  it('snapshots when only an older version matches the document', async () => {
+    const { project, design } = await seed(db)
+    const old = await db.data.designVersions.save(design.id)
+    await db.data.designs.update(design.id, { document: { changed: true } })
+    await db.data.designVersions.save(design.id)
+    await db.data.designs.update(design.id, { document: design.document })
+    const batch = await db.data.batches.create({
+      projectId: project.id,
+      kind: 'plain',
+      designId: design.id,
+    })
+    expect(batch.designVersionId).not.toBe(old.id)
+    expect(await db.data.designVersions.get(batch.designVersionId!)).toMatchObject({
+      number: 3,
+      reason: 'issue',
+      document: design.document,
+    })
+  })
+
   it('keeps the batch when its design is deleted', async () => {
     const { project, design } = await seed(db)
     const batch = await db.data.batches.create({
