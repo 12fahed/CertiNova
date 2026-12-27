@@ -7,7 +7,7 @@ export function createAppRouter(
   const router = createRouter({
     history,
     routes,
-    scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+    scrollBehavior: (to, _from, saved) => saved ?? (to.hash ? { el: to.hash } : { top: 0 }),
   })
   router.afterEach((to) => {
     if (typeof document === 'undefined') return

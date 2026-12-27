@@ -3,6 +3,7 @@ import UnsupportedBrowser from '@/components/common/UnsupportedBrowser.vue'
 import DatabaseGate from '@/components/database/DatabaseGate.vue'
 import LeaveConfirmDialog from '@/components/layout/LeaveConfirmDialog.vue'
 import { TooltipProvider } from '@/components/ui/tooltip/index.ts'
+import UsageNotice from '@/components/usage/UsageNotice.vue'
 import WorkspaceDialogs from '@/components/workspace/WorkspaceDialogs.vue'
 import { useSupportGate } from '@/composables/useSupportGate.ts'
 
@@ -21,6 +22,7 @@ const { reasons } = useSupportGate()
     <DatabaseGate>
       <RouterView />
       <WorkspaceDialogs />
+      <UsageNotice />
     </DatabaseGate>
     <LeaveConfirmDialog />
   </TooltipProvider>

@@ -3,7 +3,6 @@ import '@fontsource-variable/jetbrains-mono'
 import '@fontsource-variable/source-serif-4'
 import { openLocalDatabase } from '@certinova/storage/web'
 import { createApp } from 'vue'
-import { version } from '../package.json'
 import App from './App.vue'
 import { createAccountsHost } from './composables/accounts/useAccounts.ts'
 import { issueEnvPlugin } from './composables/issue/useIssueEnv.ts'
@@ -15,6 +14,7 @@ import { createCapabilities } from './composables/useCapabilities.ts'
 import { leaveGuardPlugin } from './composables/useLeaveGuard.ts'
 import { starterSourcePlugin } from './composables/useStarterSource.ts'
 import { reportUnsupported } from './composables/useSupportGate.ts'
+import { usagePlugin } from './composables/useUsage.ts'
 import { createDatabase } from './database/database.ts'
 import { accountsConfigFrom, authOptionsFrom } from './lib/accounts/config.ts'
 import { checkBrowserSupport } from './lib/browser-support.ts'
@@ -23,6 +23,12 @@ import { followSystemColorScheme } from './lib/color-scheme.ts'
 import { directoryUrlFrom, verifyOriginFrom } from './lib/signing/config.ts'
 import { attachLeaveGuard, createLeaveGuard } from './lib/leave-guard.ts'
 import { bundledStarterSource } from './lib/studio/bundled-starters.ts'
+import {
+  createUsageTracker,
+  currentOsFamily,
+  fetchTransport,
+  followPageLifecycle,
+} from './lib/usage/index.ts'
 import { createAppRouter, guardAccountRoutes } from './router/index.ts'
 import './styles/main.css'
 
@@ -36,6 +42,13 @@ attachLeaveGuard(router, leaveGuard)
 const accountsConfig = detectPlatform() === 'web' ? accountsConfigFrom(import.meta.env) : null
 // Verifiable certificates need accounts and the directory Worker.
 const directoryUrl = accountsConfig ? directoryUrlFrom(import.meta.env) : null
+// Anonymous usage counts (ADR 019) go to the directory Worker, with or without accounts.
+const usageUrl = directoryUrlFrom(import.meta.env)
+const usage = createUsageTracker({
+  source: { platform: detectPlatform(), os: currentOsFamily(), version: __APP_VERSION__ },
+  transport: usageUrl ? fetchTransport(usageUrl) : null,
+})
+followPageLifecycle(usage)
 const capabilities = createCapabilities({
   accounts: accountsConfig !== null,
   directory: directoryUrl !== null,
@@ -57,7 +70,7 @@ const accounts = accountsConfig
 
 // Persistence is asked later, from the first thing the user creates.
 const database = createDatabase({
-  open: () => openLocalDatabase({ requestPersistence: false, appVersion: version }),
+  open: () => openLocalDatabase({ requestPersistence: false, appVersion: __APP_VERSION__ }),
   onUnsupported: (reason) => reportUnsupported([reason]),
 })
 
@@ -70,7 +83,8 @@ const app = createApp(App)
 if (accounts) app.use(accounts)
 app
   .use(signingServicesPlugin(signing))
-  .use(issueEnvPlugin({ verifyOrigin: verifyOriginFrom(import.meta.env) }))
+  .use(issueEnvPlugin({ verifyOrigin: verifyOriginFrom(import.meta.env), usage: usage.reporter }))
+  .use(usagePlugin(usage))
   .use(router)
   .use(capabilities)
   .use(leaveGuardPlugin(leaveGuard))

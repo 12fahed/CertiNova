@@ -8,6 +8,7 @@ import { useSigningServices } from '@/composables/signing/useSigningServices.ts'
 import { followSignIn } from '@/composables/teams/useAuthWorkspaces.ts'
 import { createTeamWorkspace, provideTeamWorkspace } from '@/composables/teams/useTeamWorkspace.ts'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
+import { useUsage } from '@/composables/useUsage.ts'
 import {
   createWorkspaceDialogs,
   provideWorkspaceDialogs,
@@ -47,10 +48,12 @@ const signing = createTeamSigning({
 provideTeamSigning(signing)
 provideIssuerKey(signing.issuer)
 const signIn = accounts ? followSignIn(session, accounts) : null
+const usage = useUsage()
 onScopeDispose(() => {
   team.dispose()
   signing.dispose()
   signIn?.stop()
+  usage?.detach()
 })
 
 const ready = ref(false)
@@ -61,6 +64,8 @@ onMounted(async () => {
     await session.init()
     signIn?.start()
     ready.value = true
+    // Counts only this device: never a team workspace's server.
+    void usage?.attach(session.device)
   } catch (error) {
     failure.value = errorMessage(error)
   }
