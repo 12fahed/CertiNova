@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@certinova/directory-client": "workspace:*",
     "@certinova/fonts": "workspace:*",
     "@certinova/record": "workspace:*",
     "@certinova/render": "workspace:*",

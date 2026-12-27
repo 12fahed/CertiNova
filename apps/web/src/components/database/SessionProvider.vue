@@ -2,8 +2,12 @@
 import { onMounted, onScopeDispose, ref } from 'vue'
 import type { ReadyDatabase } from '@certinova/storage/web'
 import { accountsWithin, useAccounts } from '@/composables/accounts/useAccounts.ts'
+import { provideIssuerKey } from '@/composables/issue/useIssuerKey.ts'
+import { createTeamSigning, provideTeamSigning } from '@/composables/signing/team-signing.ts'
+import { useSigningServices } from '@/composables/signing/useSigningServices.ts'
 import { followSignIn } from '@/composables/teams/useAuthWorkspaces.ts'
 import { createTeamWorkspace, provideTeamWorkspace } from '@/composables/teams/useTeamWorkspace.ts'
+import { useCapabilities } from '@/composables/useCapabilities.ts'
 import {
   createWorkspaceDialogs,
   provideWorkspaceDialogs,
@@ -34,9 +38,18 @@ provideWorkspaceContents(createWorkspaceContents(session))
 provideWorkspaceDialogs(createWorkspaceDialogs())
 const team = createTeamWorkspace(session, accounts)
 provideTeamWorkspace(team)
+// Verifiable issuing: this device's key in the open team.
+const signing = createTeamSigning({
+  team,
+  capabilities: useCapabilities(),
+  services: useSigningServices(),
+})
+provideTeamSigning(signing)
+provideIssuerKey(signing.issuer)
 const signIn = accounts ? followSignIn(session, accounts) : null
 onScopeDispose(() => {
   team.dispose()
+  signing.dispose()
   signIn?.stop()
 })
 

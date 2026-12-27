@@ -353,6 +353,9 @@ meaning.
 | `embed_not_found`            | No embedded record in the file               |
 | `embed_multiple`             | Conflicting embedded records                 |
 | `embed_invalid`              | Embedded record cannot be read               |
+| `revocations_invalid`        | Revocation list breaks a rule of Appendix A  |
+| `revocations_bad_version`    | Revocation list `v` is not 1                 |
+| `revocations_unknown_signer` | List not signed by a pinned directory key    |
 
 ## 13. Versioning
 
@@ -406,3 +409,50 @@ Short ID: `NJVX-2GJ3`. URL (223 bytes):
 ```
 https://verify.example/#pmFrSEUSdfIpnFE0YW5sQWRhIExvdmVsYWNlYXB4GUludHJvZHVjdGlvbiB0byBDb21wdXRpbmdhdBlRNGF2AWJpZFCst9FCQ-rOvEu2QSNLCiI7.jPxdj8WYW1NXxVUa0hpbyUiQ7jNgsNqrcDhaJLjBL6MJOuCQI5CBYYxpqnQwDcmdl9Ex0Bp_IYjmXJPNv1V9Ag
 ```
+
+## Appendix A. Signed revocation lists, version 1
+
+The directory publishes one revocation list per issuer key at `GET /v1/keys/<key ID hex>/revocations`
+(`Content-Type: application/cbor`). The directory signs each list with its own Ed25519 key. A
+verifier pins that key (fetched once from `GET /v1/directory-key`, or shipped with the verifier),
+so a list stays checkable when it is cached or passed on by others. Issuers never sign lists, and
+the directory never signs certificates.
+
+This appendix is not part of the frozen record format: it may gain versions on its own.
+
+### A.1 Encoding
+
+Both maps use the deterministic CBOR subset of §4.
+
+```
+list      = map {
+  "i": bytes(8)   directory key ID: SHA-256(directory public key)[0..8]
+  "k": bytes(8)   issuer key ID (§2) the list belongs to
+  "r": bytes(16n) revoked certificate IDs (`id`), concatenated, sorted ascending bytewise, no repeats
+  "s": uint       sequence number: grows whenever the list changes
+  "t": uint       time of the last change, seconds since 1970-01-01 UTC
+  "v": uint       format version, always 1
+}
+message   = ASCII "certinova:revocations:v1:" || list bytes
+signature = Ed25519(directory private key, message)        (64 bytes)
+envelope  = map { "l": bytes(list bytes), "s": bytes(signature) }
+```
+
+The served body is the envelope. Key order follows §4.2: `i k r s t v` in the list and `l s` in the
+envelope. An empty list has `r` as an empty byte string. Lists of the same key with the same
+sequence number are byte-identical.
+
+### A.2 Verification
+
+1. Decode the envelope strictly (§4.3, depth 1). It is a map with exactly `l` and `s`, both byte
+   strings, else `revocations_invalid`. `s` is 64 bytes, else `signature_bad_length`.
+2. Decode `l` strictly. `v` is 1, else `revocations_bad_version`. Only the keys of A.1, with
+   their types; `i` and `k` 8 bytes; `r` a multiple of 16 bytes with IDs strictly ascending; else
+   `revocations_invalid`.
+3. Pick the pinned directory key whose key ID equals `i`, else `revocations_unknown_signer`.
+4. Verify the signature over the prefixed message (§6 rules, strict), else `signature_invalid`.
+5. When the caller asked for a key, `k` must equal it, else `key_id_mismatch`.
+
+A certificate is revoked when its `id` is in `r`. A verifier MAY keep the highest sequence number
+it has seen per key and refuse an older list. The reference implementation is
+`verifyRevocationList` in this package.

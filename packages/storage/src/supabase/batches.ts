@@ -28,6 +28,16 @@ import type { TeamScope } from './scope.ts'
 /** Rows per request. Records and signatures are at most 64 KiB each, usually far less. */
 export const BATCH_CHUNK_ROWS = 1000
 const BATCH_CHUNK_CHARS = 4 * 1024 * 1024
+const KEY_ID = /^[0-9a-f]{16}$/
+
+/** Directory key IDs are 16 lower-case hex characters (`SHA-256(public key)[0..8]`). */
+export function requireKeyId(keyId: string | null | undefined): string | null {
+  if (keyId === undefined || keyId === null) return null
+  if (typeof keyId !== 'string' || !KEY_ID.test(keyId)) {
+    throw invalid('Key IDs are 16 lower-case hex characters')
+  }
+  return keyId
+}
 
 interface RowJson {
   values: Record<string, string>
@@ -118,6 +128,7 @@ export class TeamBatches implements BatchesRepository {
     if (!BATCH_KINDS.includes(input.kind)) throw invalid('Unknown batch kind')
     const status = requireStatus(input.status ?? 'draft')
     const options = optionsJson(input.options)
+    const keyId = requireKeyId(input.keyId)
     const [first = [], ...rest] = chunkRows(rowJson(input.rows ?? []))
     const photoIds = requirePhotoIds(input.photoIds)
     const args = {
@@ -127,7 +138,7 @@ export class TeamBatches implements BatchesRepository {
       status: rest.length && !['draft', 'issuing'].includes(status) ? 'issuing' : status,
       ...(input.designId ? { design_id: input.designId } : {}),
       ...(input.recipientListId ? { recipient_list_id: input.recipientListId } : {}),
-      ...(input.keyId ? { key_id: input.keyId } : {}),
+      ...(keyId ? { key_id: keyId } : {}),
       ...(options === null ? {} : { options: JSON.parse(options) as Json }),
       rows: first as unknown as Json,
       photo_ids: photoIds,

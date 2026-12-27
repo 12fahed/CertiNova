@@ -1,3 +1,4 @@
-import { app } from './app.ts'
+import { createApp } from './app.ts'
+import { createDeps } from './deps.ts'
 
-export default app
+export default createApp(createDeps)

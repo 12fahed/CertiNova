@@ -244,6 +244,48 @@ checks warn.
 }
 ```
 
+## Published snapshot
+
+When a verifiable batch shows the certificate image on the verify page, the team publishes a
+snapshot of its design to the directory. The record's `d` is `SHA-256(snapshot bytes)[0..16]`,
+so the bytes must be the same every time for the same design. `@certinova/render/snapshot` builds
+and reads them:
+
+```ts
+import { buildSnapshot, readSnapshot } from '@certinova/render/snapshot'
+
+const bytes = await buildSnapshot(design, (sha256) => store.read(sha256)) // { bytes, mime }
+const read = await readSnapshot(bytes) // { ok, value: { design, assets } } or a failure
+```
+
+Layout:
+
+| Bytes | Content                                     |
+| ----- | ------------------------------------------- |
+| 0–5   | ASCII `CNSNAP`                              |
+| 6     | Version, `1`                                |
+| 7–    | One deterministic CBOR map (record SPEC §4) |
+
+The map has exactly two keys:
+
+| Key | Value                                                                                     |
+| --- | ----------------------------------------------------------------------------------------- |
+| `a` | Map from asset SHA-256 (64 lower-case hex) to `{ b: bytes, m: MIME type }`. May be empty. |
+| `d` | UTF-8 canonical JSON of the design document: keys sorted, no whitespace.                  |
+
+- **Assets:** the page background (image or PDF template), image elements and uploaded fonts of
+  the visible elements (`snapshotAssetKeys`). No more, no fewer.
+- **Bundled fonts** are not included. The document names them (`bundled:<id>`, weight, italic), and
+  the verify page loads them from the app.
+- **Photos** are never included: they belong to one recipient. Photo elements stay in the
+  document and draw empty.
+- **Reading** checks the header, the canonical CBOR, that the JSON is canonical and a valid design,
+  that every asset's bytes hash to its key, and that exactly the needed assets are present.
+- **Errors:** `snapshot_invalid`, `snapshot_unsupported_version`, `snapshot_asset_mismatch`,
+  `asset_missing`, or a design error.
+- A published snapshot is public and cached for a year. Publishing uploaded fonts needs the
+  team's confirmation that it may share them.
+
 ## Limits
 
 | Item                 | Limit                                  |

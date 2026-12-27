@@ -26,6 +26,10 @@ export const RenderErrorCode = {
   AssetMissing: 'asset_missing',
   ImageFormatUnsupported: 'image_format_unsupported',
   PdfTemplateInvalid: 'pdf_template_invalid',
+
+  SnapshotInvalid: 'snapshot_invalid',
+  SnapshotUnsupportedVersion: 'snapshot_unsupported_version',
+  SnapshotAssetMismatch: 'snapshot_asset_mismatch',
 } as const
 
 export type RenderErrorCode = (typeof RenderErrorCode)[keyof typeof RenderErrorCode]

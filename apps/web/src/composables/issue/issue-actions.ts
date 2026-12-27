@@ -1,5 +1,4 @@
 import { parseDesign, type DesignDocument } from '@certinova/render'
-import { computeDesignHash } from '@certinova/record'
 import type { Batch, BatchRow, BatchStatus, DataSource } from '@certinova/storage'
 import {
   buildRecipientsCsv,
@@ -18,6 +17,7 @@ import {
   type RowOutcome,
 } from '@/lib/generate/index.ts'
 import { errorMessage } from '@/lib/errors.ts'
+import { PublishProblem, usesUploadedFonts } from '@/lib/signing/publish.ts'
 import { batchCsvRows, canRedraw, fromBatchRow, toBatchRows } from '@/lib/issue/batch-rows.ts'
 import { storedRecordsOnly } from '@/lib/issue/keys.ts'
 import { batchOptions, today, type BatchOptions } from '@/lib/issue/options.ts'
@@ -34,6 +34,19 @@ export interface IssueActionsDeps {
   readonly assets: (photos?: PhotoResolver | BatchPhotoSource) => AssetSource
   /** After every write, so other screens refresh. */
   readonly onWrite?: () => void
+  /**
+   * Publishes the design snapshot for "Show the certificate image on the verify page" and
+   * returns the record's `d`. Absent without the directory.
+   */
+  readonly publish?: (input: DesignPublishInput) => Promise<Uint8Array>
+  /** False when `publish` cannot run now (no directory). Default: `publish` is given. */
+  readonly canPublish?: () => boolean
+}
+
+export interface DesignPublishInput {
+  readonly design: DesignDocument
+  readonly assets: AssetSource
+  readonly fontsShared: boolean
 }
 
 export interface IssueRequest {
@@ -51,6 +64,8 @@ export interface IssueRequest {
   /** Verifiable batches sign with this key; null issues plain certificates. */
   readonly key: IssuerKey | null
   readonly showImage: boolean
+  /** "I may share these fonts": needed when the image is shown and uploaded fonts are used. */
+  readonly fontsShared?: boolean
 }
 
 /** Rows a test export draws. */
@@ -60,11 +75,17 @@ const ROW_FLUSH = 200
 
 export class IssueProblem extends Error {
   override readonly name = 'IssueProblem'
+  /** The batch can still be issued with the verify page image turned off. */
+  readonly withoutImage: boolean
+
+  constructor(message: string, options: { withoutImage?: boolean } = {}) {
+    super(message)
+    this.withoutImage = options.withoutImage ?? false
+  }
 }
 
-function designBytes(design: unknown): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify(design))
-}
+export const FONTS_NOT_CONFIRMED =
+  'This design uses uploaded fonts. Confirm that they may be shared on the verify page, or turn the image off.'
 
 /** Stores issued rows as the run reports them, a few hundred per write, in row order. */
 function createRowWriter(
@@ -133,7 +154,12 @@ export function createIssueActions(deps: IssueActionsDeps) {
     }
   }
 
-  function issueJob(request: IssueRequest, kind: GenerateJob['kind'], issueDate: Date) {
+  function issueJob(
+    request: IssueRequest,
+    kind: GenerateJob['kind'],
+    issueDate: Date,
+    designHash?: Uint8Array,
+  ) {
     return {
       kind,
       design: request.design,
@@ -143,9 +169,7 @@ export function createIssueActions(deps: IssueActionsDeps) {
       projectTitle: request.projectTitle,
       issueDate,
       expiryDate: request.expiryDate,
-      ...(kind === 'verifiable' && request.showImage
-        ? { designHash: computeDesignHash(designBytes(request.design)) }
-        : {}),
+      ...(kind === 'verifiable' && designHash ? { designHash } : {}),
     } satisfies GenerateJob
   }
 
@@ -181,6 +205,16 @@ export function createIssueActions(deps: IssueActionsDeps) {
     const draft = issueJob(request, kind, issueDate)
     const problem = problemOf(draft, request)
     if (problem) throw new IssueProblem(problem)
+    if (kind === 'verifiable' && request.showImage) {
+      if (!deps.publish || deps.canPublish?.() === false) {
+        throw new IssueProblem('The verify page image needs the CertiNova directory.', {
+          withoutImage: true,
+        })
+      }
+      if (usesUploadedFonts(request.design) && !request.fontsShared) {
+        throw new IssueProblem(FONTS_NOT_CONFIRMED)
+      }
+    }
     // First thing after the click: the save dialog needs the user gesture.
     const sink = await env.chooseSink(
       outputTarget(request.format, request.projectTitle, request.rows.length),
@@ -222,13 +256,32 @@ export function createIssueActions(deps: IssueActionsDeps) {
       : null
     const parsed = snapshot ? parseDesign(snapshot.document) : null
     const design = parsed?.ok ? parsed.value : request.design
+    // Publish what the batch draws: the design version it pinned.
+    let designHash: Uint8Array | undefined
+    if (kind === 'verifiable' && request.showImage && deps.publish) {
+      try {
+        designHash = await deps.publish({
+          design,
+          assets: deps.assets(request.photos),
+          fontsShared: request.fontsShared ?? false,
+        })
+      } catch (cause) {
+        await data.batches.delete(batch.id).catch(() => undefined)
+        await sink.abort()
+        onWrite()
+        if (cause instanceof PublishProblem) {
+          throw new IssueProblem(cause.message, { withoutImage: cause.withoutImage })
+        }
+        throw new IssueProblem(errorMessage(cause), { withoutImage: true })
+      }
+    }
     const writer = createRowWriter(data, batch.id, request.rows)
     let result: GenerateResult | null = null
     let error: string | null = null
     try {
       result = await run.start(
         { purpose: 'issue', total: request.rows.length, batchId: batch.id },
-        issueJob({ ...request, design }, kind, issueDate),
+        issueJob({ ...request, design }, kind, issueDate, designHash),
         {
           assets: deps.assets(request.photos),
           sink,

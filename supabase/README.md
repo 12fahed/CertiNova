@@ -13,27 +13,27 @@ Team workspaces live here (ADR [016](../docs/adr/016-online-team-workspaces.md))
 
 Every team table has a `team_id`. Composite foreign keys keep a child in its parent's team. IDs are UUIDv7 and the client makes them, as on the device. The server sets `created_at` and `updated_at`, and `team_id` never changes.
 
-| Table              | What it holds                                                                                 |
-| ------------------ | --------------------------------------------------------------------------------------------- |
-| `profiles`         | One per account: email, display name, avatar.                                                 |
-| `teams`            | A team workspace.                                                                             |
-| `team_members`     | Who is in a team, with a role.                                                                |
-| `team_invites`     | Invite links. The token hash is in `private.invite_tokens`, out of the API.                   |
-| `team_usage`       | Stored bytes and recipient rows per team. Kept by triggers.                                   |
-| `folders`          | Folder tree.                                                                                  |
-| `projects`         | Projects, optionally in a folder.                                                             |
-| `designs`          | Design documents (JSON).                                                                      |
-| `design_versions`  | Saved versions. The server numbers them. Only the label changes.                              |
-| `design_locks`     | Soft locks on designs. Written through RPCs only.                                             |
-| `team_files`       | One row per stored file, keyed by SHA-256. The object is `<team_id>/<sha256>`.                |
-| `assets`           | Templates, images and fonts. Point at a `team_files` row.                                     |
-| `recipient_lists`  | Lists with columns, field map and source. `row_count` and `photo_count` are kept by triggers. |
-| `recipient_rows`   | List rows.                                                                                    |
-| `recipient_photos` | Photos for a list, by file key. Point at a `team_files` row.                                  |
-| `batches`          | Issued batches. Only `status` and `purged_at` change. `key_id` waits for P8.                  |
-| `batch_rows`       | Rows of a batch. Added only while the batch is `draft` or `issuing`.                          |
-| `batch_photos`     | Photos a batch keeps, so it can be drawn again. Point at a `team_files` row.                  |
-| `settings`         | Team settings, by key.                                                                        |
+| Table              | What it holds                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`         | One per account: email, display name, avatar.                                                                                     |
+| `teams`            | A team workspace.                                                                                                                 |
+| `team_members`     | Who is in a team, with a role.                                                                                                    |
+| `team_invites`     | Invite links. The token hash is in `private.invite_tokens`, out of the API.                                                       |
+| `team_usage`       | Stored bytes and recipient rows per team. Kept by triggers.                                                                       |
+| `folders`          | Folder tree.                                                                                                                      |
+| `projects`         | Projects, optionally in a folder.                                                                                                 |
+| `designs`          | Design documents (JSON).                                                                                                          |
+| `design_versions`  | Saved versions. The server numbers them. Only the label changes.                                                                  |
+| `design_locks`     | Soft locks on designs. Written through RPCs only.                                                                                 |
+| `team_files`       | One row per stored file, keyed by SHA-256. The object is `<team_id>/<sha256>`.                                                    |
+| `assets`           | Templates, images and fonts. Point at a `team_files` row.                                                                         |
+| `recipient_lists`  | Lists with columns, field map and source. `row_count` and `photo_count` are kept by triggers.                                     |
+| `recipient_rows`   | List rows.                                                                                                                        |
+| `recipient_photos` | Photos for a list, by file key. Point at a `team_files` row.                                                                      |
+| `batches`          | Issued batches. Only `status` and `purged_at` change. `key_id` is the directory key ID (16 hex characters) of verifiable batches. |
+| `batch_rows`       | Rows of a batch. Added only while the batch is `draft` or `issuing`.                                                              |
+| `batch_photos`     | Photos a batch keeps, so it can be drawn again. Point at a `team_files` row.                                                      |
+| `settings`         | Team settings, by key.                                                                                                            |
 
 Helper functions live in the `private` schema, which the API does not expose.
 

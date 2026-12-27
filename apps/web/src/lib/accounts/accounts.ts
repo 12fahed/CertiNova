@@ -42,6 +42,8 @@ export interface Accounts {
   liveLocks(teamId: string): Promise<Map<string, string>>
   /** Changes the name teammates see, in the profile and the auth metadata. */
   setDisplayName(name: string): Promise<void>
+  /** The signed-in user's access token for the directory, or null. */
+  accessToken(): Promise<string | null>
 }
 
 export function startAccounts(config: AccountsConfig): Accounts {
@@ -63,6 +65,10 @@ export function startAccounts(config: AccountsConfig): Accounts {
         .gt('expires_at', new Date().toISOString())
       if (error) throw toStorageError(error)
       return new Map(data.map((row) => [row.design_id, row.holder]))
+    },
+    async accessToken() {
+      const { data } = await client.auth.getSession()
+      return data.session?.access_token ?? null
     },
     async setDisplayName(name) {
       const id = auth.user.value?.id

@@ -182,6 +182,15 @@ describe('roles and content', () => {
     expect((await content(team.viewer).designs.get(design.id))?.name).toBe('D')
     const batch = await content(team.admin).batches.create({ projectId: project.id, kind: 'plain' })
     expect(batch.status).toBe('draft')
+    const signed = await content(team.admin).batches.create({
+      projectId: project.id,
+      kind: 'verifiable',
+      keyId: 'c4'.repeat(8),
+    })
+    expect((await content(team.viewer).batches.get(signed.id))?.keyId).toBe('c4'.repeat(8))
+    await expect(
+      content(team.admin).batches.create({ projectId: project.id, kind: 'plain', keyId: 'x' }),
+    ).rejects.toMatchObject({ code: 'invalid' })
     await expect(content(team.editor).projects.delete(project.id)).rejects.toMatchObject({
       code: 'conflict',
       reason: 'project_has_batches',

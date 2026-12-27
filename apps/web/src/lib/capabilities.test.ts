@@ -53,6 +53,12 @@ describe('capabilitiesFor', () => {
     }
   })
 
+  it('keeps verifiable certificates off without the directory', () => {
+    const caps = capabilitiesFor('web', 'signed-in', true, false)
+    expect(caps.teams).toBe(true)
+    expect(caps.verifiableCertificates).toBe(false)
+  })
+
   it('returns frozen flags', () => {
     expect(Object.isFrozen(capabilitiesFor('web', 'signed-out'))).toBe(true)
   })

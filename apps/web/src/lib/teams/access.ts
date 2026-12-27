@@ -9,6 +9,8 @@ export interface WorkspaceAccess {
   readonly canEdit: boolean
   /** Write batches. */
   readonly canIssue: boolean
+  /** Sign verifiable certificates and manage the team's keys, domains and designs. Teams only. */
+  readonly canSign: boolean
   /** Invite, change roles, rename the team. */
   readonly canManage: boolean
   readonly isOwner: boolean
@@ -31,6 +33,7 @@ export const personalAccess: WorkspaceAccess = Object.freeze({
   offline: false,
   canEdit: true,
   canIssue: true,
+  canSign: false,
   canManage: false,
   isOwner: false,
   readOnlyReason: null,
@@ -53,6 +56,7 @@ export function workspaceAccess(input: {
     offline: input.offline,
     canEdit: writer && !input.offline,
     canIssue: issuer && !input.offline,
+    canSign: issuer && !input.offline,
     canManage: issuer && !input.offline,
     isOwner: role === 'owner',
     readOnlyReason,

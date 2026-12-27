@@ -31,6 +31,12 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/MembersPage.vue'),
         meta: { title: 'Members', accounts: true },
       },
+      {
+        path: 'signing',
+        name: 'signing',
+        component: () => import('@/pages/SigningPage.vue'),
+        meta: { title: 'Signing', accounts: true },
+      },
     ],
   },
   {

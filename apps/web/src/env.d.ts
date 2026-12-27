@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_VERIFY_ORIGIN: string
-  readonly VITE_DIRECTORY_URL: string
+  /** Origin of the verify app, used in verify links. Unset: the public verify app. */
+  readonly VITE_VERIFY_ORIGIN?: string
+  /** The directory Worker. Unset: verifiable certificates are hidden. */
+  readonly VITE_DIRECTORY_URL?: string
   readonly VITE_SUPABASE_URL?: string
   readonly VITE_SUPABASE_ANON_KEY?: string
   /** `true` shows "Continue with Google". */

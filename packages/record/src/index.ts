@@ -28,9 +28,23 @@ export {
   deriveKeyId,
   signRecord,
   signingMessage,
+  verifyEd25519,
   verifySignedRecord,
 } from './sign.ts'
 export type { SignedRecord, Signer } from './sign.ts'
+
+export {
+  REVOCATION_LIST_VERSION,
+  REVOCATION_SIGNATURE_PREFIX,
+  encodeRevocationList,
+  signRevocationList,
+  verifyRevocationList,
+} from './revocations.ts'
+export type {
+  RevocationList,
+  VerifiedRevocationList,
+  VerifyRevocationListOptions,
+} from './revocations.ts'
 
 export {
   URL_MAX_BYTES,

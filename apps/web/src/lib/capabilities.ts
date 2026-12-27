@@ -17,7 +17,10 @@ export interface Capabilities {
   readonly signIn: boolean
   /** Team workspaces, members and roles. Web, signed in. */
   readonly teams: boolean
-  /** Signed records, verification QR and verify links. Web, signed in (role checks come later). */
+  /**
+   * Signed records, verification QR and verify links. Web, signed in, with the directory
+   * configured. The workspace, role and device key are checked by `verifiableGate`.
+   */
   readonly verifiableCertificates: boolean
   /** A QR code with the user's own text or link. Everywhere. */
   readonly plainQr: boolean
@@ -31,6 +34,7 @@ export function capabilitiesFor(
   platform: Platform,
   auth: AuthState,
   accounts = true,
+  directory = true,
 ): Capabilities {
   const web = platform === 'web' && accounts
   const signedIn = web && auth === 'signed-in'
@@ -39,7 +43,7 @@ export function capabilitiesFor(
     signedIn,
     signIn: web,
     teams: signedIn,
-    verifiableCertificates: signedIn,
+    verifiableCertificates: signedIn && directory,
     plainQr: true,
     exportToFolder: platform === 'desktop',
     systemFonts: platform === 'desktop',

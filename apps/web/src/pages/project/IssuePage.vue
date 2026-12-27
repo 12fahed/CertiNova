@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import type { RevocationReason } from '@certinova/directory-client'
 import type { Batch } from '@certinova/storage'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import BatchCertificatesDialog from '@/components/issue/BatchCertificatesDialog.vue'
 import DownloadAgainDialog from '@/components/issue/DownloadAgainDialog.vue'
 import IssuedBatches from '@/components/issue/IssuedBatches.vue'
 import IssueForm from '@/components/issue/IssueForm.vue'
 import IssueNotes from '@/components/issue/IssueNotes.vue'
 import RunProgress from '@/components/issue/RunProgress.vue'
+import RevokeDialog from '@/components/issue/RevokeDialog.vue'
 import RunResult from '@/components/issue/RunResult.vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { createIssueActions, IssueProblem } from '@/composables/issue/issue-actions.ts'
 import { createIssueForm } from '@/composables/issue/issue-form.ts'
 import { createIssueSources } from '@/composables/issue/issue-sources.ts'
+import {
+  createBatchRevocations,
+  type BatchCertificatesView,
+} from '@/composables/issue/useBatchRevocations.ts'
 import { createGenerateRun } from '@/composables/issue/useGenerateRun.ts'
 import { useIssuedBatches } from '@/composables/issue/useIssuedBatches.ts'
 import { useIssueEnv } from '@/composables/issue/useIssueEnv.ts'
-import { useIssuerKey } from '@/composables/issue/useIssuerKey.ts'
+import { useSigningServices } from '@/composables/signing/useSigningServices.ts'
+import { useVerifiable } from '@/composables/signing/useVerifiable.ts'
 import { useWorkspaceAccess } from '@/composables/teams/useTeamWorkspace.ts'
-import { useCapabilities } from '@/composables/useCapabilities.ts'
+import { useOptionalWorkspaceDialogs } from '@/composables/useWorkspaceDialogs.ts'
 import { useFocusHeading } from '@/composables/useFocusHeading.ts'
 import { useLeaveGuard } from '@/composables/useLeaveGuard.ts'
 import { useRenderService } from '@/composables/useRenderService.ts'
@@ -26,14 +34,19 @@ import { useSession } from '@/database/session.ts'
 import { errorMessage } from '@/lib/errors.ts'
 import { createAppAssetSource, type OutputFormat } from '@/lib/generate/index.ts'
 import { clearIssueSelection, issueSelection } from '@/lib/issue/selection.ts'
+import type { BatchCertificate } from '@/lib/signing/batch-revocations.ts'
+import { directoryMessage } from '@/lib/signing/directory-errors.ts'
+import { publishDesign } from '@/lib/signing/publish.ts'
 
 /** `/projects/:projectId/issue`: pick what to issue, draw it on this device, and past batches. */
 const route = useRoute()
 const session = useSession()
-const capabilities = useCapabilities()
 const access = useWorkspaceAccess()
 const env = useIssueEnv()
-const issuer = useIssuerKey()
+const verifiable = useVerifiable()
+const issuer = verifiable.issuer
+const block = computed(() => (verifiable.gate.value.ok ? null : verifiable.gate.value.block))
+const dialogs = useOptionalWorkspaceDialogs()
 const render = useRenderService()
 const data = session.db.data
 const projectId = String(route.params['projectId'] ?? '')
@@ -48,7 +61,7 @@ const sources = createIssueSources({
   selection: query('rows') === 'selected' && listQuery ? issueSelection(listQuery) : null,
 })
 void sources.load()
-const form = createIssueForm(sources, issuer, () => capabilities.value.verifiableCertificates, env)
+const form = createIssueForm(sources, issuer, () => verifiable.gate.value.ok, env)
 const run = createGenerateRun(env)
 const actions = createIssueActions({
   data,
@@ -61,14 +74,37 @@ const actions = createIssueActions({
       ...(photos && { photos }),
     }),
   onWrite: session.invalidate,
+  canPublish: () => verifiable.signing?.api.value != null,
+  publish: async ({ design, assets, fontsShared }) => {
+    const api = verifiable.signing?.api.value
+    if (!api) throw new IssueProblem('The CertiNova directory is not available.')
+    return publishDesign({
+      design,
+      fontsShared,
+      read: (key) => assets.read(key),
+      designs: api.designs,
+    })
+  },
 })
 const batches = useIssuedBatches(data, () => projectId)
+const revocations = createBatchRevocations({
+  data,
+  reader: useSigningServices().revocations,
+  api: () => verifiable.signing?.api.value ?? null,
+  canRevoke: () => access.value.canSign,
+})
+watch(
+  () => batches.data.value,
+  (list) => void revocations.refresh(list.map((item) => item.batch)),
+  { immediate: true },
+)
 
 useFocusHeading(() => ({ title: 'Issue a batch' }))
 
 const starting = ref(false)
 const busy = computed(() => starting.value || run.running.value)
 const problem = ref<string | null>(null)
+const offerWithoutImage = ref(false)
 const progress = run.progress
 const activeId = computed(() => (run.running.value ? (run.info.value?.batchId ?? null) : null))
 
@@ -83,19 +119,35 @@ useLeaveGuard({
   onCancelBatch: () => actions.cancel(),
 })
 
-async function attempt(work: () => Promise<void>, report: (message: string | null) => void) {
+async function attempt(
+  work: () => Promise<void>,
+  report: (message: string | null, withoutImage?: boolean) => void,
+) {
   report(null)
   starting.value = true
   try {
     await work()
   } catch (error) {
-    report(error instanceof IssueProblem ? error.message : errorMessage(error))
+    if (error instanceof IssueProblem) report(error.message, error.withoutImage)
+    else report(errorMessage(error))
   } finally {
     starting.value = false
   }
 }
 
-const setProblem = (message: string | null) => (problem.value = message)
+const setProblem = (message: string | null, withoutImage = false) => {
+  problem.value = message
+  offerWithoutImage.value = withoutImage
+}
+
+function issueWithoutImage(): void {
+  form.showImage.value = false
+  issue()
+}
+
+function copyToTeam(): void {
+  dialogs?.open({ kind: 'copy-to-team', item: { id: projectId, name: sources.projectTitle.value } })
+}
 
 function issue(): void {
   const request = form.request()
@@ -199,6 +251,67 @@ const deleteCopy = computed(() =>
 async function confirmDelete(): Promise<void> {
   if (deleting.value) await actions.deleteBatch(deleting.value)
 }
+
+// Revoke: a whole batch from the table, or picked certificates from the batch's list.
+const viewing = shallowRef<Batch | null>(null)
+const view = shallowRef<BatchCertificatesView | null>(null)
+const viewFailure = ref<string | null>(null)
+const viewOpen = computed({
+  get: () => viewing.value !== null,
+  set: (open) => {
+    if (!open) viewing.value = null
+  },
+})
+const viewTitle = computed(() => {
+  const found = batches.data.value.find((item) => item.batch.id === viewing.value?.id)
+  return found ? `Certificates of ${found.listName}` : 'Certificates'
+})
+
+async function loadView(batch: Batch): Promise<void> {
+  try {
+    const next = await revocations.view(batch)
+    if (viewing.value?.id === batch.id) view.value = next
+  } catch (error) {
+    if (viewing.value?.id === batch.id) viewFailure.value = directoryMessage(error)
+  }
+}
+
+function openCertificates(batch: Batch): void {
+  view.value = null
+  viewFailure.value = null
+  viewing.value = batch
+  void loadView(batch)
+}
+
+const revoking = shallowRef<{ batch: Batch; picked: BatchCertificate[] | null } | null>(null)
+const revokeOpen = computed({
+  get: () => revoking.value !== null,
+  set: (open) => {
+    if (!open) revoking.value = null
+  },
+})
+
+// One dialog at a time: the list closes while the revoke dialog asks, and opens again after.
+function revokePicked(picked: BatchCertificate[]): void {
+  const batch = viewing.value
+  if (!batch) return
+  viewing.value = null
+  revoking.value = { batch, picked }
+}
+
+async function confirmRevoke(reason: RevocationReason): Promise<void> {
+  const target = revoking.value
+  if (!target) return
+  await revocations.revoke(target.batch, target.picked?.map((c) => c.id) ?? null, reason)
+  if (target.picked) openCertificates(target.batch)
+}
+
+async function undoRevoke(ids: Uint8Array[]): Promise<void> {
+  const batch = viewing.value
+  if (!batch) return
+  await revocations.undo(batch, ids)
+  await loadView(batch)
+}
 </script>
 
 <template>
@@ -226,12 +339,15 @@ async function confirmDelete(): Promise<void> {
           :sources="sources"
           :form="form"
           :issuer="issuer"
-          :sign-in="capabilities.signIn"
+          :block="block"
           :busy="busy"
           :problem="problem"
+          :offer-without-image="offerWithoutImage"
           :issue-blocked="access.issueReason"
           @issue="issue"
           @test="testExport"
+          @without-image="issueWithoutImage"
+          @copy-to-team="copyToTeam"
         />
         <div class="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
           <RunProgress
@@ -263,9 +379,13 @@ async function confirmDelete(): Promise<void> {
           :busy="busy"
           :active-id="activeId"
           :can-delete="access.canIssue"
+          :revoked="revocations.counts.value"
+          :can-revoke="revocations.canRevoke()"
           @download="openAgain"
           @csv="batchCsv"
           @delete="(batch) => (deleting = batch)"
+          @certificates="openCertificates"
+          @revoke="(batch) => (revoking = { batch, picked: null })"
         />
       </div>
     </template>
@@ -275,6 +395,20 @@ async function confirmDelete(): Promise<void> {
     v-model:open="againOpen"
     :verifiable="againBatch?.kind === 'verifiable'"
     @confirm="downloadAgain"
+  />
+  <BatchCertificatesDialog
+    v-model:open="viewOpen"
+    :title="viewTitle"
+    :view="view"
+    :failure="viewFailure"
+    :can-revoke="revocations.canRevoke()"
+    :undo="undoRevoke"
+    @revoke="revokePicked"
+  />
+  <RevokeDialog
+    v-model:open="revokeOpen"
+    :count="revoking?.picked ? revoking.picked.length : null"
+    :confirm="confirmRevoke"
   />
   <ConfirmDialog
     v-model:open="deleteOpen"

@@ -7,6 +7,7 @@ import type { IssueSources } from '@/composables/issue/issue-sources.ts'
 import type { IssuerKey } from '@/composables/issue/useIssuerKey.ts'
 import { isoDay, plural } from '@/lib/format.ts'
 import { readiness } from '@/lib/issue/readiness.ts'
+import type { VerifiableBlock } from '@/lib/signing/gate.ts'
 import FileNameField from './FileNameField.vue'
 import FormatPicker from './FormatPicker.vue'
 import ReadinessNotice from './ReadinessNotice.vue'
@@ -19,15 +20,18 @@ const props = defineProps<{
   sources: IssueSources
   form: IssueForm
   issuer: IssuerKey | null
-  signIn: boolean
+  /** Why certificates will be plain; null when they are verifiable. */
+  block: VerifiableBlock | null
   /** A run is on, or about to start. */
   busy: boolean
   /** Why the last action did not start. */
   problem: string | null
+  /** The problem goes away with the verify page image off: offer that. */
+  offerWithoutImage?: boolean
   /** Why this person cannot issue here (team editors and viewers). Null: they can. */
   issueBlocked?: string | null
 }>()
-const emit = defineEmits<{ issue: []; test: [] }>()
+const emit = defineEmits<{ issue: []; test: []; withoutImage: []; copyToTeam: [] }>()
 
 // The objects live as long as the page, so their refs can be used directly.
 const { designs, lists, designId, listId, rows, labelOf, loadingRows, selection } = props.sources
@@ -38,6 +42,8 @@ const {
   endsOn,
   endDate,
   showImage,
+  fontsShared,
+  needsFontTick,
   verifiable,
   extension,
   example,
@@ -127,11 +133,14 @@ const issueLabel = computed(() => `Issue ${plural(ready.value, 'certificate')}`)
       v-model:ends-on="endsOn"
       v-model:end-date="endDate"
       v-model:show-image="showImage"
+      v-model:fonts-shared="fontsShared"
       :signed-by="verifiable && issuer ? issuer.signedBy : null"
-      :sign-in="signIn"
+      :block="verifiable ? null : block"
+      :needs-font-tick="needsFontTick"
       :end-date-error="endDateError"
       :min="isoDay()"
       :disabled="busy"
+      @copy-to-team="emit('copyToTeam')"
     />
 
     <p
@@ -160,7 +169,18 @@ const issueLabel = computed(() => `Issue ${plural(ready.value, 'certificate')}`)
       or the desktop app save it straight to disk.
     </p>
 
-    <p v-if="problem" class="text-sm text-bad" role="alert">{{ problem }}</p>
+    <div v-if="problem" class="flex flex-col items-start gap-2">
+      <p class="text-sm text-bad" role="alert">{{ problem }}</p>
+      <Button
+        v-if="offerWithoutImage && verifiable && showImage"
+        variant="outline"
+        size="sm"
+        :disabled="busy"
+        @click="emit('withoutImage')"
+      >
+        Issue without the image
+      </Button>
+    </div>
     <p
       v-if="issueBlocked"
       class="flex gap-2.5 rounded-[10px] bg-info-soft px-3.5 py-3 text-sm text-info"

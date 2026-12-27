@@ -70,7 +70,7 @@ describe('FileNameField', () => {
 
 describe('SigningOptions', () => {
   const props = {
-    signIn: true,
+    block: 'signed-out' as const,
     endDateError: null,
     min: '2027-03-28',
     endsOn: false,
@@ -94,6 +94,7 @@ describe('SigningOptions', () => {
           organisation: 'Riverside Institute',
           domain: 'riverside.edu',
         },
+        block: null,
         endsOn: true,
         endDateError: 'The end date is before today.',
       },
@@ -103,6 +104,23 @@ describe('SigningOptions', () => {
     expect(wrapper.text()).toContain('Show the certificate image on the verify page')
     expect(wrapper.get('input[type=date]').attributes('aria-invalid')).toBe('true')
     expect(wrapper.get('[role=alert]').text()).toBe('The end date is before today.')
+    expect(wrapper.text()).not.toContain('I may share the uploaded fonts')
+    await wrapper.setProps({ needsFontTick: true })
+    expect(wrapper.text()).toContain('I may share the uploaded fonts')
+  })
+
+  it('points personal projects to a team and links key setup', async () => {
+    wrapper = mount(SigningOptions, {
+      props: { ...props, signedBy: null, block: 'personal' },
+      global: { stubs: { RouterLink: { template: '<a href="/signing"><slot /></a>' } } },
+    })
+    expect(wrapper.text()).toContain('Verifiable certificates are issued by a team.')
+    await button('Copy to team').trigger('click')
+    expect(wrapper.emitted('copyToTeam')).toHaveLength(1)
+    await wrapper.setProps({ block: 'no-key' })
+    expect(wrapper.get('a').text()).toBe('Set up signing')
+    await wrapper.setProps({ block: 'unsupported' })
+    expect(wrapper.text()).toContain('Use a current Chrome, Edge, Firefox or Safari')
   })
 })
 

@@ -241,11 +241,35 @@ describe('IssuePage', () => {
     await close?.()
     detach?.()
 
-    const { data, project } = await visit({ signedIn: true, key })
+    // A personal project stays plain and points to a team.
+    await visit({ signedIn: true, key })
+    expect(text()).not.toContain('Signed by')
+    expect(text()).toContain('Verifiable certificates are issued by a team.')
+    expect(button('Copy to team')).toBeTruthy()
+    wrapper!.unmount()
+    wrapper = null
+    await close?.()
+    detach?.()
+
+    // Team editors never see the option.
+    await visit({ signedIn: true, key, teamRole: 'editor' })
+    expect(text()).not.toContain('Signed by')
+    expect(text()).toContain('Only owners and admins issue verifiable certificates in a team.')
+    wrapper!.unmount()
+    wrapper = null
+    await close?.()
+    detach?.()
+
+    const { data, project } = await visit({ signedIn: true, key, teamRole: 'owner' })
     expect(text()).toContain('Signed by Meera Kapoor for Riverside Institute')
     expect(text()).toContain('Show the certificate image on the verify page')
     expect(text()).toContain('It gives the same signatures.')
+    // The image needs the directory; this page has none, so it offers to go without.
     await click('Issue 3 certificates')
+    expect(wrapper!.get('[role=alert]').text()).toBe(
+      'The verify page image needs the CertiNova directory.',
+    )
+    await click('Issue without the image')
     await finished()
     const [batch] = await data.batches.list(project.id)
     expect(batch).toMatchObject({ kind: 'verifiable', status: 'issued' })

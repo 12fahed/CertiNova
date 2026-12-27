@@ -89,11 +89,20 @@ export function verifySignedRecord(
   if (!bytesEqual(decoded.value.keyId, deriveKeyId(publicKey))) {
     return fail(ErrorCode.KeyIdMismatch, 'record was not issued with this key')
   }
-  let valid: boolean
+  return verifyEd25519(signature, signingMessage(cbor), publicKey)
+    ? ok(decoded.value)
+    : fail(ErrorCode.SignatureInvalid, 'signature does not verify')
+}
+
+// Strict RFC 8032 verification (not ZIP-215). False for any malformed input.
+export function verifyEd25519(
+  signature: Uint8Array,
+  message: Uint8Array,
+  publicKey: Uint8Array,
+): boolean {
   try {
-    valid = edReady().verify(signature, signingMessage(cbor), publicKey, { zip215: false })
+    return edReady().verify(signature, message, publicKey, { zip215: false })
   } catch {
-    valid = false
+    return false
   }
-  return valid ? ok(decoded.value) : fail(ErrorCode.SignatureInvalid, 'signature does not verify')
 }

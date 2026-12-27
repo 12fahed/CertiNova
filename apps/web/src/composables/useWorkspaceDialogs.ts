@@ -52,3 +52,8 @@ export function useWorkspaceDialogs(): WorkspaceDialogs {
   if (!dialogs) throw new Error('useWorkspaceDialogs() needs an open database')
   return dialogs
 }
+
+/** Null outside a session, e.g. in tests that mount one page. */
+export function useOptionalWorkspaceDialogs(): WorkspaceDialogs | null {
+  return inject(key, null)
+}

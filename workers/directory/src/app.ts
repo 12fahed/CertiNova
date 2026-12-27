@@ -1,6 +1,62 @@
 import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { HTTPException } from 'hono/http-exception'
+import { ApiError, ErrorCode, errorBody } from './errors.ts'
 import type { Bindings } from './bindings.ts'
+import type { Deps } from './deps.ts'
+import type { AppEnv } from './env.ts'
+import { publicRoutes } from './routes/public.ts'
+import { teamRoutes } from './routes/team.ts'
 
-export const app = new Hono<{ Bindings: Bindings }>()
+const EXPOSED = ['ETag', 'Retry-After', 'X-Revocation-Sequence']
 
-app.get('/health', (c) => c.json({ status: 'ok' }))
+export function createApp(resolveDeps: (env: Bindings) => Deps): Hono<AppEnv> {
+  const app = new Hono<AppEnv>()
+
+  app.use('*', async (c, next) => {
+    const started = Date.now()
+    c.set('deps', resolveDeps(c.env))
+    await next()
+    c.get('deps').log.info('request', {
+      method: c.req.method,
+      route: c.req.routePath,
+      status: c.res.status,
+      ms: Date.now() - started,
+    })
+  })
+
+  // Public data may be read from any origin; account routes only from our apps.
+  const anyOrigin = cors({ origin: '*', allowMethods: ['GET', 'HEAD'], exposeHeaders: EXPOSED })
+  app.use('/v1/keys/*', anyOrigin)
+  app.use('/v1/designs/*', anyOrigin)
+  app.use('/v1/directory-key', anyOrigin)
+  const ourApps = cors({
+    origin: (origin, c) =>
+      (c.get('deps') as Deps).config.allowedOrigins.includes(origin) ? origin : null,
+    allowMethods: ['GET', 'POST', 'DELETE'],
+    allowHeaders: ['Authorization', 'Content-Type', 'X-CertiNova-Font-Licence'],
+    exposeHeaders: EXPOSED,
+    maxAge: 600,
+  })
+  app.use('/v1/teams/*', ourApps)
+  app.use('/v1/reports', ourApps)
+
+  app.get('/health', (c) => c.json({ status: 'ok' }))
+  publicRoutes(app)
+  teamRoutes(app)
+
+  app.notFound((c) => c.json(errorBody(ErrorCode.NotFound, 'no such route'), 404))
+
+  app.onError((error, c) => {
+    if (error instanceof ApiError) {
+      return c.json(errorBody(error.code, error.message), error.status, error.headers)
+    }
+    if (error instanceof HTTPException) {
+      return c.json(errorBody(ErrorCode.BadRequest, error.message), error.status)
+    }
+    c.get('deps')?.log.error('unhandled_error', { name: error.name, route: c.req.routePath })
+    return c.json(errorBody(ErrorCode.Internal, 'something went wrong'), 500)
+  })
+
+  return app
+}

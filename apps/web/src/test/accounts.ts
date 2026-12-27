@@ -52,6 +52,7 @@ export function fakeAccounts(
     copyProject: vi.fn(),
     liveLocks: vi.fn(async () => new Map()),
     setDisplayName: vi.fn(async () => undefined),
+    accessToken: vi.fn(async () => (auth.user.value ? 'test-session' : null)),
     ...parts.extra,
   } as unknown as Accounts
   const host = createAccountsHost(async () => accounts, options)
