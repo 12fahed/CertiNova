@@ -7,6 +7,7 @@ import { MIGRATIONS, SCHEMA_VERSION, type Migration } from './migrations.ts'
 const TABLES = [
   'asset_blobs',
   'assets',
+  'batch_photos',
   'batch_rows',
   'batches',
   'design_versions',
@@ -69,7 +70,7 @@ describe('migrate', () => {
       INSERT INTO recipient_lists VALUES ('${list}', '${project}', 'L', '["name"]', 1, 2, NULL);
       INSERT INTO recipient_rows VALUES ('0190a000-0000-7000-8000-000000000004', '${list}', 0, '{"name":"Ada"}');
     `)
-    expect(await migrate(db)).toEqual({ from: 1, to: 2 })
+    expect(await migrate(db)).toEqual({ from: 1, to: SCHEMA_VERSION })
     const { data } = await openDeviceDatabase(db)
     expect(await data.recipients.getList(list)).toEqual({
       id: list,
@@ -86,6 +87,29 @@ describe('migrate', () => {
     })
     expect((await data.recipients.rows(list))[0]?.values).toEqual({ name: 'Ada' })
     expect(await data.recipients.photos(list)).toEqual([])
+    expect((await db.all('PRAGMA foreign_key_check')).length).toBe(0)
+    await db.close()
+  })
+
+  it('keeps batches when it adds batch photos and options (2 → 3)', async () => {
+    const db = openNodeDriver()
+    await migrate(
+      db,
+      MIGRATIONS.filter((m) => m.version <= 2),
+    )
+    const ws = '0190a000-0000-7000-8000-000000000001'
+    const project = '0190a000-0000-7000-8000-000000000002'
+    const batch = '0190a000-0000-7000-8000-000000000003'
+    await db.exec(`
+      INSERT INTO workspaces VALUES ('${ws}', 'W', 1, 1);
+      INSERT INTO projects VALUES ('${project}', '${ws}', NULL, 'P', 1, 1);
+      INSERT INTO batches (id, project_id, kind, status, row_count, created_at, updated_at)
+        VALUES ('${batch}', '${project}', 'plain', 'issued', 0, 1, 1);
+    `)
+    expect(await migrate(db)).toEqual({ from: 2, to: 3 })
+    const { data } = await openDeviceDatabase(db)
+    expect(await data.batches.get(batch)).toMatchObject({ status: 'issued', options: null })
+    expect(await data.batches.photos(batch)).toEqual([])
     expect((await db.all('PRAGMA foreign_key_check')).length).toBe(0)
     await db.close()
   })

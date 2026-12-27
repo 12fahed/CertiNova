@@ -3,6 +3,7 @@ import type {
   AssetKind,
   Batch,
   BatchKind,
+  BatchPhoto,
   BatchRow,
   BatchRowInput,
   BatchStatus,
@@ -142,8 +143,9 @@ export interface BatchesRepository {
   list(projectId: string): Promise<Batch[]>
   get(id: string): Promise<Batch | null>
   /**
-   * Creates the batch. With `designId`, it first snapshots the design (reason `issue`)
-   * and links the batch to that version, in the same transaction.
+   * Creates the batch. With `designId`, it links the batch to the design's newest version when
+   * that version holds the current document, or else snapshots the design (reason `issue`), in
+   * the same transaction.
    */
   create(input: {
     projectId: string
@@ -153,10 +155,19 @@ export interface BatchesRepository {
     recipientListId?: string | null
     keyId?: string | null
     rows?: BatchRowInput[]
+    /** Recipient photos the rows use. The batch keeps a reference to each: see `photos`. */
+    photoIds?: string[]
+    /** Stored as JSON and returned as `Batch.options`. */
+    options?: JsonValue | null
   }): Promise<Batch>
-  addRows(batchId: string, rows: BatchRowInput[]): Promise<Batch>
+  /** `photoIds` as in `create`. A file key the batch already holds keeps its first photo. */
+  addRows(batchId: string, rows: BatchRowInput[], photoIds?: string[]): Promise<Batch>
   setStatus(batchId: string, status: BatchStatus): Promise<Batch>
   rows(batchId: string, page?: Page): Promise<BatchRow[]>
+  /** The photos the batch keeps, ordered by file key, without bytes. */
+  photos(batchId: string): Promise<BatchPhoto[]>
+  photoBytes(batchId: string, fileKey: string): Promise<Uint8Array>
+  /** Deletes the batch with its rows and photo references, and frees bytes nothing else uses. */
   delete(id: string): Promise<void>
 }
 
@@ -236,7 +247,17 @@ export const DATA_SOURCE_METHODS = {
     'deletePhotos',
     'photosByKeys',
   ],
-  batches: ['list', 'get', 'create', 'addRows', 'setStatus', 'rows', 'delete'],
+  batches: [
+    'list',
+    'get',
+    'create',
+    'addRows',
+    'setStatus',
+    'rows',
+    'photos',
+    'photoBytes',
+    'delete',
+  ],
   keys: ['list', 'get', 'create', 'rename', 'delete'],
   settings: ['get', 'set', 'delete', 'list'],
   outbox: ['enqueue', 'due', 'retryLater', 'remove', 'count'],

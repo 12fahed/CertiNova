@@ -57,7 +57,8 @@ async function fill(db: TestDatabase) {
     image('Ada.png', new Uint8Array([137, 80, 78, 71, 1, 2, 3])),
     image('Grace.png', new Uint8Array([137, 80, 78, 71, 9])),
   ])
-  await db.data.batches.create({
+  const photos = await db.data.recipients.photos(list.id)
+  const batch = await db.data.batches.create({
     projectId: project.id,
     kind: 'verifiable',
     designId: design.id,
@@ -66,11 +67,13 @@ async function fill(db: TestDatabase) {
     rows: [
       { values: { name: 'Ada' }, record: new Uint8Array([1]), signature: new Uint8Array([2]) },
     ],
+    photoIds: photos.filter((photo) => photo.fileName === 'Ada.png').map((photo) => photo.id),
+    options: { projectTitle: 'Hackathon', issueDate: 1_800_000_000_000, expiryDate: null },
   })
   await db.data.settings.set('recipients.retentionDays', 30, workspace.id)
   await db.data.settings.set('install.id', 'global-only')
   await db.data.outbox.enqueue('app_opened', {})
-  return { workspace, asset, list }
+  return { workspace, asset, list, batch }
 }
 
 async function dump(db: TestDatabase, workspaceId: string) {
@@ -96,9 +99,18 @@ function editJson(archive: Uint8Array, entry: string, edit: (value: never) => un
   })
 }
 
+/** Drops the batches' options column, which schema 3 added. */
+function withoutBatchOptions(files: Record<string, Uint8Array>): void {
+  const batches = JSON.parse(strFromU8(files['data/batches.json']!))
+  files['data/batches.json'] = strToU8(
+    JSON.stringify(batches.map(({ options: _, ...row }: Record<string, unknown>) => row)),
+  )
+}
+
 /** Rewrites a current backup the way schema 1 wrote it. */
 function toSchema1(archive: Uint8Array): Uint8Array {
   return rezip(archive, (files) => {
+    withoutBatchOptions(files)
     const manifest = JSON.parse(strFromU8(files['manifest.json']!))
     const assets = JSON.parse(strFromU8(files['data/assets.json']!)) as { sha256: string }[]
     const keep = new Set(assets.map((asset) => `blobs/${asset.sha256}`))
@@ -106,7 +118,9 @@ function toSchema1(archive: Uint8Array): Uint8Array {
       if (name.startsWith('blobs/') && !keep.has(name)) delete files[name]
     }
     delete files['data/recipient_photos.json']
+    delete files['data/batch_photos.json']
     delete manifest.counts.recipient_photos
+    delete manifest.counts.batch_photos
     manifest.counts.blobs = keep.size
     manifest.schemaVersion = 1
     files['manifest.json'] = strToU8(JSON.stringify(manifest))
@@ -134,7 +148,7 @@ describe('backup', () => {
       counts: {
         workspaces: 1,
         folders: 2,
-        design_versions: 2,
+        design_versions: 1,
         recipient_rows: 2,
         recipient_photos: 2,
         blobs: 2,
@@ -151,6 +165,12 @@ describe('backup', () => {
     expect(lists[0]).toMatchObject({
       field_map: { name: 'recipient', photo: null },
       source: { kind: 'csv', name: 'people.csv' },
+    })
+    const batches = JSON.parse(strFromU8(files['data/batches.json']!))
+    expect(batches[0].options).toEqual({
+      projectTitle: 'Hackathon',
+      issueDate: 1_800_000_000_000,
+      expiryDate: null,
     })
     expect(Object.keys(files).filter((name) => name.startsWith('blobs/'))).toHaveLength(2)
   })
@@ -172,6 +192,40 @@ describe('backup', () => {
     expect(await target.data.recipients.getList(list.id)).toEqual(
       await source.data.recipients.getList(list.id),
     )
+    await target.driver.close()
+  })
+
+  it('keeps batch photos whose list photo was deleted before the backup', async () => {
+    const { workspace, list, batch } = await fill(source)
+    const [ada] = await source.data.recipients.photos(list.id)
+    await source.data.recipients.deletePhotos([ada!.id])
+    const archive = await source.local.backup.exportWorkspace(workspace.id)
+    expect(JSON.parse(strFromU8(unzipSync(archive)['data/batch_photos.json']!))).toHaveLength(1)
+    const target = await setup()
+    await target.local.backup.importWorkspace(archive)
+    const [kept] = await target.data.batches.photos(batch.id)
+    expect(kept).toMatchObject({ fileName: 'Ada.png', width: 4, height: 3 })
+    expect(await target.data.batches.photoBytes(batch.id, kept!.fileKey)).toEqual(
+      new Uint8Array([137, 80, 78, 71, 1, 2, 3]),
+    )
+    await target.driver.close()
+  })
+
+  it('imports a backup from schema 2, before batch photos and options', async () => {
+    const { workspace, batch } = await fill(source)
+    const old = rezip(await source.local.backup.exportWorkspace(workspace.id), (files) => {
+      withoutBatchOptions(files)
+      const manifest = JSON.parse(strFromU8(files['manifest.json']!))
+      delete files['data/batch_photos.json']
+      delete manifest.counts.batch_photos
+      manifest.schemaVersion = 2
+      files['manifest.json'] = strToU8(JSON.stringify(manifest))
+    })
+    const target = await setup()
+    const result = await target.local.backup.importWorkspace(old)
+    expect(result.counts).toMatchObject({ batch_photos: 0, recipient_photos: 2 })
+    expect(await target.data.batches.photos(batch.id)).toEqual([])
+    expect((await target.data.batches.get(batch.id))?.options).toBeNull()
     await target.driver.close()
   })
 

@@ -1,6 +1,7 @@
 import { invalid } from '../errors.ts'
 import type { SqlExecutor } from '../sql/driver.ts'
 import type { Context } from '../sqlite/context.ts'
+import { deleteBatchPhotos } from '../sqlite/batches.ts'
 import { deleteListPhotos } from '../sqlite/recipients.ts'
 import { readSetting } from '../sqlite/settings.ts'
 import { requireWorkspace } from '../sqlite/workspaces.ts'
@@ -81,6 +82,7 @@ export function createRetentionService(db: SqlExecutor, ctx: Context): Retention
             result.batchRows += (
               await tx.run('DELETE FROM batch_rows WHERE batch_id = ?', [id])
             ).changes
+            await deleteBatchPhotos(tx, id)
             await tx.run('UPDATE batches SET purged_at = ? WHERE id = ?', [now, id])
             result.batches++
           }

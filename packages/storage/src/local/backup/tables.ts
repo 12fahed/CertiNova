@@ -34,6 +34,7 @@ export type TableName =
   | 'recipient_photos'
   | 'batches'
   | 'batch_rows'
+  | 'batch_photos'
   | 'settings'
 
 const id: ColumnSpec = { name: 'id', type: 'id' }
@@ -48,6 +49,10 @@ const inProjects = 'project_id IN (SELECT id FROM projects WHERE workspace_id = 
 /** Selects rows of the workspace's recipient lists. One `?` for the workspace ID. */
 export const IN_WORKSPACE_LISTS = `list_id IN (SELECT recipient_lists.id FROM recipient_lists
   JOIN projects ON projects.id = recipient_lists.project_id WHERE projects.workspace_id = ?)`
+
+/** Selects rows of the workspace's batches. One `?` for the workspace ID. */
+export const IN_WORKSPACE_BATCHES = `batch_id IN (SELECT batches.id FROM batches
+  JOIN projects ON projects.id = batches.project_id WHERE projects.workspace_id = ?)`
 
 /** Every table in a backup, in insert order. Global tables (outbox, global settings) stay out. */
 export const BACKUP_TABLES: readonly TableSpec[] = [
@@ -179,6 +184,7 @@ export const BACKUP_TABLES: readonly TableSpec[] = [
       createdAt,
       updatedAt,
       { name: 'purged_at', type: 'int', nullable: true },
+      { name: 'options', type: 'json', nullable: true, since: 3, fallback: null },
     ],
     where: inProjects,
   },
@@ -192,8 +198,22 @@ export const BACKUP_TABLES: readonly TableSpec[] = [
       { name: 'record', type: 'blob', nullable: true },
       { name: 'signature', type: 'blob', nullable: true },
     ],
-    where: `batch_id IN (SELECT batches.id FROM batches JOIN projects ON projects.id = batches.project_id
-      WHERE projects.workspace_id = ?)`,
+    where: IN_WORKSPACE_BATCHES,
+  },
+  {
+    name: 'batch_photos',
+    since: 3,
+    columns: [
+      { name: 'batch_id', type: 'ref', refs: 'batches' },
+      { name: 'file_key', type: 'text' },
+      { name: 'file_name', type: 'text' },
+      { name: 'mime', type: 'text' },
+      { name: 'size', type: 'int' },
+      { name: 'width', type: 'int' },
+      { name: 'height', type: 'int' },
+      { name: 'sha256', type: 'sha256' },
+    ],
+    where: IN_WORKSPACE_BATCHES,
   },
   {
     name: 'settings',

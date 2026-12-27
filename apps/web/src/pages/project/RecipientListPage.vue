@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute } from 'vue-router'
-import { Plus, Search, Trash2, Upload } from '@lucide/vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { Award, Plus, Search, Trash2, Upload } from '@lucide/vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import NameDialog from '@/components/common/NameDialog.vue'
 import ChecksPanel from '@/components/recipients/ChecksPanel.vue'
@@ -25,11 +25,13 @@ import {
   visibleRows,
   type RowFilter,
 } from '@/lib/recipients/list-model.ts'
+import { setIssueSelection } from '@/lib/issue/selection.ts'
 import { createPhotoUrls } from '@/lib/recipients/photo-urls.ts'
 import { cn } from '@/lib/utils.ts'
 
 /** `/projects/:projectId/recipients/:listId`: match columns, check and fix rows, add photos. */
 const route = useRoute()
+const router = useRouter()
 const session = useSession()
 const desktop = useMediaQuery(DESKTOP_QUERY)
 const projectId = String(route.params['projectId'] ?? '')
@@ -205,6 +207,14 @@ async function submitImport(choice: ImportChoice): Promise<void> {
   selected.value = new Set()
 }
 
+function issueSelected(): void {
+  setIssueSelection(listId, selected.value)
+  void router.push({
+    path: `/projects/${projectId}/issue`,
+    query: { list: listId, rows: 'selected' },
+  })
+}
+
 async function addRow(): Promise<void> {
   filter.value = 'all'
   query.value = ''
@@ -320,6 +330,10 @@ async function addFieldColumn(field: string): Promise<void> {
         >
           <Trash2 aria-hidden="true" />
           Delete {{ plural(selected.size, 'row') }}
+        </Button>
+        <Button v-if="selected.size > 0" variant="outline" @click="issueSelected">
+          <Award aria-hidden="true" />
+          Issue {{ plural(selected.size, 'row') }}
         </Button>
         <label
           class="ml-auto flex h-10 min-w-0 flex-[0_1_260px] items-center gap-2 rounded-lg border border-input bg-surface px-3 text-muted-foreground"

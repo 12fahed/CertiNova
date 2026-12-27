@@ -73,6 +73,28 @@ export async function snapshotDesign(
   return requireSummary(tx, id)
 }
 
+/**
+ * The version a batch should use: the newest one when it holds the design's current document,
+ * whatever its reason, or else a new `issue` snapshot. Run inside a transaction.
+ */
+export async function versionForIssue(
+  tx: SqlExecutor,
+  ctx: Context,
+  designId: string,
+): Promise<string> {
+  const row = await tx.get<{ id: string | null; same: number | null }>(
+    `SELECT latest.id, latest.document = designs.document AS same
+     FROM designs
+     LEFT JOIN (SELECT id, document FROM design_versions WHERE design_id = ?1
+                ORDER BY number DESC LIMIT 1) AS latest ON 1
+     WHERE designs.id = ?1`,
+    [designId],
+  )
+  if (!row) throw notFound('Design', designId)
+  if (row.id !== null && row.same === 1) return row.id
+  return (await snapshotDesign(tx, ctx, designId, 'issue')).id
+}
+
 export async function pruneVersions(tx: SqlExecutor, designId: string): Promise<void> {
   await tx.run(
     `DELETE FROM design_versions

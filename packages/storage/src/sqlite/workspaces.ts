@@ -22,10 +22,11 @@ export async function requireWorkspace(db: SqlExecutor, id: string): Promise<Wor
 }
 
 const UNUSED_BLOB = `NOT EXISTS (SELECT 1 FROM assets WHERE assets.sha256 = asset_blobs.sha256)
-  AND NOT EXISTS (SELECT 1 FROM recipient_photos WHERE recipient_photos.sha256 = asset_blobs.sha256)`
+  AND NOT EXISTS (SELECT 1 FROM recipient_photos WHERE recipient_photos.sha256 = asset_blobs.sha256)
+  AND NOT EXISTS (SELECT 1 FROM batch_photos WHERE batch_photos.sha256 = asset_blobs.sha256)`
 
 /**
- * Removes blobs that no asset and no recipient photo uses any more.
+ * Removes blobs that no asset, recipient photo or batch photo uses any more.
  * With `candidates`, only those hashes are checked.
  */
 export async function collectUnusedBlobs(
