@@ -28,7 +28,8 @@ import type {
   Workspace,
 } from './types.ts'
 
-// Backend-agnostic: the device (SQLite) adapter implements it now, the team (Supabase) adapter later.
+// Backend-agnostic: the device (SQLite) adapter implements all of it, the team (Supabase) adapter
+// the workspace content (`WorkspaceContent`).
 // Every method is async and takes and returns plain, structured-clone-safe objects.
 
 export interface WorkspacesRepository {
@@ -204,8 +205,11 @@ export interface OutboxRepository {
   count(): Promise<number>
 }
 
-export interface DataSource {
-  workspaces: WorkspacesRepository
+/**
+ * The repositories of one workspace's content. Personal (SQLite) and team (Supabase) workspaces
+ * both have them; the team adapter implements only this part.
+ */
+export interface WorkspaceContent {
   folders: FoldersRepository
   projects: ProjectsRepository
   designs: DesignsRepository
@@ -215,6 +219,11 @@ export interface DataSource {
   batches: BatchesRepository
   keys: KeysRepository
   settings: SettingsRepository
+}
+
+/** What the app uses: workspace content, plus the workspace list and the device's outbox. */
+export interface DataSource extends WorkspaceContent {
+  workspaces: WorkspacesRepository
   outbox: OutboxRepository
 }
 

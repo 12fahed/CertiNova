@@ -1,12 +1,13 @@
 # @certinova/storage
 
-Data on the device for personal workspaces (ADR [001](../../docs/adr/001-build-local-first.md), [016](../../docs/adr/016-online-team-workspaces.md)): the SQLite schema, migrations, repositories, backup and the retention rule.
+Data for both kinds of workspace (ADR [001](../../docs/adr/001-build-local-first.md), [016](../../docs/adr/016-online-team-workspaces.md)): personal workspaces in SQLite on the device (schema, migrations, repositories, backup and the retention rule), and team workspaces in Supabase (see [Team workspaces](#team-workspaces)).
 
-| Entry                     | Runs in             | Use                                                                          |
-| ------------------------- | ------------------- | ---------------------------------------------------------------------------- |
-| `@certinova/storage/web`  | Browser main thread | `openLocalDatabase()`: SQLite WASM on OPFS in a worker                       |
-| `@certinova/storage`      | Anywhere            | Types, `DataSource` interfaces, SQLite repositories, migrations, backup code |
-| `@certinova/storage/node` | Node                | `openNodeDriver()` on `node:sqlite`, for tests and scripts                   |
+| Entry                         | Runs in             | Use                                                                          |
+| ----------------------------- | ------------------- | ---------------------------------------------------------------------------- |
+| `@certinova/storage/web`      | Browser main thread | `openLocalDatabase()`: SQLite WASM on OPFS in a worker                       |
+| `@certinova/storage`          | Anywhere            | Types, `DataSource` interfaces, SQLite repositories, migrations, backup code |
+| `@certinova/storage/node`     | Node                | `openNodeDriver()` on `node:sqlite`, for tests and scripts                   |
+| `@certinova/storage/supabase` | Browser main thread | Team adapter, teams, members, invites, locks, change feed, auth              |
 
 ## Open the database in the web app
 
@@ -68,7 +69,7 @@ Options: `filename`, `requestPersistence` (default `true`: calls `navigator.stor
 
 - Keep the result in a `shallowRef` (or `markRaw` it). `data` and `local` are frozen plain objects of async functions.
 - Pass plain data. Arguments are copied with structured clone, and a Vue reactive proxy cannot be cloned: use `toRaw()` or a plain copy. A failed clone rejects with code `invalid`.
-- Errors are `StorageError` with a `code`: `not-found`, `invalid`, `conflict`, `closed`, `lock-lost`, `backup-invalid`, `backup-too-large`, `backup-unsupported`, `internal`.
+- Errors are `StorageError` with a `code`: `not-found`, `invalid`, `conflict`, `closed`, `lock-lost`, `backup-invalid`, `backup-too-large`, `backup-unsupported`, `internal`. Team workspaces add `unauthenticated`, `forbidden`, `limit`, `locked`, `design-lock-lost`, `offline` and `unsupported`.
 - One call is one message to the worker. Use the bulk methods (`createList` with `rows`, `replaceRows`, `appendRows`, `batches.create` with `rows`, `addRows`) instead of loops.
 
 ## Data API
@@ -165,11 +166,61 @@ Designs, versions, assets and settings are never purged.
 
 Migrations live in `src/schema/migrations.ts`, append only. `migrate()` turns on foreign keys and runs each pending migration in its own transaction, tracked with `PRAGMA user_version`. A database from a newer app is refused (`schema-too-new`).
 
+## Team workspaces
+
+`@certinova/storage/supabase` implements the content repositories (`WorkspaceContent`: everything in `DataSource` except `workspaces` and `outbox`) on Supabase, scoped to one team. The schema, roles, limits and RPCs are in [`supabase/README.md`](../../supabase/README.md). The client stays on the main thread.
+
+```ts
+import { createWorkspaceRouter } from '@certinova/storage'
+import { createTeamAuth, createTeamClient, createTeamServices } from '@certinova/storage/supabase'
+
+const client = createTeamClient({ url, anonKey })
+const auth = createTeamAuth(client) // auth.user: Signal<AuthUser | null>
+const services = createTeamServices(client) // teams, members, invites, limits, locks, changes
+
+const data = createWorkspaceRouter({
+  local: result.data, // from openLocalDatabase()
+  teams: () => (auth.user.value ? services.directory : null),
+  current: () => currentWorkspaceId,
+})
+```
+
+`createWorkspaceRouter` returns one `DataSource`:
+
+- `workspaces.list()` merges personal workspaces (`kind: 'personal'`) with the user's teams (`kind: 'team'`, with `role`). When the server cannot be reached, it keeps the teams it last saw. Call it before using a team's ID: that is how the router learns which IDs are teams.
+- Calls that name a workspace (`folders.list`, `projects.create`, `assets.list`, `settings.get(key, workspaceId)` and so on) go to that workspace. Calls by entity ID go to the current workspace. Settings without a workspace are global and stay on the device. `outbox` and `workspaces.create` are always local; teams are created with `services.teams.create`.
+- `content(workspaceId)` returns the repositories for one workspace, and `kindOf(workspaceId)` says which kind it is.
+- A team call while signed out fails with `unauthenticated`.
+
+Services around the content:
+
+| Service   | Methods                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------- |
+| `teams`   | `list()`, `create(name)`, `rename(id, name)`, `delete(id)` (removes the files first)                             |
+| `members` | `list(teamId)` (with name and email), `setRole`, `remove`, `leave`, `transferOwnership`                          |
+| `invites` | `create(teamId, role)` (the token is returned once), `listPending(teamId)`, `revoke`, `preview(token)`, `accept` |
+| `limits`  | `limits()`, `usage(teamId)`                                                                                      |
+| `locks`   | `get`, `acquire`, `renew`, `release`, `break`. `LockKeeper` renews every 30 seconds and reports a lost lock      |
+| `changes` | `subscribe(teamId, listener)` for row changes over Realtime, and `status`: `online`, `connecting`, `offline`     |
+
+`copyProjectToTeam(source, projectId, target, teamId, options)` copies a project with its designs and versions, lists with rows, field maps and photos, and the assets its designs use. Batches stay behind. Every ID is new. It checks the team's limits first, reports progress and deletes what it made if it fails.
+
+Errors are `StorageError`s. `reason` holds the database key (for example `member_limit`, `team_limit`, `design_locked`) or `auth:<code>` for auth errors, and `detail` holds the database detail.
+
+Differences from personal workspaces:
+
+- A project or folder with batches cannot be deleted (`conflict`, reason `project_has_batches`).
+- `keys` is empty until P8: `create`, `rename` and `delete` fail with `unsupported`.
+- Global settings (no `workspaceId`) fail with `unsupported`.
+- Creating a batch larger than 1,000 rows or 4 MB takes several requests. If one fails, the batch is deleted.
+- Rows are read in pages of 1,000 (the API's limit).
+
 ## Tests
 
 ```sh
 pnpm --filter @certinova/storage test           # node:sqlite, in-memory
 pnpm --filter @certinova/storage test:browser   # real WASM + OPFS in headless Chromium
+pnpm --filter @certinova/storage test:supabase  # the team adapter against the local Supabase stack
 ```
 
-The browser tests need `pnpm exec playwright install chromium` once.
+The browser tests need `pnpm exec playwright install chromium` once. The Supabase tests need the local stack running with the API, Auth, Storage and Realtime (`pnpm db:start`, then `pnpm db:reset`). They create their own users with the local service key.

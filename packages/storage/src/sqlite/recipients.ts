@@ -182,7 +182,7 @@ export function requireSource(value: unknown): RecipientListSource | null {
   return source
 }
 
-interface PhotoParams {
+export interface PhotoParams {
   key: string
   fileName: string
   mime: string
@@ -191,7 +191,7 @@ interface PhotoParams {
   height: number
 }
 
-function requirePhoto(value: unknown): PhotoParams {
+export function requirePhoto(value: unknown): PhotoParams {
   if (!isRecord(value)) throw invalid('Photo must be an object')
   const fileName = requireText(value['fileName'], 'File name', MAX_FILE_NAME_LENGTH)
   const key = photoFileKey(fileName)

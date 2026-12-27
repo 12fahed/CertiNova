@@ -4,11 +4,20 @@ export type JsonValue =
 /** Epoch milliseconds. */
 export type Timestamp = number
 
+/** `personal`: SQLite on the device. `team`: Supabase, shared with the team's members. */
+export type WorkspaceKind = 'personal' | 'team'
+
+export type TeamRole = 'owner' | 'admin' | 'editor' | 'viewer'
+
 export interface Workspace {
   id: string
   name: string
   createdAt: Timestamp
   updatedAt: Timestamp
+  /** Set by the workspace router. The device database leaves it out: personal. */
+  kind?: WorkspaceKind
+  /** The signed-in user's role, for team workspaces. */
+  role?: TeamRole
 }
 
 export interface Folder {

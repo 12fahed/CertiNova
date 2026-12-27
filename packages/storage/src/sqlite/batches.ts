@@ -105,7 +105,7 @@ async function batchPhotoHashes(tx: SqlExecutor, batchId: string): Promise<strin
   return rows.map((row) => row.sha256)
 }
 
-function requirePhotoIds(value: unknown): string[] {
+export function requirePhotoIds(value: unknown): string[] {
   if (value === undefined) return []
   if (!Array.isArray(value) || value.some((id) => typeof id !== 'string')) {
     throw invalid('Photo IDs must be a list of IDs')
@@ -148,19 +148,19 @@ async function requireBatch(db: SqlExecutor, id: string): Promise<Batch> {
   return toBatch(row)
 }
 
-function requireStatus(status: unknown): BatchStatus {
+export function requireStatus(status: unknown): BatchStatus {
   if (!BATCH_STATUSES.includes(status as BatchStatus)) throw invalid('Unknown batch status')
   return status as BatchStatus
 }
 
-function optionsJson(value: JsonValue | null | undefined): string | null {
+export function optionsJson(value: JsonValue | null | undefined): string | null {
   if (value == null) return null
   const text = toJson(value, 'Batch options')
   if (text.length > MAX_OPTIONS_LENGTH) throw invalid('Batch options are too large')
   return text
 }
 
-function optionalBytes(value: unknown, what: string): Uint8Array | null {
+export function optionalBytes(value: unknown, what: string): Uint8Array | null {
   if (value == null) return null
   if (!(value instanceof Uint8Array)) throw invalid(`${what} must be a Uint8Array`)
   if (value.byteLength > MAX_RECORD_BYTES) throw invalid(`${what} is too large`)
