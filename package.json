@@ -19,6 +19,9 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:test:adapter": "pnpm --filter @certinova/storage test:supabase",
+    "db:types": "supabase gen types typescript --schema public > packages/storage/src/supabase/database.types.ts && prettier --write packages/storage/src/supabase/database.types.ts",
     "prepare": "husky"
   },
   "devDependencies": {
