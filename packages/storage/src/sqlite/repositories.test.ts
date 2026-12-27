@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DATA_SOURCE_METHODS } from '../data-source.ts'
 import { isUuid } from '../ids.ts'
-import { DAY, seed, setup, type TestDatabase } from '../testing/setup.ts'
+import { DAY, START, seed, setup, type TestDatabase } from '../testing/setup.ts'
 import { MAX_DESIGN_VERSIONS } from './design-versions.ts'
 
 let db: TestDatabase
@@ -534,5 +534,58 @@ describe('outbox', () => {
     await db.data.outbox.remove([a.id, b.id])
     expect(await db.data.outbox.count()).toBe(0)
     await expect(db.data.outbox.enqueue('Bad Kind', {})).rejects.toMatchObject({ code: 'invalid' })
+  })
+
+  it('prunes events past the age cap, then all but the newest', async () => {
+    const ids: string[] = []
+    for (let i = 0; i < 5; i++) {
+      ids.push((await db.data.outbox.enqueue('generate', { count: i + 1 })).id)
+      db.clock.advance(DAY)
+    }
+    expect(await db.data.outbox.prune({ before: START + DAY, keep: 10 })).toBe(1)
+    expect(await db.data.outbox.prune({ before: START, keep: 2 })).toBe(2)
+    expect((await db.data.outbox.due({ now: db.clock.now() })).map((e) => e.id)).toEqual(
+      ids.slice(3),
+    )
+    expect(await db.data.outbox.prune({ before: START, keep: 2 })).toBe(0)
+  })
+})
+
+describe('usage', () => {
+  it('creates one random install ID and keeps it', async () => {
+    const first = await db.data.usage.install()
+    expect(first).toEqual({
+      installId: expect.stringMatching(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      ),
+      createdAt: START,
+      noticeShownAt: null,
+      noticeDismissedAt: null,
+      openedDay: null,
+    })
+    db.clock.advance(DAY)
+    expect(await db.data.usage.install()).toEqual(first)
+    const other = await setup()
+    expect((await other.data.usage.install()).installId).not.toBe(first.installId)
+    await other.driver.close()
+  })
+
+  it('keeps the first time the notice was shown and dismissed', async () => {
+    const shown = await db.data.usage.noticeShown()
+    expect(shown.noticeShownAt).toBe(START)
+    db.clock.advance(1000)
+    expect((await db.data.usage.noticeShown()).noticeShownAt).toBe(START)
+    const dismissed = await db.data.usage.dismissNotice()
+    expect(dismissed).toMatchObject({ noticeShownAt: START, noticeDismissedAt: START + 1000 })
+    db.clock.advance(1000)
+    expect((await db.data.usage.dismissNotice()).noticeDismissedAt).toBe(START + 1000)
+  })
+
+  it('claims app_opened once per day', async () => {
+    expect(await db.data.usage.claimAppOpened('2026-01-01')).toBe(true)
+    expect(await db.data.usage.claimAppOpened('2026-01-01')).toBe(false)
+    expect(await db.data.usage.claimAppOpened('2026-01-02')).toBe(true)
+    expect((await db.data.usage.install()).openedDay).toBe('2026-01-02')
+    await expect(db.data.usage.claimAppOpened('today')).rejects.toMatchObject({ code: 'invalid' })
   })
 })

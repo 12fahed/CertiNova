@@ -11,6 +11,7 @@ import { SqliteOutbox } from './outbox.ts'
 import { SqliteProjects } from './projects.ts'
 import { SqliteRecipients } from './recipients.ts'
 import { SqliteSettings } from './settings.ts'
+import { SqliteUsage } from './usage.ts'
 import { SqliteWorkspaces } from './workspaces.ts'
 
 /** The device adapter: every repository on one SQLite driver. Run `migrate()` first. */
@@ -28,5 +29,6 @@ export function createSqliteDataSource(db: SqlExecutor, options: ContextOptions 
     keys: new SqliteKeys(db, ctx),
     settings: new SqliteSettings(db, ctx),
     outbox: new SqliteOutbox(db, ctx),
+    usage: new SqliteUsage(db, ctx),
   }
 }
