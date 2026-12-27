@@ -150,3 +150,81 @@ export interface Stores {
   readonly reports: ReportStore
   readonly salts: SaltStore
 }
+
+/** A usage event as stored (ADR 019). No IP and no IP hash. */
+export interface UsageEventRow {
+  readonly id: string
+  readonly kind: 'generate' | 'app_opened'
+  readonly count: number | null
+  readonly format: string | null
+  readonly platform: string
+  readonly os: string
+  readonly version: string
+  readonly installId: string
+  readonly time: number
+  readonly day: number
+}
+
+export type MetricsDimension = 'platform' | 'os' | 'version' | 'format'
+
+export interface DayTotal {
+  readonly day: number
+  readonly events: number
+  readonly certificates: number
+}
+
+export interface MonthTotal {
+  readonly month: string
+  readonly events: number
+  readonly certificates: number
+}
+
+export interface InstallCount {
+  readonly period: number | string
+  readonly installs: number
+}
+
+export interface SplitTotal {
+  readonly value: string
+  readonly certificates: number
+  readonly events: number
+}
+
+export interface InstallSplit {
+  readonly value: string
+  readonly installs: number
+}
+
+export interface RollupRun {
+  readonly ranAt: number
+  readonly fromDay: number
+  readonly toDay: number
+  readonly deleted: number
+}
+
+export interface MetricsStore {
+  /** Inserts new events; true where inserted, false where the ID was already stored. */
+  insert(rows: readonly UsageEventRow[]): Promise<boolean[]>
+  /** Recomputes daily totals and daily installs for the days, and installs for the months. */
+  rollup(fromDay: number, toDay: number, months: readonly MonthRange[]): Promise<void>
+  /** Deletes raw events before `day`. Returns how many. */
+  deleteBefore(day: number): Promise<number>
+  recordRun(run: RollupRun): Promise<void>
+  lastRun(): Promise<RollupRun | null>
+
+  /** `generate` totals per day, oldest first. */
+  generatedByDay(fromDay: number, toDay: number): Promise<DayTotal[]>
+  /** `generate` totals per month ('YYYY-MM') from the month of `fromDay`, oldest first. */
+  generatedByMonth(fromDay: number): Promise<MonthTotal[]>
+  generatedBy(dimension: MetricsDimension, fromDay: number, toDay: number): Promise<SplitTotal[]>
+  installsByDay(fromDay: number, toDay: number): Promise<InstallCount[]>
+  installsByMonth(fromMonth: string): Promise<InstallCount[]>
+  installsInMonthBy(dimension: MetricsDimension, month: string): Promise<InstallSplit[]>
+}
+
+/** A calendar month as UTC day numbers, both ends included. */
+export interface MonthRange {
+  readonly month: string
+  readonly fromDay: number
+  readonly toDay: number
+}

@@ -5,6 +5,8 @@ import { ApiError, ErrorCode, errorBody } from './errors.ts'
 import type { Bindings } from './bindings.ts'
 import type { Deps } from './deps.ts'
 import type { AppEnv } from './env.ts'
+import { adminRoutes } from './routes/admin.ts'
+import { eventRoutes } from './routes/events.ts'
 import { publicRoutes } from './routes/public.ts'
 import { teamRoutes } from './routes/team.ts'
 
@@ -40,10 +42,13 @@ export function createApp(resolveDeps: (env: Bindings) => Deps): Hono<AppEnv> {
   })
   app.use('/v1/teams/*', ourApps)
   app.use('/v1/reports', ourApps)
+  app.use('/v1/events', ourApps)
 
   app.get('/health', (c) => c.json({ status: 'ok' }))
   publicRoutes(app)
   teamRoutes(app)
+  eventRoutes(app)
+  adminRoutes(app)
 
   app.notFound((c) => c.json(errorBody(ErrorCode.NotFound, 'no such route'), 404))
 

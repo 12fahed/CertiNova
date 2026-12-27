@@ -2,7 +2,7 @@ import type { TeamRole } from '../auth/team-authority.ts'
 import type { DnsResolver } from '../dns/resolver.ts'
 import type { Logger } from '../log.ts'
 import type { ObjectStore } from '../storage/object-store.ts'
-import type { Stores } from '../stores/types.ts'
+import type { MetricsStore, Stores } from '../stores/types.ts'
 import type { Clock } from '../time.ts'
 import type { DirectoryKey } from './directory-key.ts'
 
@@ -17,6 +17,8 @@ export interface TeamCaller {
 /** What services need. Routes build services from this per request. */
 export interface ServiceDeps {
   readonly stores: Stores
+  /** The separate metrics database (ADR 019). */
+  readonly metrics: MetricsStore
   readonly objects: ObjectStore
   readonly dns: DnsResolver
   readonly directoryKey: DirectoryKey

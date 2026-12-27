@@ -1,3 +1,4 @@
+import { JwksAccessVerifier, type AccessVerifier } from './auth/access.ts'
 import { JwksTokenVerifier, type TokenVerifier } from './auth/tokens.ts'
 import { SupabaseTeamAuthority, type TeamAuthority } from './auth/team-authority.ts'
 import type { Bindings } from './bindings.ts'
@@ -11,6 +12,7 @@ import type { ServiceDeps } from './services/context.ts'
 import { directoryKeyFromSeed, type DirectoryKey } from './services/directory-key.ts'
 import { S3ObjectStore } from './storage/object-store.ts'
 import { d1Stores } from './stores/d1/index.ts'
+import { D1MetricsStore } from './stores/d1/metrics.ts'
 import { systemClock } from './time.ts'
 
 /** Everything a request can use. Tests build their own with fakes. */
@@ -21,6 +23,8 @@ export interface Deps extends ServiceDeps {
   readonly limits: RateLimiters
   readonly ipHasher: IpHasher
   readonly cache: ResponseCache
+  /** Checks Cloudflare Access tokens for /admin. Null when Access is not configured. */
+  readonly access: AccessVerifier | null
 }
 
 export const cryptoRandom = (length: number): Uint8Array =>
@@ -47,6 +51,7 @@ export function createDeps(env: Bindings): Deps {
   const getConfig = (): Config => (config ??= readConfig(env))
   return {
     stores,
+    metrics: new D1MetricsStore(env.METRICS),
     clock: systemClock,
     random: cryptoRandom,
     log: consoleLogger,
@@ -56,8 +61,16 @@ export function createDeps(env: Bindings): Deps {
       publicReads: new BindingRateLimiter(env.RL_PUBLIC),
       writes: new BindingRateLimiter(env.RL_WRITE),
       reports: new BindingRateLimiter(env.RL_REPORT),
+      eventsByIp: new BindingRateLimiter(env.RL_EVENTS_IP),
+      eventsByInstall: new BindingRateLimiter(env.RL_EVENTS_INSTALL),
     },
     ipHasher: new DailySaltIpHasher(stores.salts, cryptoRandom),
+    get access() {
+      return JwksAccessVerifier.fromOptions({
+        teamDomain: env.ACCESS_TEAM_DOMAIN ?? '',
+        audience: env.ACCESS_AUD ?? '',
+      })
+    },
     get config() {
       return getConfig()
     },
