@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { StorageError } from '../errors.ts'
-import { chunkRows, BATCH_CHUNK_ROWS } from './batches.ts'
+import { chunkRows, BATCH_CHUNK_ROWS, requireKeyId } from './batches.ts'
 import { byteaToBytes, bytesToBytea, optionalBytes } from './bytea.ts'
 import { assetReferences, rewriteIds } from './copy.ts'
 import { CN_CODES, toStorageError } from './errors.ts'
@@ -243,6 +243,38 @@ describe('paging', () => {
     await expect(
       readPages(async () => ({ data: null, error: { code: '42501', message: 'denied' } })),
     ).rejects.toMatchObject({ code: 'forbidden' })
+  })
+})
+
+describe('batch key IDs', () => {
+  it('accepts 16 lower-case hex characters or nothing', () => {
+    expect(requireKeyId('0a'.repeat(8))).toBe('0a'.repeat(8))
+    expect(requireKeyId(null)).toBeNull()
+    expect(requireKeyId(undefined)).toBeNull()
+    for (const bad of ['0A'.repeat(8), '0a'.repeat(7), '00000000-0000-7000-8000-000000000001']) {
+      expect(() => requireKeyId(bad)).toThrow(StorageError)
+    }
+  })
+
+  it('maps key_id to keyId', () => {
+    const at = new Date(0).toISOString()
+    const row = {
+      id: 'b',
+      team_id: 't',
+      project_id: 'p',
+      design_id: null,
+      design_version_id: null,
+      recipient_list_id: null,
+      key_id: 'ab'.repeat(8),
+      kind: 'verifiable',
+      status: 'issued',
+      row_count: 0,
+      options: null,
+      created_at: at,
+      updated_at: at,
+      purged_at: null,
+    }
+    expect(toBatch(row).keyId).toBe('ab'.repeat(8))
   })
 })
 

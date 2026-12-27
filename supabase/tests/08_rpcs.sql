@@ -5,7 +5,7 @@ select tests.setup_team();
 select tests.setup_content();
 delete from public.design_locks;
 
-select plan(53);
+select plan(57);
 
 create function tests.call(who text, statement text) returns text language sql as $$
   select tests.error_as(who, statement)
@@ -127,6 +127,19 @@ select matches(
   tests.call('admin', format($$select public.add_batch_rows(%L, '[{"values": {}}]')$$,
     '0190f000-0000-7000-8000-0000000000f2')),
   '^CN040 batch_immutable', 'not once the batch is issued');
+
+-- Directory key IDs: 16 lower-case hex characters.
+select col_type_is('public', 'batches', 'key_id', 'text', 'key_id holds directory key IDs');
+select is(
+  tests.call('admin', format($$select public.create_batch(%L, 'verifiable', 'draft', key_id => %L,
+    id => '0190f000-0000-7000-8000-0000000000f7')$$, tests.id('project'), repeat('ab', 8))),
+  'no error', 'admins create a verifiable batch with its key ID');
+select is((select key_id from public.batches where id = '0190f000-0000-7000-8000-0000000000f7'),
+  repeat('ab', 8), 'the batch keeps the key ID');
+select matches(
+  tests.call('admin', format($$select public.create_batch(%L, 'verifiable', key_id => %L)$$,
+    tests.id('project'), repeat('AB', 8))),
+  '^23514', 'key IDs must be 16 lower-case hex characters');
 
 -- Recipient lists ----------------------------------------------------------------------------------
 
