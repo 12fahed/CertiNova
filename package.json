@@ -16,6 +16,7 @@
     "test": "pnpm -r test",
     "test:browser": "pnpm -r --workspace-concurrency=1 test:browser",
     "build": "pnpm -r build",
+    "release:notes": "node apps/site/scripts/release-notes.ts",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
