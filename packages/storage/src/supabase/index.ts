@@ -15,6 +15,14 @@ export {
   type TeamContentOptions,
   type TeamImporter,
 } from './content.ts'
+export {
+  SupabaseAccount,
+  blockingTeams,
+  type AccountService,
+  type AccountTeam,
+  type AccountTeamOutcome,
+  type BlockingTeam,
+} from './account.ts'
 export { createTeamAuth, toAuthUser, type AuthUser, type OtpType, type TeamAuth } from './auth.ts'
 export {
   MAX_TEAM_NAME_LENGTH,

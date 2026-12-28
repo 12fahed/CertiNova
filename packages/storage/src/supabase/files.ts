@@ -1,8 +1,15 @@
-import { invalid } from '../errors.ts'
+import { StorageError, invalid } from '../errors.ts'
 import { sha256Hex } from '../hash.ts'
 import { FILES_BUCKET, type TeamClient } from './client.ts'
 import { toStorageError, unwrap, unwrapNullable } from './errors.ts'
 import { chunk } from './paging.ts'
+
+/** Most leftovers `orphan_files()` returns per call. */
+const ORPHAN_PAGE = 1000
+const MAX_ORPHAN_PAGES = 10
+
+const isStorageLimit = (error: unknown): boolean =>
+  error instanceof StorageError && error.reason === 'storage_limit'
 
 /** Largest file the bucket and `team_files.size` accept. */
 export const MAX_TEAM_FILE_BYTES = 50 * 1024 * 1024
@@ -46,16 +53,13 @@ export class TeamFiles {
     let created = false
     if (!existing) {
       // The row first: it reserves the bytes and fails with CN002 when the team is full.
-      const inserted = unwrap(
-        await this.#client
-          .from('team_files')
-          .upsert(
-            { team_id: this.#teamId, sha256, size: bytes.byteLength, mime },
-            { onConflict: 'team_id,sha256', ignoreDuplicates: true },
-          )
-          .select('sha256'),
-      )
-      created = inserted.length > 0
+      // Objects left behind count too, so a full team removes those and tries once more.
+      created = await this.#declare(sha256, bytes.byteLength, mime).catch(async (error) => {
+        if (!isStorageLimit(error) || (await this.removeOrphans().catch(() => 0)) === 0) {
+          throw error
+        }
+        return this.#declare(sha256, bytes.byteLength, mime)
+      })
     } else if (await this.#exists(sha256)) {
       return { sha256, size: bytes.byteLength, created }
     }
@@ -94,6 +98,37 @@ export class TeamFiles {
     ) as string[]
     await this.removeObjects(released)
     return released
+  }
+
+  /**
+   * Removes objects that have no file row: left when removing them failed or was skipped. They
+   * count towards the storage limit until they go. Returns how many were removed.
+   */
+  async removeOrphans(): Promise<number> {
+    let removed = 0
+    // Bounded: objects the policy keeps would come back on every page.
+    for (let page = 0; page < MAX_ORPHAN_PAGES; page++) {
+      const orphans = unwrap(
+        await this.#client.rpc('orphan_files', { team_id: this.#teamId }),
+      ) as string[]
+      await this.removeObjects(orphans)
+      removed += orphans.length
+      if (orphans.length < ORPHAN_PAGE) break
+    }
+    return removed
+  }
+
+  async #declare(sha256: string, size: number, mime: string): Promise<boolean> {
+    const inserted = unwrap(
+      await this.#client
+        .from('team_files')
+        .upsert(
+          { team_id: this.#teamId, sha256, size, mime },
+          { onConflict: 'team_id,sha256', ignoreDuplicates: true },
+        )
+        .select('sha256'),
+    )
+    return inserted.length > 0
   }
 
   async #exists(sha256: string): Promise<boolean> {

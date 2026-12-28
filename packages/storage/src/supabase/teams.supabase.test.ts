@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { TeamChange } from './changes.ts'
 import { FILES_BUCKET } from './client.ts'
+import { TeamFiles } from './files.ts'
 import { LockKeeper } from './locks.ts'
 import {
   admin,
@@ -382,5 +383,50 @@ describe('team delete', () => {
     expect((await owner.services.teams.list()).some((t) => t.id === created.id)).toBe(false)
     const { data } = await admin().storage.from(FILES_BUCKET).list(created.id)
     expect(data ?? []).toEqual([])
+  })
+})
+
+describe('team storage', () => {
+  it('counts objects left behind until they are removed', async () => {
+    const owner = await signUp('Storage')
+    extra.push(owner)
+    const [own] = await owner.services.teams.list()
+    const teamId = own!.id
+    const bytes = Uint8Array.of(1, 2, 3, 4, 5)
+    const asset = await owner.services.content(teamId).assets.create({
+      workspaceId: teamId,
+      kind: 'image',
+      name: 'Logo',
+      mime: 'image/png',
+      bytes,
+    })
+    expect((await owner.services.limits.usage(teamId)).storageBytes).toBe(5)
+
+    // A client that deletes the rows and skips removing the object.
+    const released = await owner.client.rpc('delete_asset', { asset_id: asset.id })
+    expect(released.data).toEqual([asset.sha256])
+    expect((await owner.services.limits.usage(teamId)).storageBytes).toBe(5)
+
+    const files = new TeamFiles(owner.client, teamId)
+    expect(await files.removeOrphans()).toBe(1)
+    expect((await owner.services.limits.usage(teamId)).storageBytes).toBe(0)
+    const { data } = await admin().storage.from(FILES_BUCKET).list(teamId)
+    expect(data ?? []).toEqual([])
+    expect(await files.removeOrphans()).toBe(0)
+  })
+
+  it('takes back the bytes of a leftover object when they are stored again', async () => {
+    const owner = await signUp('Readopt')
+    extra.push(owner)
+    const [own] = await owner.services.teams.list()
+    const files = new TeamFiles(owner.client, own!.id)
+    const bytes = Uint8Array.of(9, 8, 7)
+    const first = await files.put(bytes, 'image/png')
+    await owner.client.from('team_files').delete().eq('team_id', own!.id).eq('sha256', first.sha256)
+    expect((await owner.services.limits.usage(own!.id)).storageBytes).toBe(3)
+    const again = await files.put(bytes, 'image/png')
+    expect(again).toMatchObject({ sha256: first.sha256, created: true })
+    expect((await owner.services.limits.usage(own!.id)).storageBytes).toBe(3)
+    expect(await files.read(first.sha256)).toEqual(bytes)
   })
 })

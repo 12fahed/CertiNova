@@ -871,6 +871,14 @@ export type Database = {
           team_id: string
         }[]
       }
+      account_deletion_check: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          outcome: string
+          team_id: string
+          team_name: string
+        }[]
+      }
       acquire_design_lock: {
         Args: { design_id: string }
         Returns: {
@@ -1030,10 +1038,19 @@ export type Database = {
       delete_asset: { Args: { asset_id: string }; Returns: string[] }
       delete_batch: { Args: { batch_id: string }; Returns: string[] }
       delete_folder: { Args: { folder_id: string }; Returns: string[] }
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       delete_project: { Args: { project_id: string }; Returns: string[] }
       delete_recipient_list: { Args: { list_id: string }; Returns: string[] }
       delete_recipient_photos: { Args: { photo_ids: string[] }; Returns: string[] }
       delete_recipient_rows: { Args: { row_ids: string[] }; Returns: number }
+      directory_reconcile: {
+        Args: { team_ids: string[]; token: string }
+        Returns: {
+          member_ids: string[]
+          state: string
+          team_id: string
+        }[]
+      }
       import_design: {
         Args: { document: Json; id?: string; name: string; project_id: string; versions?: Json }
         Returns: {
@@ -1063,6 +1080,7 @@ export type Database = {
         }[]
       }
       keep_alive: { Args: Record<PropertyKey, never>; Returns: string }
+      orphan_files: { Args: { team_id: string }; Returns: string[] }
       put_recipient_photos: { Args: { list_id: string; photos: Json }; Returns: Json }
       release_design_lock: { Args: { design_id: string }; Returns: boolean }
       release_files: { Args: { hashes: string[]; team_id: string }; Returns: string[] }
