@@ -1,0 +1,61 @@
+name: e2e-perf
+
+# 2,000 rows on the web (docs/performance.md): nightly and on demand, not on every pull request.
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-perf
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - id: playwright
+        run: echo "version=$(pnpm --filter @certinova/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-firefox
+
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @certinova/e2e exec playwright install --with-deps chromium firefox
+
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @certinova/e2e exec playwright install-deps chromium firefox
+
+      - run: pnpm exec supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor,postgres-meta
+
+      - run: pnpm e2e:perf
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-perf
+          path: |
+            e2e/.cache/perf/
+            e2e/.cache/report/
+            e2e/.cache/logs/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 30
