@@ -458,6 +458,33 @@ importers:
         specifier: 3.4.1
         version: 3.4.1(typescript@6.0.3)
 
+  e2e:
+    devDependencies:
+      '@certinova/headers':
+        specifier: workspace:*
+        version: link:../packages/headers
+      '@certinova/storage':
+        specifier: workspace:*
+        version: link:../packages/storage
+      '@playwright/test':
+        specifier: 1.66.1
+        version: 1.66.1
+      '@supabase/supabase-js':
+        specifier: 2.121.0
+        version: 2.121.0
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.4.1
+        version: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+
   packages/directory-client:
     dependencies:
       '@certinova/record':
@@ -1668,6 +1695,11 @@ packages:
 
   '@pdf-lib/upng@1.0.1':
     resolution: {integrity: sha512-dQK2FUMQtowVP00mtIksrlZhdFXQZPC+taih1q4CvPZ5vqdxR/LKBaFg0oAfzd1GlHZXXSPdQfzQnt+ViGvEIQ==}
+
+  '@playwright/test@1.66.1':
+    resolution: {integrity: sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
@@ -4963,6 +4995,10 @@ snapshots:
   '@pdf-lib/upng@1.0.1':
     dependencies:
       pako: 1.0.11
+
+  '@playwright/test@1.66.1':
+    dependencies:
+      playwright: 1.66.1
 
   '@polka/url@1.0.0-next.29': {}
 

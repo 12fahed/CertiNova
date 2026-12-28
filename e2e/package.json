@@ -1,0 +1,24 @@
+{
+  "name": "@certinova/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test --project=chromium --project=firefox",
+    "e2e:ui": "playwright test --ui --project=chromium",
+    "perf": "playwright test --project=perf",
+    "serve": "node setup/start.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@certinova/headers": "workspace:*",
+    "@certinova/storage": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@supabase/supabase-js": "2.121.0",
+    "@types/node": "24.19.4",
+    "fflate": "0.8.4",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  }
+}

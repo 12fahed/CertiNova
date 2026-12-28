@@ -49,3 +49,6 @@ ehthumbs.db
 .vitest/
 # golden image renders and diffs from the last run
 .golden-output/
+
+# E2E builds, Wrangler state, reports and traces
+e2e/.cache*/
