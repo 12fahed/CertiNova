@@ -1,6 +1,6 @@
 # 020. Warn on certificates from keys reported compromised, and retire keys of people who leave
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-28
 
 ## Context

@@ -51,4 +51,4 @@ Do not edit the decision of an accepted ADR. To change a decision, write a new A
 | [017](017-verification-needs-an-account.md)        | Require an account to issue verifiable certificates                        | Accepted, amended by 020         |
 | [018](018-desktop-generates-plain-certificates.md) | Make the desktop app a local generator without accounts or verification    | Accepted                         |
 | [019](019-count-usage-anonymously-per-install.md)  | Count generated certificates and app opens anonymously per install         | Accepted                         |
-| [020](020-warn-on-keys-reported-compromised.md)    | Warn on certificates from keys reported compromised, retire leavers' keys  | Proposed                         |
+| [020](020-warn-on-keys-reported-compromised.md)    | Warn on certificates from keys reported compromised, retire leavers' keys  | Accepted                         |
