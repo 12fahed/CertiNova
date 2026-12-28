@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { TriangleAlert } from '@lucide/vue'
+import DiagnosticReport from '@/components/common/DiagnosticReport.vue'
 import AppLogo from '@/components/layout/AppLogo.vue'
 import { messageForReason, supportedBrowsers } from '@/lib/browser-support.ts'
 
@@ -40,6 +41,12 @@ const suggestBrowsers = computed(() => messages.value.some((m) => m.suggestBrows
       <p class="text-sm text-muted-foreground">
         Your work never leaves your device, so CertiNova needs these browser features to keep it.
       </p>
+      <div class="flex flex-wrap items-center gap-3 border-t border-hairline pt-4">
+        <p class="flex-1 text-sm text-muted-foreground">
+          Think your browser should work? Report it with this.
+        </p>
+        <DiagnosticReport size="sm" />
+      </div>
     </section>
   </main>
 </template>

@@ -31,6 +31,10 @@ const reasons: Partial<Record<TeamErrorReason, string>> = {
     'This project has issued batches. Delete its batches first, or keep the project.',
   version_pinned: 'A batch uses this version, so it can’t be deleted.',
   folder_cycle: 'A folder can’t move into itself or one of its subfolders.',
+  owns_shared_teams:
+    'You’re the only owner of a team with other members. Make someone else an owner, or delete the team, first.',
+  team_id_used:
+    'This team can’t be created with that ID, because a deleted team used it. Try creating the team again.',
   invite_not_found: 'This invite link doesn’t work. Ask for a new one.',
   invite_expired: 'This invite has expired. Invites last 7 days. Ask for a new one.',
   invite_revoked: 'This invite was withdrawn. Ask for a new one.',

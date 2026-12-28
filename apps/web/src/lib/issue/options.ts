@@ -16,6 +16,8 @@ export interface IssueOptions {
   readonly endDate: string | null
   /** Verifiable only: the verify page may show the certificate image. */
   readonly showImage: boolean
+  /** Verifiable only: records carry a salted name hash instead of the name. */
+  readonly hideNames: boolean
 }
 
 export const DEFAULT_ISSUE_OPTIONS: IssueOptions = {
@@ -24,6 +26,7 @@ export const DEFAULT_ISSUE_OPTIONS: IssueOptions = {
   fileNamePattern: DEFAULT_FILE_NAME_PATTERN,
   endDate: null,
   showImage: true,
+  hideNames: false,
 }
 
 export function outputFormat(type: FormatType, scale: PngScale): OutputFormat {
@@ -54,13 +57,15 @@ export interface BatchOptions {
   /** Epoch ms (UTC midnight). */
   readonly issueDate: number
   readonly expiryDate: number | null
+  /** The records hide the recipient's name. Missing on batches issued before the option. */
+  readonly hideNames: boolean
 }
 
 /** The batch's options, or null when it has none or they are not valid. */
 export function batchOptions(batch: Pick<Batch, 'options'>): BatchOptions | null {
   const value = batch.options
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { projectTitle, fileNamePattern, issueDate, expiryDate } = value
+  const { projectTitle, fileNamePattern, issueDate, expiryDate, hideNames } = value
   if (
     typeof projectTitle !== 'string' ||
     typeof fileNamePattern !== 'string' ||
@@ -69,5 +74,5 @@ export function batchOptions(batch: Pick<Batch, 'options'>): BatchOptions | null
   ) {
     return null
   }
-  return { projectTitle, fileNamePattern, issueDate, expiryDate }
+  return { projectTitle, fileNamePattern, issueDate, expiryDate, hideNames: hideNames === true }
 }

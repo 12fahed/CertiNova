@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import type { RevocationReason } from '@certinova/directory-client'
 import type { Batch } from '@certinova/storage'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -40,6 +40,7 @@ import { publishDesign } from '@/lib/signing/publish.ts'
 
 /** `/projects/:projectId/issue`: pick what to issue, draw it on this device, and past batches. */
 const route = useRoute()
+const router = useRouter()
 const session = useSession()
 const access = useWorkspaceAccess()
 const env = useIssueEnv()
@@ -162,6 +163,25 @@ function testExport(): void {
   const request = form.request()
   if (request) void attempt(() => actions.testExport(request), setProblem)
 }
+
+// The project header's "Test export" lands here with ?test=1: run it once the rows are read.
+let wantsTest = query('test') === '1'
+const settled = computed(() => {
+  if (sources.status.value !== 'ready') return sources.status.value === 'error'
+  if (!sources.design.value || !sources.list.value) return true
+  return sources.rows.value !== null && !sources.loadingRows.value
+})
+watch(
+  settled,
+  async (done) => {
+    if (!done || !wantsTest) return
+    wantsTest = false
+    const { test: _, ...rest } = route.query
+    await router.replace({ query: rest })
+    testExport()
+  },
+  { immediate: true },
+)
 
 function saveAgain(): void {
   const output = run.end.value?.output

@@ -4,12 +4,13 @@ import { LogIn, LogOut } from '@lucide/vue'
 import FormField from '@/components/auth/FormField.vue'
 import FormProblem from '@/components/auth/FormProblem.vue'
 import NewPasswordForm from '@/components/auth/NewPasswordForm.vue'
+import DeleteAccountSection from '@/components/settings/DeleteAccountSection.vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { useAccounts } from '@/composables/accounts/useAccounts.ts'
 import { useSignOut } from '@/composables/accounts/useSignOut.ts'
 import { authErrorMessage } from '@/lib/accounts/auth-errors.ts'
 
-/** Settings › Account: name, email, password and sign out. Only in builds with accounts. */
+/** Settings › Account: name, email, password, sign out and delete. Only in builds with accounts. */
 const accounts = useAccounts()
 const signOut = useSignOut()
 const user = computed(() => accounts?.user.value ?? null)
@@ -100,6 +101,7 @@ async function changePassword(password: string): Promise<void> {
           Sign out
         </Button>
       </div>
+      <DeleteAccountSection />
     </div>
   </section>
 </template>

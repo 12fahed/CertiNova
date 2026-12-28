@@ -16,8 +16,10 @@ withDefaults(
     canIssue?: boolean
     /** Offer "Copy to team…" (personal projects, signed in). */
     canCopy?: boolean
+    /** Why Test export is off, e.g. no design yet. Null: it is on. */
+    testBlocked?: string | null
   }>(),
-  { canIssue: true, canCopy: false },
+  { canIssue: true, canCopy: false, testBlocked: null },
 )
 
 const emit = defineEmits<{ 'test-export': []; 'copy-to-team': [] }>()
@@ -36,7 +38,14 @@ const emit = defineEmits<{ 'test-export': []; 'copy-to-team': [] }>()
           <Users aria-hidden="true" />
           Copy to team…
         </Button>
-        <Button variant="outline" @click="emit('test-export')">Test export</Button>
+        <Button
+          variant="outline"
+          :disabled="testBlocked !== null"
+          :title="testBlocked ?? undefined"
+          @click="emit('test-export')"
+        >
+          Test export
+        </Button>
         <Button v-if="canIssue" variant="issue" as-child>
           <RouterLink :to="issueTo">Issue a batch</RouterLink>
         </Button>

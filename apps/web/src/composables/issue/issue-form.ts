@@ -31,6 +31,8 @@ export interface IssueForm {
   /** `yyyy-mm-dd` */
   readonly endDate: Ref<string>
   readonly showImage: Ref<boolean>
+  /** Verifiable only: the QR code record carries a salted name hash instead of the name. */
+  readonly hideNames: Ref<boolean>
   /** "I may share these fonts", for the verify page image. */
   readonly fontsShared: Ref<boolean>
   /** The verify page image is on and the design uses uploaded fonts: ask for the tick. */
@@ -68,6 +70,7 @@ export function createIssueForm(
   const endsOn = ref(false)
   const endDate = ref('')
   const showImage = ref(DEFAULT_ISSUE_OPTIONS.showImage)
+  const hideNames = ref(DEFAULT_ISSUE_OPTIONS.hideNames)
   const fontsShared = ref(false)
   const urlIssues = shallowRef<readonly UrlSizeIssue[]>([])
 
@@ -121,7 +124,7 @@ export function createIssueForm(
 
   let check = 0
   watch(
-    [verifiable, () => sources.rows.value, () => sources.design.value, expiry],
+    [verifiable, () => sources.rows.value, () => sources.design.value, expiry, hideNames],
     async () => {
       const run = ++check
       const design = sources.design.value?.document
@@ -139,6 +142,7 @@ export function createIssueForm(
           projectTitle: sources.projectTitle.value,
           issueDate: today(env.now()),
           expiryDate: expiry.value,
+          privacyMode: hideNames.value,
         },
         env.verifyOrigin,
       )
@@ -164,6 +168,7 @@ export function createIssueForm(
       expiryDate: expiry.value,
       key: verifiable.value ? key.value : null,
       showImage: showImage.value,
+      hideNames: verifiable.value && hideNames.value,
       fontsShared: fontsShared.value,
     }
   }
@@ -175,6 +180,7 @@ export function createIssueForm(
     endsOn,
     endDate,
     showImage,
+    hideNames,
     fontsShared,
     needsFontTick,
     verifiable,

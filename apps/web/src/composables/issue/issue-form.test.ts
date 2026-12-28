@@ -77,7 +77,8 @@ describe('issue form', () => {
       env,
     )
     expect(form.verifiable.value).toBe(false)
-    expect(form.request()?.key).toBeNull()
+    form.hideNames.value = true
+    expect(form.request()).toMatchObject({ key: null, hideNames: false })
   })
 
   it('leaves out verifiable rows whose link is too long, and warns about dense ones', async () => {
@@ -101,6 +102,8 @@ describe('issue form', () => {
       [3, 'warn'],
     ])
     expect(form.issueRows.value.map((row) => row.number)).toEqual([1, 3])
-    expect(form.request()?.key).toBe(key)
+    expect(form.request()).toMatchObject({ key, hideNames: false })
+    form.hideNames.value = true
+    expect(form.request()?.hideNames).toBe(true)
   })
 })

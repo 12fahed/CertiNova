@@ -42,6 +42,7 @@ const {
   endsOn,
   endDate,
   showImage,
+  hideNames,
   fontsShared,
   needsFontTick,
   verifiable,
@@ -133,6 +134,7 @@ const issueLabel = computed(() => `Issue ${plural(ready.value, 'certificate')}`)
       v-model:ends-on="endsOn"
       v-model:end-date="endDate"
       v-model:show-image="showImage"
+      v-model:hide-names="hideNames"
       v-model:fonts-shared="fontsShared"
       :signed-by="verifiable && issuer ? issuer.signedBy : null"
       :block="verifiable ? null : block"

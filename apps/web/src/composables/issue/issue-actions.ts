@@ -64,6 +64,8 @@ export interface IssueRequest {
   /** Verifiable batches sign with this key; null issues plain certificates. */
   readonly key: IssuerKey | null
   readonly showImage: boolean
+  /** Verifiable only: records carry a salted name hash instead of the name. */
+  readonly hideNames?: boolean
   /** "I may share these fonts": needed when the image is shown and uploaded fonts are used. */
   readonly fontsShared?: boolean
 }
@@ -170,6 +172,7 @@ export function createIssueActions(deps: IssueActionsDeps) {
       issueDate,
       expiryDate: request.expiryDate,
       ...(kind === 'verifiable' && designHash ? { designHash } : {}),
+      ...(request.key && request.hideNames ? { privacyMode: true } : {}),
     } satisfies GenerateJob
   }
 
@@ -234,6 +237,7 @@ export function createIssueActions(deps: IssueActionsDeps) {
       fileNamePattern: request.fileNamePattern,
       issueDate: issueDate.getTime(),
       expiryDate: request.expiryDate?.getTime() ?? null,
+      hideNames: kind === 'verifiable' && request.hideNames === true,
     }
     let batch: Batch
     try {
@@ -381,6 +385,7 @@ export function createIssueActions(deps: IssueActionsDeps) {
             issueDate: new Date(options?.issueDate ?? today(new Date(batch.createdAt)).getTime()),
             expiryDate: options?.expiryDate ? new Date(options.expiryDate) : null,
             ...(options && { fileNamePattern: options.fileNamePattern }),
+            ...(options?.hideNames && { privacyMode: true }),
           }
           const result = await run.start(
             { purpose: 'again', total: rows.length, batchId: batch.id },

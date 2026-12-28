@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { Monitor, Moon, Sun } from '@lucide/vue'
+import DiagnosticReport from '@/components/common/DiagnosticReport.vue'
 import AccountSection from '@/components/settings/AccountSection.vue'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
 import {
@@ -69,6 +70,17 @@ const schemes = [
         <dt class="text-muted-foreground">Fonts</dt>
         <dd>{{ capabilities.systemFonts ? 'Uploaded and installed fonts' : 'Uploaded fonts' }}</dd>
       </dl>
+    </section>
+
+    <section class="flex flex-col gap-3" aria-labelledby="help-heading">
+      <h2 id="help-heading" class="text-xl font-medium">Help</h2>
+      <div class="flex flex-wrap items-center gap-3 rounded-xl border bg-surface p-5 text-sm">
+        <p class="flex-1 text-ink-soft">
+          Something not working? Add a diagnostic report to your bug report. You see all of it
+          before it is copied.
+        </p>
+        <DiagnosticReport />
+      </div>
     </section>
   </div>
 </template>

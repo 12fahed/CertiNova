@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { FileQuestion, House, WifiOff } from '@lucide/vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import AppLogo from '@/components/layout/AppLogo.vue'
@@ -18,6 +18,7 @@ import { formatDay } from '@/lib/format.ts'
 import { deriveSteps, type StepId } from '@/lib/project-steps.ts'
 
 const route = useRoute()
+const router = useRouter()
 const capabilities = useCapabilities()
 const projectId = computed(() => String(route.params['projectId'] ?? ''))
 const { project, loading, error } = useProjectSummary(projectId)
@@ -42,8 +43,19 @@ const status = computed(() => {
   return `${where} · edited ${formatDay(project.value.updatedAt)}`
 })
 
+const testBlocked = computed(() => {
+  const progress = project.value?.progress
+  if (!progress) return null
+  if (progress.designsReady === 0) return 'Make a design first.'
+  if (progress.recipientLists === 0) return 'Add a recipient list first.'
+  return null
+})
+
+// The Issue step runs it, so the header and the step share one flow.
 function testExport(): void {
-  // Test export arrives with issuing.
+  if (project.value) {
+    void router.push({ path: `/projects/${project.value.id}/issue`, query: { test: '1' } })
+  }
 }
 </script>
 
@@ -76,6 +88,7 @@ function testExport(): void {
             :issue-to="`/projects/${project.id}/issue`"
             :can-issue="access.canIssue"
             :can-copy="canCopy"
+            :test-blocked="testBlocked"
             @test-export="testExport"
             @copy-to-team="copyToTeam"
           />

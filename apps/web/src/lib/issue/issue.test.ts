@@ -208,7 +208,12 @@ describe('options', () => {
       issueDate: 1,
       expiryDate: null,
     }
-    expect(batchOptions({ options: { ...options, extra: true } })).toEqual(options)
+    expect(batchOptions({ options: { ...options, extra: true } })).toEqual({
+      ...options,
+      hideNames: false,
+    })
+    expect(batchOptions({ options: { ...options, hideNames: true } })?.hideNames).toBe(true)
+    expect(batchOptions({ options: { ...options, hideNames: 'yes' } })?.hideNames).toBe(false)
     expect(batchOptions({ options: { ...options, expiryDate: 2 } })?.expiryDate).toBe(2)
     expect(batchOptions({ options: null })).toBeNull()
     expect(batchOptions({ options: [options] })).toBeNull()

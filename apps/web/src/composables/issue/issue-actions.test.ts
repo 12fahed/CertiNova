@@ -3,6 +3,7 @@ import {
   computeDesignHash,
   createSeedSigner,
   decodeRecord,
+  matchesName,
   parseVerifyUrl,
 } from '@certinova/record'
 import { extractFromPdf } from '@certinova/record/pdf'
@@ -122,6 +123,7 @@ describe('issue actions', () => {
       fileNamePattern: '{name} - {project}',
       issueDate: Date.UTC(2027, 2, 28),
       expiryDate: null,
+      hideNames: false,
     })
     expect(downloads).toHaveLength(1)
     expect(Object.keys(unzipSync(await bytesOf(downloads[0]!.blob)))).toHaveLength(5)
@@ -167,6 +169,46 @@ describe('issue actions', () => {
     const csv = new TextDecoder().decode(csvBytes)
     expect(csv.split('\r\n')[0]).toBe('Name,Email,File name,Verify link,Short ID')
     expect(csv).toContain(`${ORIGIN}/`)
+  })
+
+  it('hides names in verifiable records and downloads them again byte for byte', async () => {
+    const { data, actions, request, downloads, project } = await setup()
+    await actions.issue(request({ key: issuer, showImage: false, hideNames: true }))
+    const [batch] = await data.batches.list(project.id)
+    expect(batchOptions(batch!)?.hideNames).toBe(true)
+    const rows = await data.batches.rows(batch!.id)
+    const records = rows.map((row) => decodeRecord(row.record!))
+    for (const [i, decoded] of records.entries()) {
+      if (!decoded.ok) throw new Error(decoded.message)
+      expect(decoded.value.recipient.kind).toBe('hashed')
+      expect(matchesName(decoded.value, `Person ${i + 1}`)).toBe(true)
+      expect(matchesName(decoded.value, 'Someone Else')).toBe(false)
+      const text = new TextDecoder().decode(rows[i]!.record!)
+      expect(text).not.toContain(`Person ${i + 1}`)
+    }
+    // Each row gets its own salt.
+    const salts = records.map((r) =>
+      r.ok && r.value.recipient.kind === 'hashed' ? toHex(r.value.recipient.salt) : '',
+    )
+    expect(new Set(salts).size).toBe(rows.length)
+
+    await actions.downloadAgain(batch!, { type: 'pdf-zip' }, 'Hackathon')
+    const [first, again] = await Promise.all(downloads.map((d) => bytesOf(d.blob)))
+    expect(again).toEqual(first)
+    const files = unzipSync(again!)
+    const embedded = extractFromPdf(files['Person 1 - Hackathon.pdf']!)
+    if (!embedded.ok) throw new Error('no record in the PDF')
+    const parsed = parseVerifyUrl(embedded.value)
+    if (!parsed.ok) throw new Error(parsed.message)
+    expect(parsed.value.cbor).toEqual(rows[0]!.record)
+  })
+
+  it('keeps names in plain batches even when hiding is asked', async () => {
+    const { data, actions, request, project } = await setup()
+    await actions.issue(request({ hideNames: true }))
+    const [batch] = await data.batches.list(project.id)
+    expect(batch!.kind).toBe('plain')
+    expect(batchOptions(batch!)?.hideNames).toBe(false)
   })
 
   it('downloads a plain batch again after the list is gone, in another format', async () => {

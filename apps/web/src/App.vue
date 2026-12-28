@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppToast from '@/components/common/AppToast.vue'
 import UnsupportedBrowser from '@/components/common/UnsupportedBrowser.vue'
 import DatabaseGate from '@/components/database/DatabaseGate.vue'
 import LeaveConfirmDialog from '@/components/layout/LeaveConfirmDialog.vue'
@@ -25,5 +26,6 @@ const { reasons } = useSupportGate()
       <UsageNotice />
     </DatabaseGate>
     <LeaveConfirmDialog />
+    <AppToast />
   </TooltipProvider>
 </template>

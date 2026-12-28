@@ -299,6 +299,15 @@ describe('IssuePage', () => {
     expect(await data.batches.list(project.id)).toEqual([])
   }, 30_000)
 
+  it('runs the test export the project header asked for, once', async () => {
+    const { data, project, downloads, router } = await visit({ query: () => '?test=1' })
+    await finished()
+    expect(text()).toContain('Test export ready')
+    expect(downloads.map((d) => d.name)).toEqual(['Test export - Hackathon.zip'])
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(await data.batches.list(project.id)).toEqual([])
+  }, 30_000)
+
   it('pauses, resumes and cancels; leaving while running cancels the batch', async () => {
     let finish: (result: GenerateResult) => void = () => undefined
     const pause = vi.fn()

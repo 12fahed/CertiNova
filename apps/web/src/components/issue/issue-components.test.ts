@@ -83,6 +83,7 @@ describe('SigningOptions', () => {
     expect(wrapper.text()).toContain('These are plain certificates without a verify link.')
     expect(wrapper.text()).toContain('Sign in to issue verifiable certificates.')
     expect(wrapper.text()).not.toContain('Show the certificate image')
+    expect(wrapper.text()).not.toContain('Hide names in the QR code')
   })
 
   it('shows who signs and the verify page option for verifiable batches', async () => {
@@ -107,6 +108,15 @@ describe('SigningOptions', () => {
     expect(wrapper.text()).not.toContain('I may share the uploaded fonts')
     await wrapper.setProps({ needsFontTick: true })
     expect(wrapper.text()).toContain('I may share the uploaded fonts')
+
+    expect(wrapper.text()).toContain('The verify page shows it only to someone who types it.')
+    const hide = wrapper
+      .findAll('label')
+      .find((label) => label.text() === 'Hide names in the QR code')!
+      .get('input')
+    expect((hide.element as HTMLInputElement).checked).toBe(false)
+    await hide.setValue(true)
+    expect(wrapper.emitted('update:hideNames')).toEqual([[true]])
   })
 
   it('points personal projects to a team and links key setup', async () => {

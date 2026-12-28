@@ -18,6 +18,7 @@ import { usagePlugin } from './composables/useUsage.ts'
 import { createDatabase } from './database/database.ts'
 import { accountsConfigFrom, authOptionsFrom } from './lib/accounts/config.ts'
 import { checkBrowserSupport } from './lib/browser-support.ts'
+import { followAppErrors } from './lib/diagnostics/error-log.ts'
 import { detectPlatform } from './lib/capabilities.ts'
 import { followSystemColorScheme } from './lib/color-scheme.ts'
 import { directoryUrlFrom, verifyOriginFrom } from './lib/signing/config.ts'
@@ -80,6 +81,7 @@ const signing = createSigningServices({
 })
 
 const app = createApp(App)
+followAppErrors(app)
 if (accounts) app.use(accounts)
 app
   .use(signingServicesPlugin(signing))

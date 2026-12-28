@@ -45,6 +45,11 @@ export function useCapabilities(): ComputedRef<Capabilities> {
   return useCapabilitiesContext().capabilities
 }
 
+/** Null outside the app, e.g. in a component test without the plugin. */
+export function useOptionalCapabilities(): ComputedRef<Capabilities> | null {
+  return inject(key, null)?.capabilities ?? null
+}
+
 export function useCapabilitiesContext(): CapabilitiesContext {
   const context = inject(key, null)
   if (!context) throw new Error('useCapabilities() needs the capabilities plugin')
