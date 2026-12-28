@@ -1,15 +1,7 @@
 ---
-layout: home
-
-hero:
-  name: CertiNova
-  text: Bulk certificates, made on your device.
-  tagline: Design, sign and verify certificates for free. Your data stays local.
-  actions:
-    - theme: brand
-      text: Get started
-      link: /guide/getting-started
-    - theme: alt
-      text: What CertiNova counts
-      link: /privacy/usage
+layout: LandingPage
+title: CertiNova
+titleTemplate: Free bulk certificates anyone can verify
+description: Design certificates once, fill them from a spreadsheet and make hundreds in your browser. Free and open source. Personal work stays on your device.
+ogTitle: Bulk certificates that stay private and prove themselves.
 ---

@@ -1,0 +1,181 @@
+/* The site uses the same colour tokens as the web app and the verify page, mapped onto
+   VitePress's variables. VitePress switches .dark on <html>, which the tokens follow too. */
+@import '@certinova/ui/tokens.css';
+
+:root {
+  --cn-font-serif: 'Source Serif 4 Variable', ui-serif, Georgia, serif;
+  --cn-font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --cn-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --cn-content-width: 1180px;
+}
+
+:root,
+.dark {
+  --vp-font-family-base: var(--cn-font-sans);
+  --vp-font-family-mono: var(--cn-font-mono);
+
+  --vp-c-bg: var(--background);
+  --vp-c-bg-alt: var(--sidebar);
+  --vp-c-bg-elv: var(--surface);
+  --vp-c-bg-soft: var(--sand);
+
+  --vp-c-text-1: var(--foreground);
+  --vp-c-text-2: var(--muted-text);
+  /* VitePress's default third text colour is below AA contrast. */
+  --vp-c-text-3: var(--muted-text);
+
+  --vp-c-border: var(--border-strong);
+  --vp-c-divider: var(--hairline);
+  --vp-c-gutter: var(--hairline);
+
+  --vp-c-default-1: var(--muted-text);
+  --vp-c-default-2: var(--oat);
+  --vp-c-default-3: var(--oat);
+  --vp-c-default-soft: var(--sand);
+
+  --vp-c-brand-1: var(--action);
+  --vp-c-brand-2: var(--action-hover);
+  --vp-c-brand-3: var(--action);
+  --vp-c-brand-soft: var(--brand-soft);
+
+  --vp-c-tip-1: var(--info);
+  --vp-c-tip-2: var(--info);
+  --vp-c-tip-3: var(--info);
+  --vp-c-tip-soft: var(--info-soft);
+  --vp-c-note-1: var(--ink-soft);
+  --vp-c-note-soft: var(--sand);
+  --vp-c-warning-1: var(--warn);
+  --vp-c-warning-2: var(--warn);
+  --vp-c-warning-3: var(--warn);
+  --vp-c-warning-soft: var(--warn-soft);
+  --vp-c-danger-1: var(--bad);
+  --vp-c-danger-2: var(--bad);
+  --vp-c-danger-3: var(--bad);
+  --vp-c-danger-soft: var(--bad-soft);
+
+  --vp-code-color: var(--ink-soft);
+  --vp-code-bg: var(--sand);
+
+  /* Normal actions are slate, as in the app. */
+  --vp-button-brand-bg: var(--primary);
+  --vp-button-brand-text: var(--on-primary);
+  --vp-button-brand-hover-bg: var(--primary-hover);
+  --vp-button-brand-hover-text: var(--on-primary);
+  --vp-button-brand-active-bg: var(--primary-hover);
+  --vp-button-brand-active-text: var(--on-primary);
+  --vp-button-alt-bg: var(--surface);
+  --vp-button-alt-text: var(--foreground);
+  --vp-button-alt-border: var(--border-strong);
+  --vp-button-alt-hover-bg: var(--sand);
+  --vp-button-alt-hover-text: var(--foreground);
+
+  --vp-nav-bg-color: var(--background);
+  --vp-nav-screen-bg-color: var(--background);
+  --vp-local-nav-bg-color: var(--background);
+  --vp-sidebar-bg-color: var(--sidebar);
+  --vp-home-hero-name-color: var(--foreground);
+
+  --vp-badge-info-bg: var(--sand);
+  --vp-badge-info-text: var(--ink-soft);
+  --vp-badge-tip-bg: var(--brand-soft);
+  --vp-badge-tip-text: var(--brand-ink);
+  --vp-badge-warning-bg: var(--warn-soft);
+  --vp-badge-warning-text: var(--warn);
+}
+
+.VPNavBarTitle .title {
+  font-family: var(--cn-font-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  font-family: var(--cn-font-serif);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.vp-doc h1 {
+  font-weight: 400;
+}
+
+.vp-doc a {
+  text-underline-offset: 2px;
+}
+
+.vp-doc table {
+  font-size: 15px;
+}
+
+/* One visible focus ring everywhere, like the apps. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared building blocks for the site's own pages. */
+.cn-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.cn-button--lg {
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.cn-button--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.cn-button--primary:hover {
+  background: var(--primary-hover);
+  color: var(--on-primary);
+}
+
+.cn-button--outline {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.cn-button--outline:hover {
+  background: var(--sand);
+  color: var(--foreground);
+}
+
+.vp-doc a.cn-button {
+  color: inherit;
+  text-decoration: none;
+}
+
+.vp-doc a.cn-button--primary {
+  color: var(--on-primary);
+}

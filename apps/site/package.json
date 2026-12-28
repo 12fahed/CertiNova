@@ -7,11 +7,23 @@
   "scripts": {
     "dev": "vitepress dev docs --port 5175",
     "build": "vitepress build docs",
-    "preview": "vitepress preview docs",
-    "typecheck": "tsc --noEmit"
+    "preview": "vitepress preview docs --port 5175",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
   },
   "devDependencies": {
+    "@certinova/fonts": "workspace:*",
+    "@certinova/ui": "workspace:*",
+    "@fontsource-variable/instrument-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/source-serif-4": "5.3.2",
+    "@napi-rs/canvas": "1.2.1",
+    "@types/node": "24.19.4",
     "typescript": "6.0.3",
-    "vitepress": "1.6.4"
+    "vitepress": "1.6.4",
+    "vitest": "5.1.2",
+    "vue": "3.5.47",
+    "vue-tsc": "3.4.1",
+    "yaml": "2.9.1"
   }
 }

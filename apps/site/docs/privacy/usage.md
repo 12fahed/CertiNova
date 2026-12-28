@@ -1,3 +1,8 @@
+---
+title: What CertiNova counts
+description: CertiNova counts generated certificates and app opens anonymously. Every field, why we collect it, and how long we keep it.
+---
+
 # What CertiNova counts
 
 CertiNova counts two things, anonymously: how many certificates are generated, and how many installs are in use. It does this so we know whether the project is useful, which platforms and formats to look after, and which versions are still running. The decision is in [ADR 019](https://github.com/12fahed/CertiNova/blob/main/docs/adr/019-count-usage-anonymously-per-install.md).
@@ -65,3 +70,5 @@ Events go to the CertiNova directory Worker on Cloudflare. Like any web request,
 You can block the requests with a firewall, a content blocker or a DNS filter: block `POST` requests to the directory Worker's `/v1/events` address. CertiNova works the same when sending fails. Events then stay in the outbox until they are 30 days old, and are deleted from your device after that.
 
 If we ever add a field, we update this page first.
+
+The rest of what CertiNova does with data is in the [privacy policy](/privacy).
