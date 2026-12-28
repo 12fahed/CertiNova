@@ -13,9 +13,10 @@ let db: TestDatabase
 let time: number
 
 beforeEach(async () => {
-  db = await openTestDatabase()
   time = Date.UTC(2026, 11, 27, 23, 0)
+  // Before opening: the database keeps the Date.now it sees then.
   vi.useFakeTimers({ toFake: ['Date'], now: time - 60_000 })
+  db = await openTestDatabase()
 })
 afterEach(async () => {
   vi.useRealTimers()
