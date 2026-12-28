@@ -90,3 +90,52 @@ jobs:
           path: packages/render/.golden-output/
           include-hidden-files: true
           if-no-files-found: ignore
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - id: playwright
+        run: echo "version=$(pnpm --filter @certinova/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-firefox
+
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @certinova/e2e exec playwright install --with-deps chromium firefox
+
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @certinova/e2e exec playwright install-deps chromium firefox
+
+      # Postgres, Auth, REST, Realtime and Storage: what the web app and the directory Worker use.
+      - run: pnpm exec supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor,postgres-meta
+
+      # Builds web and verify, starts wrangler dev and serves the builds with their _headers.
+      # Keys come from `supabase status` and a seed derived at run time; nothing is stored.
+      - run: pnpm e2e
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            e2e/.cache/report/
+            e2e/.cache/test-results/
+            e2e/.cache/logs/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
