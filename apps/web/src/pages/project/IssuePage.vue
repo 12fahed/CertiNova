@@ -203,6 +203,13 @@ watch(
   },
 )
 
+// Done removes the outcome: focus moves to the batches, where the new one is listed.
+async function dismissRun(): Promise<void> {
+  run.dismiss()
+  await nextTick()
+  document.getElementById('batches-heading')?.focus()
+}
+
 // Download again
 const listProblem = ref<string | null>(null)
 const againBatch = shallowRef<Batch | null>(null)
@@ -386,7 +393,7 @@ async function undoRevoke(ids: Uint8Array[]): Promise<void> {
             :purpose="run.info.value.purpose"
             @save="saveAgain"
             @csv="resultCsv"
-            @dismiss="run.dismiss()"
+            @dismiss="dismissRun"
           />
           <IssueNotes :verifiable="form.verifiable.value" />
         </div>

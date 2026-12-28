@@ -151,10 +151,9 @@ describe('revocation UI', () => {
     expect(revokeButtons).toHaveLength(1)
     await revokeButtons[0]!.trigger('click')
     expect(wrapper.emitted('revoke')?.[0]).toEqual([batch()])
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Certificates')!
-      .trigger('click')
+    const certificates = wrapper.findAll('button').find((b) => b.text() === 'Certificates')!
+    expect(certificates.attributes('aria-label')).toMatch(/^Certificates of /)
+    await certificates.trigger('click')
     expect(wrapper.emitted('certificates')).toHaveLength(1)
 
     await wrapper.setProps({ canRevoke: false })

@@ -120,12 +120,15 @@ function switchMode(next: 'password' | 'code'): void {
     </Button>
 
     <template #footer>
-      <RouterLink :to="withNext('/forgot-password')" class="text-brand-ink hover:underline">
+      <RouterLink
+        :to="withNext('/forgot-password')"
+        class="text-brand-ink underline underline-offset-2"
+      >
         Forgot your password?
       </RouterLink>
       <span>
         New to CertiNova?
-        <RouterLink :to="withNext('/sign-up')" class="text-brand-ink hover:underline">
+        <RouterLink :to="withNext('/sign-up')" class="text-brand-ink underline underline-offset-2">
           Create an account
         </RouterLink>
       </span>

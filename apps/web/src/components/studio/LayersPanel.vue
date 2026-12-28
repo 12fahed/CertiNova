@@ -175,7 +175,7 @@ const iconButton =
         :class="
           cn(
             'group/row relative flex h-9 items-center rounded-lg pr-1 hover:bg-sand',
-            selectedRow(row) && 'bg-brand-soft hover:bg-brand-soft',
+            selectedRow(row) && 'bg-brand-soft ring-1 ring-input ring-inset hover:bg-brand-soft',
             row.kind === 'element' && row.depth === 1 && 'ml-4',
             dragging &&
               dropTarget?.key === rowKey(row) &&
@@ -222,6 +222,7 @@ const iconButton =
           <span
             v-if="row.kind === 'element' && issues.get(row.element.id)"
             class="flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-warn"
+            role="img"
             :aria-label="`${issues.get(row.element.id)} ${issues.get(row.element.id) === 1 ? 'issue' : 'issues'}`"
           >
             <TriangleAlert class="size-3" aria-hidden="true" />
@@ -243,13 +244,14 @@ const iconButton =
         >
           <Tooltip v-if="flags(row).blocked">
             <TooltipTrigger as-child>
-              <span
-                tabindex="0"
+              <button
+                type="button"
+                aria-disabled="true"
                 :class="iconButton"
                 :aria-label="`Show ${rowName(row)}: ${VERIFY_QR_SIGN_IN}`"
               >
                 <EyeOff class="size-3.5" aria-hidden="true" />
-              </span>
+              </button>
             </TooltipTrigger>
             <TooltipContent>{{ VERIFY_QR_SIGN_IN }}</TooltipContent>
           </Tooltip>

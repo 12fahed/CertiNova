@@ -6,7 +6,11 @@ import { Button } from '@/components/ui/button/index.ts'
 </script>
 
 <template>
-  <main id="main" class="mx-auto flex min-h-svh max-w-xl flex-col justify-center gap-8 px-6 py-16">
+  <main
+    id="main"
+    tabindex="-1"
+    class="mx-auto flex min-h-svh max-w-xl flex-col justify-center gap-8 px-6 py-16 outline-none"
+  >
     <RouterLink to="/" class="self-start rounded-lg" aria-label="CertiNova home">
       <AppLogo />
     </RouterLink>

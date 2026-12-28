@@ -266,6 +266,8 @@ describe('IssuedBatches', () => {
     const [again, purgedAgain] = wrapper
       .findAll('button')
       .filter((b) => b.text() === 'Download again')
+    // Each row's actions name their batch.
+    expect(again!.attributes('aria-label')).toMatch(/^Download again batch of Participants, /)
     await again!.trigger('click')
     expect(wrapper.emitted('download')![0]).toEqual([batches[0]!.batch])
     expect(purgedAgain!.attributes('disabled')).toBeDefined()

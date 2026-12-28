@@ -58,7 +58,7 @@
   --color-destructive: var(--bad);
   --color-destructive-foreground: var(--on-bad);
   --color-border: var(--border);
-  --color-input: var(--border-strong);
+  --color-input: var(--input-border);
   --color-ring: var(--ring);
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -86,5 +86,17 @@
   h2,
   h3 {
     @apply font-serif;
+  }
+}
+
+/* Motion stays out when the system asks for less, like the site. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

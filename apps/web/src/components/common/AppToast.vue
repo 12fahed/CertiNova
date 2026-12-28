@@ -1,9 +1,17 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted } from 'vue'
 import { X } from '@lucide/vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { useToast } from '@/composables/useToast.ts'
 
-const { toast, dismiss } = useToast()
+const { toast, dismiss, hold, release } = useToast()
+
+// Escape puts it away, so it never has to cover the focused control (WCAG 2.4.11).
+function onKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && toast.value) dismiss()
+}
+onMounted(() => document.addEventListener('keydown', onKey))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </script>
 
 <template>
@@ -17,6 +25,10 @@ const { toast, dismiss } = useToast()
       :key="toast.id"
       class="pointer-events-auto flex max-w-md items-start gap-3 rounded-xl border bg-surface p-4 text-sm shadow-lg"
       data-testid="toast"
+      @mouseenter="hold"
+      @mouseleave="release"
+      @focusin="hold"
+      @focusout="release"
     >
       <span class="flex-1">{{ toast.message }}</span>
       <Button

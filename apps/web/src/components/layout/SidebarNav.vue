@@ -21,7 +21,8 @@ function isActive(item: NavItem): boolean {
           :class="
             cn(
               'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-ink-soft hover:bg-sidebar-active hover:text-foreground',
-              isActive(item) && 'bg-sidebar-active font-medium text-foreground',
+              isActive(item) &&
+                'bg-sidebar-active font-medium text-foreground ring-1 ring-input ring-inset',
             )
           "
         >

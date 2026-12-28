@@ -371,6 +371,8 @@ describe('IssuePage', () => {
     await finished()
     await click('Done')
     await vi.waitFor(() => expect(button('Download again')).toBeTruthy())
+    // Focus moves from the outcome to the batches it was added to.
+    expect(document.activeElement?.id).toBe('batches-heading')
 
     await click('Download again')
     await vi.waitFor(() => expect(document.body.querySelector('[role=dialog]')).not.toBeNull())

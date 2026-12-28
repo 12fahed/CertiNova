@@ -64,7 +64,7 @@ const stepText = computed(() =>
       <MonitorSmartphone class="size-4 shrink-0" aria-hidden="true" />
       Editing needs a larger screen. You can look around here.
     </p>
-    <main id="main" class="flex min-h-0 flex-1 flex-col">
+    <main id="main" tabindex="-1" class="flex min-h-0 flex-1 flex-col outline-none">
       <RouterView />
     </main>
   </div>

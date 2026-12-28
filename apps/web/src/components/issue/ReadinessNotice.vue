@@ -38,7 +38,7 @@ const tone = computed(() => {
       <span>Issuing the {{ plural(selected, 'row') }} you picked.</span>
       <button
         type="button"
-        class="font-semibold text-brand-ink underline-offset-4 hover:underline"
+        class="font-semibold text-brand-ink underline underline-offset-4"
         @click="emit('clearSelection')"
       >
         Issue the whole list

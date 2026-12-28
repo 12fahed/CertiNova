@@ -51,6 +51,10 @@ function badge(batch: Batch) {
   return statusBadge[batch.status]
 }
 
+// Row actions name their batch, so each one is told apart out of context.
+const batchName = (listName: string, batch: Batch) =>
+  `${listName}, ${formatDate(new Date(batch.createdAt))}`
+
 const kindLabel = (batch: Batch) => (batch.kind === 'verifiable' ? 'Verifiable' : 'Plain')
 
 function purgedNote(batch: Batch): string {
@@ -61,7 +65,7 @@ function purgedNote(batch: Batch): string {
 <template>
   <section class="flex flex-col gap-3" aria-labelledby="batches-heading">
     <SectionHeading variant="serif"
-      ><span id="batches-heading">Issued batches</span></SectionHeading
+      ><span id="batches-heading" tabindex="-1">Issued batches</span></SectionHeading
     >
     <p
       v-if="batches.length === 0"
@@ -124,6 +128,7 @@ function purgedNote(batch: Batch): string {
                   variant="outline"
                   size="sm"
                   :disabled="busy || batch.purgedAt !== null"
+                  :aria-label="`Download again batch of ${batchName(listName, batch)}`"
                   :aria-describedby="batch.purgedAt !== null ? `purged-${batch.id}` : undefined"
                   @click="emit('download', batch)"
                 >
@@ -133,6 +138,7 @@ function purgedNote(batch: Batch): string {
                   v-if="tracked(batch)"
                   variant="outline"
                   size="sm"
+                  :aria-label="`Certificates of ${batchName(listName, batch)}`"
                   @click="emit('certificates', batch)"
                 >
                   Certificates
@@ -141,7 +147,7 @@ function purgedNote(batch: Batch): string {
                   v-if="tracked(batch) && canRevoke"
                   variant="outline"
                   size="sm"
-                  :aria-label="`Revoke batch of ${listName}, ${formatDate(new Date(batch.createdAt))}`"
+                  :aria-label="`Revoke batch of ${batchName(listName, batch)}`"
                   @click="emit('revoke', batch)"
                 >
                   Revoke…
@@ -150,7 +156,7 @@ function purgedNote(batch: Batch): string {
                   v-if="batch.rowCount > 0 && batch.purgedAt === null"
                   variant="ghost"
                   size="icon-sm"
-                  :aria-label="`Recipients CSV of ${listName}, ${formatDate(new Date(batch.createdAt))}`"
+                  :aria-label="`Recipients CSV of ${batchName(listName, batch)}`"
                   title="Recipients CSV"
                   @click="emit('csv', batch)"
                 >
@@ -162,7 +168,7 @@ function purgedNote(batch: Batch): string {
                   size="icon-sm"
                   class="text-bad hover:text-bad"
                   :disabled="batch.id === activeId"
-                  :aria-label="`Delete batch of ${listName}, ${formatDate(new Date(batch.createdAt))}`"
+                  :aria-label="`Delete batch of ${batchName(listName, batch)}`"
                   title="Delete batch"
                   @click="emit('delete', batch)"
                 >

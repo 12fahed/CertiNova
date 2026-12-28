@@ -32,6 +32,7 @@ function eyebrowFor(relativePath: string): string {
     'changelog.md': 'Changelog',
     'privacy.md': 'Privacy',
     'terms.md': 'Terms',
+    'accessibility.md': 'Accessibility',
   }
   return labels[relativePath] ?? ''
 }

@@ -9,6 +9,11 @@ import WorkspaceDialogs from '@/components/workspace/WorkspaceDialogs.vue'
 import { useSupportGate } from '@/composables/useSupportGate.ts'
 
 const { reasons } = useSupportGate()
+
+// Focus moves into the content, and the URL keeps its own fragment (invite links carry one).
+function skipToContent(): void {
+  document.getElementById('main')?.focus()
+}
 </script>
 
 <template>
@@ -17,6 +22,7 @@ const { reasons } = useSupportGate()
     <a
       href="#main"
       class="sr-only z-50 rounded-lg bg-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      @click.prevent="skipToContent"
     >
       Skip to content
     </a>

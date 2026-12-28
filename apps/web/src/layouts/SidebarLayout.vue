@@ -59,7 +59,11 @@ const sidebarEvents = {
     </aside>
     <div class="flex min-w-0 flex-1 flex-col">
       <OfflineBanner />
-      <main id="main" class="min-w-0 flex-1 px-5 pt-6 pb-12 md:px-10 md:pt-7">
+      <main
+        id="main"
+        tabindex="-1"
+        class="min-w-0 flex-1 px-5 pt-6 pb-12 md:px-10 md:pt-7 outline-none"
+      >
         <RouterView />
       </main>
     </div>

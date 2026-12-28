@@ -54,7 +54,14 @@ async function keepData(): Promise<void> {
     <p v-if="summary.error.value" class="text-sm text-bad" role="alert">
       {{ errorMessage(summary.error.value) }}
     </p>
-    <div v-else class="overflow-x-auto">
+    <!-- Focusable, so keyboards can scroll the table on narrow screens. -->
+    <div
+      v-else
+      class="overflow-x-auto rounded-sm"
+      tabindex="0"
+      role="group"
+      aria-label="Storage by workspace"
+    >
       <table class="w-full min-w-[600px] text-sm">
         <thead>
           <tr class="text-left text-xs tracking-wide text-muted-foreground uppercase">

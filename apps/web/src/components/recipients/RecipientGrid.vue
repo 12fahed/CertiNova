@@ -326,7 +326,7 @@ defineExpose({
     aria-label="Recipients"
     aria-multiselectable="true"
     :aria-rowcount="visible.length + 1"
-    :aria-colcount="columns.length + 3"
+    :aria-colcount="columns.length + (editable ? 4 : 3)"
     class="relative min-h-0 flex-1 overflow-auto rounded-xl border bg-surface text-sm"
     data-testid="recipient-grid"
   >
@@ -388,7 +388,11 @@ defineExpose({
         >
           Problem
         </div>
-        <div class="grid place-items-center border-l border-hairline">
+        <div
+          :role="editable ? 'columnheader' : undefined"
+          :aria-colindex="editable ? columns.length + 4 : undefined"
+          class="grid place-items-center border-l border-hairline"
+        >
           <button
             v-if="editable"
             type="button"
