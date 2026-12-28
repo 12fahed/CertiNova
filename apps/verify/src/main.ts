@@ -9,12 +9,14 @@ import { checkCertificate } from './lib/check.ts'
 import { configFrom } from './lib/config.ts'
 import { todayNumber } from './lib/days.ts'
 import { getQrReader } from './lib/qr/reader.ts'
+import { browserStorage, createSequenceStore } from './lib/revocation-sequences.ts'
 import './styles/main.css'
 
 const config = configFrom(import.meta.env)
 const directory = config.directoryUrl
   ? createDirectoryClient({ baseUrl: config.directoryUrl })
   : null
+const sequences = createSequenceStore(browserStorage())
 
 const services: VerifyServices = {
   directory,
@@ -23,6 +25,7 @@ const services: VerifyServices = {
       directory,
       directoryKeys: config.directoryKeys,
       today: todayNumber(),
+      sequences,
     }),
   qrReader: () => getQrReader(),
   loadRedraw: () => import('./lib/redraw/index.ts'),

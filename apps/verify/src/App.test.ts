@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createHashedRecipient } from '@certinova/record'
 import { servicesKey } from '@/composables/services.ts'
-import { TODAY, fakeDirectory, signed, stranger } from '@/test/fixtures.ts'
+import { TODAY, fakeDirectory, keyInfo, signed, stranger } from '@/test/fixtures.ts'
 import { fakeServices, type FakeServicesOptions } from '@/test/services.ts'
 import App from './App.vue'
 
@@ -76,6 +76,21 @@ describe('the verify page', () => {
     expect(wrapper!.find('[data-testid=awarded-to]').exists()).toBe(false)
     expect(wrapper!.text()).toContain('not confirmed')
     expect(wrapper!.text()).not.toContain('Report this issuer')
+  })
+
+  it('warns about a key reported compromised later, without LinkedIn', async () => {
+    const { fragment } = await signed({ issuedOn: TODAY - 10 })
+    const { directory } = fakeDirectory({
+      keys: [keyInfo({ status: 'compromised', compromisedFrom: TODAY - 2 })],
+    })
+    await visit(fragment, { directory })
+    expect(status().attributes('data-status')).toBe('key_reported')
+    expect(status().text()).toContain('Signing key reported compromised')
+    expect(status().text()).toContain(
+      'This signing key was later reported compromised. Certificates it signed can’t be fully trusted, even ones dated earlier.',
+    )
+    expect(status().text()).not.toContain('Certificate verified')
+    expect(wrapper!.find('a[href^="https://www.linkedin.com/"]').exists()).toBe(false)
   })
 
   it('asks for the name of a privacy-mode certificate', async () => {

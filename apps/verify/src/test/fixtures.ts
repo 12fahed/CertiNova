@@ -66,6 +66,8 @@ export interface FakeDirectoryOptions {
   /** Fail every call like a network error, or with an HTTP status. */
   readonly fail?: number
   readonly failLists?: boolean
+  /** The revocation list's sequence number. */
+  readonly sequence?: number
 }
 
 export function fakeDirectory(options: FakeDirectoryOptions = {}) {
@@ -89,7 +91,7 @@ export function fakeDirectory(options: FakeDirectoryOptions = {}) {
       return signRevocationList(
         {
           keyId: Uint8Array.from(key.keyId.match(/../g)!, (byte) => Number.parseInt(byte, 16)),
-          sequence: 1,
+          sequence: options.sequence ?? 1,
           issuedAt: TODAY * 86_400,
           ids: options.revoked ?? [],
         },

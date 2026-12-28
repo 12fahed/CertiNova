@@ -12,6 +12,7 @@ import {
   type CertificateRecord,
 } from '@certinova/record'
 import { toHex } from './hex.ts'
+import type { SequenceStore } from './revocation-sequences.ts'
 import {
   resolveVerdict,
   type LookupFact,
@@ -30,6 +31,8 @@ export interface CheckDeps {
   /** Pinned directory keys for revocation lists. Empty: revocations are not checked. */
   readonly directoryKeys: readonly Uint8Array[]
   readonly today: number
+  /** The highest list sequence accepted per key. Without it, replayed lists are not caught. */
+  readonly sequences?: SequenceStore
 }
 
 export interface CheckResult {
@@ -112,6 +115,12 @@ async function readRevocations(
   if (!envelope) return { kind: 'unavailable', reason: 'unreachable' }
   const list = verifyRevocationList(envelope, deps.directoryKeys, { keyId: record.keyId })
   if (!list.ok) return { kind: 'unavailable', reason: 'invalid' }
+  // Older than a list already accepted: a replay could hide a revocation.
+  const highest = deps.sequences?.highest(keyId) ?? null
+  if (highest !== null && list.value.sequence < highest) {
+    return { kind: 'unavailable', reason: 'stale' }
+  }
+  deps.sequences?.remember(keyId, list.value.sequence)
   return { kind: 'checked', revoked: list.value.has(record.id) }
 }
 

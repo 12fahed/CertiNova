@@ -1,4 +1,4 @@
-import type { PublicKeyInfo } from '@certinova/directory-client'
+import type { PublicKeyInfo, RetireReason } from '@certinova/directory-client'
 import type { CertificateRecord, ErrorCode } from '@certinova/record'
 
 /** What reading the link gave: the record, or the code of the first problem. */
@@ -17,7 +17,11 @@ export type LookupFact =
 
 export type SignatureFact = { readonly ok: true } | { readonly ok: false; readonly code: ErrorCode }
 
-export type RevocationUnavailable = 'not_configured' | 'unreachable' | 'invalid'
+/**
+ * - `invalid`: the list failed its signature check.
+ * - `stale`: a list older than one this browser already accepted for the key (a replay).
+ */
+export type RevocationUnavailable = 'not_configured' | 'unreachable' | 'invalid' | 'stale'
 
 export type RevocationFact =
   | { readonly kind: 'checked'; readonly revoked: boolean }
@@ -45,13 +49,25 @@ export type Verdict =
   | { readonly status: 'untrusted'; readonly reason: UntrustedReason; readonly since: number }
   | { readonly status: 'revoked' }
   | {
+      /** Dated before the key's compromise day, so the date can't be trusted (ADR 020). */
+      readonly status: 'key_reported'
+      readonly since: number
+      /** The day it expired, when that is before today. */
+      readonly expiredOn: number | null
+      readonly revocationUnknown: RevocationUnavailable | null
+    }
+  | {
       readonly status: 'expired'
       readonly expiredOn: number
       /** Null when the revocation list was checked and the certificate is not on it. */
       readonly revocationUnknown: RevocationUnavailable | null
     }
   | { readonly status: 'unconfirmed'; readonly reason: RevocationUnavailable }
-  | { readonly status: 'verified' }
+  | {
+      readonly status: 'verified'
+      /** Set when the directory retired the key itself after this certificate's date. */
+      readonly keyRetired?: { readonly on: number; readonly reason: RetireReason }
+    }
 
 export type VerdictStatus = Verdict['status']
 
@@ -65,9 +81,12 @@ export type VerdictStatus = Verdict['status']
  * 5. invalid (signature)       changed details, wrong key, bad signature
  * 6. untrusted                 issued on or after the key was compromised, or after it retired
  * 7. revoked                   on the directory-signed list
- * 8. expired                   `x` is before today; notes when revocation was not checked
- * 9. unconfirmed               signature good, but the revocation list could not be checked
- * 10. verified
+ * 8. key_reported              the key was reported compromised later: the signer picks `t`, so
+ *                              an earlier date proves nothing (ADR 020). Never plain verified
+ * 9. expired                   `x` is before today; notes when revocation was not checked
+ * 10. unconfirmed              signature good, but the revocation list could not be checked, or
+ *                              it was older than one already seen
+ * 11. verified
  */
 export function resolveVerdict(facts: VerdictFacts): Verdict {
   const { parse, lookup, signature, revocations, today } = facts
@@ -84,11 +103,25 @@ export function resolveVerdict(facts: VerdictFacts): Verdict {
   if (untrusted) return { status: 'untrusted', ...untrusted }
   if (revocations.kind === 'checked' && revocations.revoked) return { status: 'revoked' }
   const unknown = revocations.kind === 'unavailable' ? revocations.reason : null
-  if (record.expiresOn !== undefined && record.expiresOn < today) {
-    return { status: 'expired', expiredOn: record.expiresOn, revocationUnknown: unknown }
+  const expiredOn =
+    record.expiresOn !== undefined && record.expiresOn < today ? record.expiresOn : null
+  if (lookup.key.compromisedFrom !== null) {
+    return {
+      status: 'key_reported',
+      since: lookup.key.compromisedFrom,
+      expiredOn,
+      revocationUnknown: unknown,
+    }
+  }
+  if (expiredOn !== null) {
+    return { status: 'expired', expiredOn, revocationUnknown: unknown }
   }
   if (revocations.kind !== 'checked') {
     return { status: 'unconfirmed', reason: unknown ?? 'unreachable' }
+  }
+  const { retiredOn, retiredReason } = lookup.key
+  if (retiredOn !== null && retiredReason) {
+    return { status: 'verified', keyRetired: { on: retiredOn, reason: retiredReason } }
   }
   return { status: 'verified' }
 }
@@ -126,6 +159,7 @@ export function isSignedByIssuer(verdict: Verdict): boolean {
     verdict.status === 'verified' ||
     verdict.status === 'expired' ||
     verdict.status === 'unconfirmed' ||
-    verdict.status === 'revoked'
+    verdict.status === 'revoked' ||
+    verdict.status === 'key_reported'
   )
 }

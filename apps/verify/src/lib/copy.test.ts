@@ -23,6 +23,10 @@ const ALL: Verdict[] = [
   { status: 'invalid', reason: 'link', code: 'url_malformed' },
   { status: 'invalid', reason: 'record', code: 'cbor_truncated' },
   { status: 'invalid', reason: 'signature', code: 'signature_invalid' },
+  { status: 'key_reported', since: 9, expiredOn: null, revocationUnknown: null },
+  { status: 'key_reported', since: 9, expiredOn: 5, revocationUnknown: 'stale' },
+  { status: 'unconfirmed', reason: 'stale' },
+  { status: 'verified', keyRetired: { on: 11, reason: 'member_left' } },
 ]
 
 describe('describeVerdict', () => {
@@ -36,7 +40,31 @@ describe('describeVerdict', () => {
 
   it('is green only for verified certificates', () => {
     const green = ALL.filter((verdict) => describeVerdict(verdict, day).tone === 'good')
-    expect(green).toEqual([{ status: 'verified' }])
+    expect(green.map((verdict) => verdict.status)).toEqual(['verified', 'verified'])
+  })
+
+  it('warns, never reassures, when the key was reported compromised later', () => {
+    const plain = describeVerdict(ALL[18]!, day)
+    expect(plain.tone).toBe('warn')
+    expect(plain.body).toBe(
+      'This signing key was later reported compromised. Certificates it signed can’t be fully trusted, even ones dated earlier.',
+    )
+    expect(plain.note).toContain('day 9')
+    expect(plain.title + plain.body + plain.note).not.toMatch(/verified|not been revoked/i)
+    const both = describeVerdict(ALL[19]!, day).note
+    expect(both).toContain('expired on day 5')
+    expect(both).toMatch(/older than one this browser has already seen/)
+  })
+
+  it('says why the directory retired the key, and that older certificates still count', () => {
+    expect(describeVerdict(ALL[21]!, day).note).toBe(
+      'The person who signed it left the issuer’s team on day 11. Certificates signed before then still count.',
+    )
+    expect(
+      describeVerdict({ status: 'verified', keyRetired: { on: 3, reason: 'team_deleted' } }, day)
+        .note,
+    ).toMatch(/^The issuer’s team was deleted on day 3\./)
+    expect(describeVerdict({ status: 'verified' }, day).note).toBeUndefined()
   })
 
   it('names the dates and the missing revocation check', () => {
@@ -57,5 +85,7 @@ describe('describeVerdict', () => {
       describeVerdict({ status: 'unavailable', reason: 'not_configured' }, day).retry,
     ).toBeUndefined()
     expect(describeVerdict({ status: 'verified' }, day).retry).toBeUndefined()
+    expect(describeVerdict({ status: 'unconfirmed', reason: 'stale' }, day).retry).toBe(true)
+    expect(describeVerdict({ status: 'unconfirmed', reason: 'invalid' }, day).retry).toBe(false)
   })
 })
