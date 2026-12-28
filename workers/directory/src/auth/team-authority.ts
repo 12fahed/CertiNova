@@ -67,8 +67,16 @@ export class SupabaseTeamAuthority implements TeamAuthority {
     const role = row.role
     const name = row.teams?.name
     if (!TEAM_ROLES.includes(role as TeamRole) || typeof name !== 'string') throw unavailable()
-    return { role: role as TeamRole, teamName: name }
+    return { role: role as TeamRole, teamName: displayName(name) }
   }
+}
+
+// Bidi and other invisible format characters, which could make a name read as another.
+const FORMAT_CHARS = /[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g
+
+/** The team name as the directory shows it: no invisible characters, single spaces. */
+export function displayName(name: string): string {
+  return name.replace(FORMAT_CHARS, '').replace(/\s+/g, ' ').trim()
 }
 
 function unavailable(): ApiError {

@@ -6,13 +6,19 @@ compatibility_date = "2026-12-01"
 # set in the Cloudflare dashboard; keep_vars stops a deploy from deleting them.
 #   Vars:    ALLOWED_ORIGINS, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_JWT_ISSUER (optional),
 #            STORAGE_S3_ENDPOINT, STORAGE_S3_REGION, STORAGE_BUCKET_DESIGNS, STORAGE_BUCKET_BACKUPS,
-#            ACCESS_TEAM_DOMAIN, ACCESS_AUD (the /admin page; unset means /admin always answers 403)
-#   Secrets: DIRECTORY_SIGNING_KEY, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY
+#            ACCESS_TEAM_DOMAIN, ACCESS_AUD (the /admin page; unset means /admin always answers 403),
+#            BACKUP_PUBLIC_KEY (the nightly D1 backup; unset means no backups)
+#   Secrets: DIRECTORY_SIGNING_KEY, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY,
+#            DIRECTORY_RECONCILE_TOKEN (the nightly reconcile; unset means no reconcile)
 #            (`wrangler secret put <NAME>`)
 keep_vars = true
 
 [observability]
 enabled = true
+
+# Only the Worker's own JSON logs: invocation logs would keep request headers and geo data.
+[observability.logs]
+invocation_logs = false
 
 # Placeholder: create the database, then paste the real ID here.
 #   pnpm --filter @certinova/directory exec wrangler d1 create certinova-directory
@@ -30,9 +36,13 @@ database_name = "certinova-metrics"
 database_id = "REPLACE_WITH_METRICS_D1_DATABASE_ID"
 migrations_dir = "migrations-metrics"
 
-# Nightly: roll up daily totals, delete raw usage events older than 12 months.
+# Nightly jobs (src/scheduled.ts), one cron each:
+#   17 3: roll up usage totals, delete raw usage events older than 12 months
+#   27 3: re-check verified domains in DNS
+#   37 3: reconcile with Supabase: retire keys of deleted teams and of members who left
+#   47 3: encrypted backup of both D1 databases to the backups bucket
 [triggers]
-crons = ["17 3 * * *"]
+crons = ["17 3 * * *", "27 3 * * *", "37 3 * * *", "47 3 * * *"]
 
 # Rate limits. Keys are a day-salted IP hash or a user ID. Period is 10 or 60 seconds.
 # namespace_id is any integer unique within the account.

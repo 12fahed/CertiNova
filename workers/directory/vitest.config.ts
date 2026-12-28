@@ -12,6 +12,8 @@ export default defineConfig(async () => {
       cloudflareTest({
         wrangler: { configPath: './wrangler.toml' },
         miniflare: {
+          // An empty database that backup tests restore into.
+          d1Databases: { RESTORE: 'restore-test' },
           bindings: {
             TEST_MIGRATIONS: migrations,
             TEST_METRICS_MIGRATIONS: metricsMigrations,

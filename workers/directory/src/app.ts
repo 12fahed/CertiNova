@@ -12,6 +12,13 @@ import { teamRoutes } from './routes/team.ts'
 
 const EXPOSED = ['ETag', 'Retry-After', 'X-Revocation-Sequence']
 
+/** On every response unless a route set its own (the /admin page has a CSP with a hash). */
+export const DEFAULT_HEADERS: Readonly<Record<string, string>> = {
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+}
+
 export function createApp(resolveDeps: (env: Bindings) => Deps): Hono<AppEnv> {
   const app = new Hono<AppEnv>()
 
@@ -19,6 +26,16 @@ export function createApp(resolveDeps: (env: Bindings) => Deps): Hono<AppEnv> {
     const started = Date.now()
     c.set('deps', resolveDeps(c.env))
     await next()
+    // A copy: responses from the edge cache have immutable headers.
+    const headers = new Headers(c.res.headers)
+    for (const [name, value] of Object.entries(DEFAULT_HEADERS)) {
+      if (!headers.has(name)) headers.set(name, value)
+    }
+    c.res = new Response(c.res.body, {
+      status: c.res.status,
+      statusText: c.res.statusText,
+      headers,
+    })
     c.get('deps').log.info('request', {
       method: c.req.method,
       route: c.req.routePath,

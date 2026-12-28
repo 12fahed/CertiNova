@@ -5,6 +5,16 @@ export interface DnsResolver {
 
 export class DnsError extends Error {
   override readonly name = 'DnsError'
+  /**
+   * True when the resolver could not be reached or answered with an HTTP error: says nothing
+   * about the name. False when the resolver answered with a DNS error (SERVFAIL, REFUSED).
+   */
+  readonly outage: boolean
+
+  constructor(message: string, options: { cause?: unknown; outage?: boolean } = {}) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause })
+    this.outage = options.outage ?? true
+  }
 }
 
 const TXT = 16
@@ -41,10 +51,11 @@ export class DohResolver implements DnsResolver {
       body = await response.json()
     } catch (error) {
       if (error instanceof DnsError) throw error
-      throw new DnsError('resolver is unreachable', { cause: error })
+      throw new DnsError('resolver is unreachable', { cause: error, outage: true })
     }
     if (body.Status === NXDOMAIN) return []
-    if (body.Status !== NOERROR) throw new DnsError(`resolver status ${String(body.Status)}`)
+    if (body.Status !== NOERROR)
+      throw new DnsError(`resolver status ${String(body.Status)}`, { outage: false })
     return (body.Answer ?? [])
       .filter((answer) => answer.type === TXT && typeof answer.data === 'string')
       .map((answer) => joinTxt(answer.data!))
