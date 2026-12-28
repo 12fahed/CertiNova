@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs'
+import { writeHeaders } from '@certinova/headers'
 import { join } from 'node:path'
 import { createMarkdownRenderer, defineConfigWithTheme, type HeadConfig } from 'vitepress'
 import { analyticsHead } from '../../lib/analytics.ts'
@@ -187,6 +188,9 @@ export default defineConfigWithTheme<ThemeConfig>({
       join(siteConfig.outDir, FEED_PATH),
       buildAtomFeed({ siteUrl: urls.site, entries }),
     )
+
+    // After the pages: the CSP carries hashes of their inline scripts.
+    writeHeaders('site', siteConfig.outDir, process.env)
 
     console.log(
       `site: Open Graph images: ${ogStats.rendered} rendered, ${ogStats.cached} from cache; ` +
