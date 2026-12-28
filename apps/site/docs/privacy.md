@@ -57,13 +57,15 @@ We use team data only to run CertiNova for your team. We don't sell it, use it f
 The CertiNova directory lets anyone check verifiable certificates. What it holds is **public by design**: anyone can look it up.
 
 - Each team that issues verifiable certificates: its **team name** and its **verified domains**.
-- The team's **public keys**, with when they were made, retired or marked compromised.
+- The team's **public keys**, with when they were made, retired or marked compromised, and, when the directory retired a key itself, why: the team was deleted or the member who set it up left.
 - **Revocation lists**: the IDs of revoked certificates and the reason code.
 - **Published designs**, when an issuer chooses to show the certificate image on the verify page: the design, its images and its fonts. Never recipient names or photos.
 
 The directory also keeps, not publicly: the device name given to each key and which account registered it (visible to the team's members), and which account published each design.
 
 The directory doesn't hold certificates, recipient names or any other details of a certificate. Those stay in the certificate's link.
+
+Once a day the directory asks the team database whether each issuer's team still exists and which accounts are its members, to retire keys of deleted teams and of members who left. Only account IDs are passed, never names or emails, and nothing is kept beyond the key's status.
 
 ## The verify page
 
@@ -73,7 +75,7 @@ The details of a certificate are in its verify link, after the `#`. Browsers nev
 - the issuer's revocation list, and
 - the published design, by its hash, if there is one.
 
-None of these requests holds the certificate's details. Scanned images and uploaded files are read on your device.
+None of these requests holds the certificate's details. Scanned images and uploaded files are read on your device. The page keeps one thing in your browser's storage: the newest revocation list number it has seen for each issuer key (up to 200 keys), so an older list can't be passed off later. It is never sent anywhere.
 
 If you choose **Add to LinkedIn**, the page opens LinkedIn with the certificate's title, issuer, dates, short ID and verify link, which includes the certificate's details. LinkedIn's privacy policy then applies.
 
@@ -108,9 +110,9 @@ These providers process data for us under their own terms. Data may be processed
 ## How long we keep data
 
 - **Your device:** until you delete it. See [Your data](/guide/your-data).
-- **Account:** until the account is deleted.
+- **Account:** until you delete it in **Settings**. Deleting it removes your email, display name, sign-ins and team memberships, and the teams where you are the only member. While you are the only owner of a team that has other members, you must make someone else an owner, or delete the team, first.
 - **Team workspaces:** until the team deletes the data or the team. Deleting a team deletes its projects, lists, batches and files.
-- **Directory:** public keys, revocation lists and the team name stay so that certificates already issued can still be checked, even after a team is deleted. Teams can remove verified domains and published designs. Copies of published designs that others saved may live on.
+- **Directory:** public keys, revocation lists and the team name stay so that certificates already issued can still be checked, even after a team or an account is deleted. The account ID kept with a key or a published design then no longer points to anyone. Teams can remove verified domains and published designs. Copies of published designs that others saved may live on.
 - **Reports:** for as long as we need them to deal with abuse.
 - **Usage counts:** raw events for 12 months, daily totals for good.
 
@@ -118,7 +120,7 @@ These providers process data for us under their own terms. Data may be processed
 
 - **See and export.** Personal workspaces export to `.certinova` backups. Team members see the team's data in the app.
 - **Correct.** Edit your display name, designs and lists in the app.
-- **Delete.** Delete a personal workspace on the **Your data** page, and a team on the **Members** page. The app can't delete an account yet; ask us (see [Contact](#contact)) and we will.
+- **Delete.** Delete a personal workspace on the **Your data** page, a team on the **Members** page, and your account in **Settings**. See [Delete your account](/guide/your-data#delete-your-account).
 - **Remove old recipient data.** Personal workspaces can remove recipients after a number of days.
 - **Usage counts** can't be turned off, but you can block them. See [Blocking it](/privacy/usage#blocking-it).
 
@@ -136,5 +138,5 @@ If we change this policy, we update this page and its date, and list the change 
 
 CertiNova is run by {{ legal.operator }} on GitHub.
 
-- **Questions and requests**, including account deletion: open an [issue on GitHub](github:/issues). Don't post personal details in a public issue; say what you need and we'll arrange a private way to confirm who you are.
+- **Questions and requests**: open an [issue on GitHub](github:/issues). If you can't delete your account in the app, ask here. Don't post personal details in a public issue; say what you need and we'll arrange a private way to confirm who you are.
 - **Security problems:** report them privately with a [GitHub security advisory](github:/security/advisories/new). See [SECURITY.md](github:/blob/main/SECURITY.md).

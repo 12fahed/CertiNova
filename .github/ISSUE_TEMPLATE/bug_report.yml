@@ -109,6 +109,13 @@ body:
 
   - type: textarea
     attributes:
+      label: Diagnostic report
+      description: |
+        In the app, open Settings › Help › Copy diagnostic report… and paste it here. It shows you everything before copying and holds no names, emails or IDs.
+      render: text
+
+  - type: textarea
+    attributes:
       label: Logs/Errors
       description: Copy any error messages or logs
       placeholder: |

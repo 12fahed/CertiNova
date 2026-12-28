@@ -19,7 +19,7 @@ Every team table has a `team_id`. Composite foreign keys keep a child in its par
 | `teams`            | A team workspace.                                                                                                                 |
 | `team_members`     | Who is in a team, with a role.                                                                                                    |
 | `team_invites`     | Invite links. The token hash is in `private.invite_tokens`, out of the API.                                                       |
-| `team_usage`       | Stored bytes and recipient rows per team. Kept by triggers.                                                                       |
+| `team_usage`       | Stored bytes and recipient rows per team. Kept by triggers. Bytes count the objects in Storage, see [Files](#files).              |
 | `folders`          | Folder tree.                                                                                                                      |
 | `projects`         | Projects, optionally in a folder.                                                                                                 |
 | `designs`          | Design documents (JSON).                                                                                                          |
@@ -35,7 +35,11 @@ Every team table has a `team_id`. Composite foreign keys keep a child in its par
 | `batch_photos`     | Photos a batch keeps, so it can be drawn again. Point at a `team_files` row.                                                      |
 | `settings`         | Team settings, by key.                                                                                                            |
 
-Helper functions live in the `private` schema, which the API does not expose.
+Helper functions live in the `private` schema, which the API does not expose. So do two tables the API never reaches: `private.deleted_teams` (the ID of every deleted team) and `private.directory_reconcile_tokens` (see [Directory reconcile](#directory-reconcile)).
+
+### Team IDs are never reused
+
+The app makes team IDs, and the directory keeps a team's keys, verified domains and published designs under that ID. A trigger records the ID of every deleted team in `private.deleted_teams`, and creating a team with such an ID fails with `CN045`, whoever inserts it. Without this, anyone could create a team with a deleted team's public ID and inherit its directory entry (threat model F1).
 
 ## Roles
 
@@ -48,7 +52,8 @@ Helper functions live in the `private` schema, which the API does not expose.
 
 - A team always keeps an owner. Nobody can demote or remove the last owner, and the last owner cannot leave.
 - Any member can leave.
-- When the account of the last owner is deleted, the longest-standing admin (or member) becomes owner. A team with no members left is deleted.
+- An account deletes itself with `delete_my_account()`. It is refused (`CN044`) while the account is the only owner of a team with other members. Teams where it is the only member are deleted with it, and pending invites it made are revoked.
+- When the account of the last owner is deleted some other way (by the service role), the longest-standing admin (or member) becomes owner. A team with no members left is deleted.
 - Every account gets a team of one at sign-up. It works like any other team.
 - An account can own at most 3 teams, counting its team of one. See [Limits](#limits).
 
@@ -71,29 +76,31 @@ The owned-teams cap keeps the free plan's 1 GB of storage in reach. It applies w
 
 The app maps errors by SQLSTATE. PostgREST returns it as `code`, with the key below as `message`. Storage returns `database error, code: CN004`.
 
-| Code    | Message               | When                                                                 |
-| ------- | --------------------- | -------------------------------------------------------------------- |
-| `CN000` | `not_authenticated`   | An RPC needs a signed-in user.                                       |
-| `CN001` | `member_limit`        | Members plus pending invites are at 10.                              |
-| `CN002` | `storage_limit`       | A new file would pass 200 MiB.                                       |
-| `CN003` | `recipient_row_limit` | New rows would pass 50,000.                                          |
-| `CN004` | `file_size_mismatch`  | An upload is larger than its `team_files.size`.                      |
-| `CN005` | `team_limit`          | The account already owns 3 teams.                                    |
-| `CN010` | `last_owner`          | The change would leave the team without an owner.                    |
-| `CN011` | `forbidden`           | The role does not allow it. The detail says why.                     |
-| `CN012` | `not_found`           | The team, member or design is not visible to the user.               |
-| `CN013` | `invalid_role`        | An invite for a role that cannot be invited.                         |
-| `CN020` | `invite_not_found`    | Unknown token.                                                       |
-| `CN021` | `invite_expired`      | The invite is older than 7 days.                                     |
-| `CN022` | `invite_revoked`      | The invite was revoked.                                              |
-| `CN023` | `invite_used`         | The invite was already accepted.                                     |
-| `CN024` | `already_member`      | The user is already in the team.                                     |
-| `CN030` | `design_locked`       | Another user holds the lock. The detail is the holder's user ID.     |
-| `CN031` | `lock_lost`           | On renew: another user took the lock. The detail is the holder's ID. |
-| `CN040` | `batch_immutable`     | Rows or photos for a batch that is no longer issuing.                |
-| `CN041` | `project_has_batches` | Deleting a project, or its folder, while it has batches.             |
-| `CN042` | `version_pinned`      | Deleting a version that a batch uses.                                |
-| `CN043` | `folder_cycle`        | Moving a folder into its own subtree.                                |
+| Code    | Message               | When                                                                                                           |
+| ------- | --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `CN000` | `not_authenticated`   | An RPC needs a signed-in user.                                                                                 |
+| `CN001` | `member_limit`        | Members plus pending invites are at 10.                                                                        |
+| `CN002` | `storage_limit`       | A new file would pass 200 MiB.                                                                                 |
+| `CN003` | `recipient_row_limit` | New rows would pass 50,000.                                                                                    |
+| `CN004` | `file_size_mismatch`  | An upload is larger than its `team_files.size`.                                                                |
+| `CN005` | `team_limit`          | The account already owns 3 teams.                                                                              |
+| `CN010` | `last_owner`          | The change would leave the team without an owner.                                                              |
+| `CN011` | `forbidden`           | The role does not allow it. The detail says why.                                                               |
+| `CN012` | `not_found`           | The team, member or design is not visible to the user.                                                         |
+| `CN013` | `invalid_role`        | An invite for a role that cannot be invited.                                                                   |
+| `CN020` | `invite_not_found`    | Unknown token.                                                                                                 |
+| `CN021` | `invite_expired`      | The invite is older than 7 days.                                                                               |
+| `CN022` | `invite_revoked`      | The invite was revoked.                                                                                        |
+| `CN023` | `invite_used`         | The invite was already accepted.                                                                               |
+| `CN024` | `already_member`      | The user is already in the team.                                                                               |
+| `CN030` | `design_locked`       | Another user holds the lock. The detail is the holder's user ID.                                               |
+| `CN031` | `lock_lost`           | On renew: another user took the lock. The detail is the holder's ID.                                           |
+| `CN040` | `batch_immutable`     | Rows or photos for a batch that is no longer issuing.                                                          |
+| `CN041` | `project_has_batches` | Deleting a project, or its folder, while it has batches.                                                       |
+| `CN042` | `version_pinned`      | Deleting a version that a batch uses.                                                                          |
+| `CN043` | `folder_cycle`        | Moving a folder into its own subtree.                                                                          |
+| `CN044` | `owns_shared_teams`   | Deleting an account that is the only owner of a team with members. The detail is a JSON array of `{id, name}`. |
+| `CN045` | `team_id_used`        | Creating a team with the ID of a deleted team.                                                                 |
 
 Other errors keep their Postgres codes. RLS and missing grants give `42501`. A child in another team's parent gives `23503`. An RPC given a bad argument, such as an entity from another project, gives `22023` with the message `invalid`.
 
@@ -112,6 +119,10 @@ Other errors keep their Postgres codes. RLS and missing grants give `42501`. A c
 | `release_design_lock(design_id)`       | holder        | Drops the caller's lock.                                                |
 | `break_design_lock(design_id)`         | owner, admin  | Drops anyone's lock.                                                    |
 | `team_limits()`                        | signed in     | The limits, including `owned_teams`.                                    |
+| `account_deletion_check()`             | signed in     | Each of the caller's teams with `delete`, `blocks` or `leave`.          |
+| `delete_my_account()`                  | signed in     | Deletes the caller's account and its teams of one. See below.           |
+| `orphan_files(team_id)`                | editor and up | Hashes of objects with no `team_files` row, at most 1000. See Files.    |
+| `directory_reconcile(token, team_ids)` | anon + token  | Team states and member IDs for the directory Worker. See below.         |
 | `keep_alive()`                         | anyone        | Returns the server time. Used by the keep-alive workflow.               |
 
 Members, roles and team names change through plain updates on `team_members` and `teams`. Triggers check the rules.
@@ -167,6 +178,36 @@ Files go in the private `team-files` bucket as `<team_id>/<sha256>`.
 4. To remove a file, delete the `team_files` row first, then the object. Rows still in use by an asset, a photo or a batch cannot be deleted.
 
 Owners can delete any object in the team. Delete the team's objects before deleting the team: the database cannot remove Storage objects.
+
+**What counts.** `team_usage.storage_bytes` is what the team stores: every object under `<team_id>/` at its stored size, plus each declared file not uploaded yet at its declared size (`private.team_stored_bytes`). Triggers on `team_files` and on `storage.objects` recount it. A row deleted without removing its object (a crash, or a client that skips step 4) leaves an object that still counts, so deleting rows cannot get a team past its limit (threat model F3).
+
+**Leftovers.** `orphan_files(team_id)` lists objects with no row. Editors may delete those objects. The adapter (`TeamFiles.removeOrphans` in `packages/storage`) removes them when an upload hits `CN002`, then tries once more. Storing the same bytes again adopts a leftover object.
+
+## Account deletion
+
+`account_deletion_check()` returns what deleting the caller's account does to each team. `delete_my_account()` then, in one transaction, refuses with `CN044` if any team `blocks`, revokes the pending invites the account made, deletes the teams where it is the only member, and deletes the `auth.users` row. That cascades to the profile, memberships, design locks, sessions and identities.
+
+The database cannot remove Storage objects, so the app (`SupabaseAccount.deleteAccount` in `packages/storage`) removes the objects of the teams it is about to delete first, while the account still owns them. If the app stops between the two steps, the account stays and the teams keep their rows without files. Objects whose team no longer exists can be found with `private.file_team(name)` and removed with the service role.
+
+Directory entries stay: keys and published designs belong to the team (ADR 017), so issued certificates keep verifying. The deleted teams' IDs are remembered and never reused, and the directory's nightly reconcile retires their keys.
+
+## Directory reconcile
+
+The directory Worker retires keys of deleted teams and of members who left (threat model F5, ADR 020). Each night it calls `directory_reconcile(token, team_ids)` for up to 100 team IDs at a time. For each it returns `state` (`active`, `deleted` when the ID is in `private.deleted_teams`, or `unknown`) and `member_ids`.
+
+The Worker holds no service-role key. The function is granted to `anon` and checks a token: its SHA-256 must be in `private.directory_reconcile_tokens`. The token opens only this read-only answer for team IDs the caller already knows (they are public in the directory). A leaked token gives member user IDs, nothing else. A leaked service-role key would give the whole database.
+
+To set it up, make a token and store only its hash (rows can be added for a rotation and deleted after):
+
+```sh
+node -e "const c=require('crypto');const t=c.randomBytes(32).toString('base64url');console.log(t);console.log(c.createHash('sha256').update(t).digest('hex'))"
+```
+
+```sql
+insert into private.directory_reconcile_tokens (token_hash) values (decode('<sha256 hex>', 'hex'));
+```
+
+Then give the token to the Worker as the `DIRECTORY_RECONCILE_TOKEN` secret.
 
 ## Realtime
 

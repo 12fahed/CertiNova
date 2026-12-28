@@ -1,6 +1,6 @@
 # 017. Require an account to issue verifiable certificates
 
-- Status: Accepted
+- Status: Accepted. Compromised keys amended by [020](020-warn-on-keys-reported-compromised.md)
 - Date: 2026-12-25
 
 ## Context
@@ -29,3 +29,4 @@ Only signed-in users issue verifiable certificates.
 - Revocation, key rotation and "report this issuer" work through the account.
 - Issuing verifiable certificates needs the internet once, to register the key. Signing after that works offline.
 - The Worker must verify Supabase access tokens (JWKS) and read team roles. It must not read other private data.
+- Marking a key compromised from a date does not stop backdating: the signer picks the record's date. ADR [020](020-warn-on-keys-reported-compromised.md) records the limit and how the verify page and the directory handle it.
