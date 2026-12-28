@@ -17,7 +17,7 @@ export interface TeamDirectory {
 }
 
 export interface WorkspaceRouterOptions {
-  /** The device database: personal workspaces, global settings and the outbox. */
+  /** The device database: personal workspaces, global settings and usage data. */
   local: DataSource
   /** The team directory while signed in, else null. Read on every call. */
   teams: () => TeamDirectory | null
@@ -55,8 +55,10 @@ const WORKSPACE_ARGUMENT: { [K in keyof WorkspaceContent]?: Record<string, Pick>
   },
 }
 
+const DEVICE_ONLY = new Set(['workspaces', 'outbox', 'usage'])
+
 const CONTENT_REPOSITORIES = Object.keys(DATA_SOURCE_METHODS).filter(
-  (name) => name !== 'workspaces' && name !== 'outbox',
+  (name) => !DEVICE_ONLY.has(name),
 ) as (keyof WorkspaceContent)[]
 
 /**
@@ -133,6 +135,7 @@ export function createWorkspaceRouter(options: WorkspaceRouterOptions): RoutedDa
   const routed: Record<string, unknown> = {
     workspaces: Object.freeze(workspaces),
     outbox: local.outbox,
+    usage: local.usage,
   }
   for (const name of CONTENT_REPOSITORIES) {
     const picks = WORKSPACE_ARGUMENT[name] ?? {}

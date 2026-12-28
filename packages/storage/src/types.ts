@@ -225,6 +225,18 @@ export interface OutboxEvent {
   nextAttemptAt: Timestamp
 }
 
+/** This install's usage state (ADR 019). Lives only on the device. */
+export interface UsageInstall {
+  /** Random UUID made on first run. Not tied to an account, a team or the hardware. */
+  installId: string
+  createdAt: Timestamp
+  /** When the usage notice was first on screen. Nothing is sent before. */
+  noticeShownAt: Timestamp | null
+  noticeDismissedAt: Timestamp | null
+  /** UTC day (`YYYY-MM-DD`) of the last `app_opened` event. */
+  openedDay: string | null
+}
+
 export interface Page {
   offset?: number
   limit?: number

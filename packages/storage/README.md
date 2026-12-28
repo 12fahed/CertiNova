@@ -88,7 +88,8 @@ Options: `filename`, `requestPersistence` (default `true`: calls `navigator.stor
 | `batches`        | `list(projectId)`, `get`, `create({ projectId, kind, status?, designId?, recipientListId?, keyId?, rows?, photoIds?, options? })`, `addRows(batchId, rows, photoIds?)`, `setStatus`, `rows(batchId, page?)`, `photos(batchId)`, `photoBytes(batchId, fileKey)`, `delete`                                                                                                                                         |
 | `keys`           | `list(workspaceId)`, `get`, `create({ workspaceId, label, publicKey, algorithm? })`, `rename`, `delete`. Public keys only.                                                                                                                                                                                                                                                                                       |
 | `settings`       | `get(key, workspaceId?)`, `set(key, value, workspaceId?)`, `delete`, `list(workspaceId?)`. No `workspaceId` = global.                                                                                                                                                                                                                                                                                            |
-| `outbox`         | `enqueue(kind, payload)`, `due({ now?, limit? })`, `retryLater(id, nextAttemptAt)`, `remove(ids)`, `count()`                                                                                                                                                                                                                                                                                                     |
+| `outbox`         | `enqueue(kind, payload)`, `due({ now?, limit? })`, `retryLater(id, nextAttemptAt)`, `remove(ids)`, `count()`, `prune({ before, keep })`                                                                                                                                                                                                                                                                          |
+| `usage`          | `install()` (creates the random install ID on first call), `noticeShown()`, `dismissNotice()`, `claimAppOpened(utcDay)` (true once per day)                                                                                                                                                                                                                                                                      |
 
 `LocalServices` exist only for data on the device:
 
@@ -138,7 +139,7 @@ data/<table>.json        rows of workspaces, folders, projects, designs, design_
 blobs/<sha256>           asset, list photo and batch photo files, stored without compression
 ```
 
-Rows use the table's column names. JSON columns stay JSON, BLOB columns (public keys, records, signatures) are base64. Not included: global settings, the outbox and private keys (they never enter this database).
+Rows use the table's column names. JSON columns stay JSON, BLOB columns (public keys, records, signatures) are base64. Not included: global settings, the outbox, the usage install ID and notice state, and private keys (they never enter this database). An import never writes them either, so a restored backup does not clone an install.
 
 Import checks everything before it writes: entry names, sizes declared in the ZIP (before inflating), manifest format, format version and schema version, the row counts, every column's type, that each reference points to a row in the same backup, the size and SHA-256 of each asset and photo file. Then it inserts all rows in one transaction. If any ID in the backup already exists on this device, every row gets a new ID, all references are remapped and the workspace name gets " (imported)" added. Asset files that already exist (same SHA-256) are shared. Defaults for the limits are in `DEFAULT_BACKUP_LIMITS` (1 GiB file, 2 GiB unpacked, 100,000 entries, 50 MiB per file).
 
@@ -168,7 +169,7 @@ Migrations live in `src/schema/migrations.ts`, append only. `migrate()` turns on
 
 ## Team workspaces
 
-`@certinova/storage/supabase` implements the content repositories (`WorkspaceContent`: everything in `DataSource` except `workspaces` and `outbox`) on Supabase, scoped to one team. The schema, roles, limits and RPCs are in [`supabase/README.md`](../../supabase/README.md). The client stays on the main thread.
+`@certinova/storage/supabase` implements the content repositories (`WorkspaceContent`: everything in `DataSource` except `workspaces`, `outbox` and `usage`) on Supabase, scoped to one team. The schema, roles, limits and RPCs are in [`supabase/README.md`](../../supabase/README.md). The client stays on the main thread.
 
 ```ts
 import { createWorkspaceRouter } from '@certinova/storage'
@@ -188,7 +189,7 @@ const data = createWorkspaceRouter({
 `createWorkspaceRouter` returns one `DataSource`:
 
 - `workspaces.list()` merges personal workspaces (`kind: 'personal'`) with the user's teams (`kind: 'team'`, with `role`). When the server cannot be reached, it keeps the teams it last saw. Call it before using a team's ID: that is how the router learns which IDs are teams.
-- Calls that name a workspace (`folders.list`, `projects.create`, `assets.list`, `settings.get(key, workspaceId)` and so on) go to that workspace. Calls by entity ID go to the current workspace. Settings without a workspace are global and stay on the device. `outbox` and `workspaces.create` are always local; teams are created with `services.teams.create`.
+- Calls that name a workspace (`folders.list`, `projects.create`, `assets.list`, `settings.get(key, workspaceId)` and so on) go to that workspace. Calls by entity ID go to the current workspace. Settings without a workspace are global and stay on the device. `outbox`, `usage` and `workspaces.create` are always local; teams are created with `services.teams.create`.
 - `content(workspaceId)` returns the repositories for one workspace, and `kindOf(workspaceId)` says which kind it is.
 - A team call while signed out fails with `unauthenticated`.
 

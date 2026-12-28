@@ -79,4 +79,17 @@ export class SqliteOutbox implements OutboxRepository {
     const row = await this.#db.get<{ count: number }>('SELECT count(*) AS count FROM outbox')
     return row?.count ?? 0
   }
+
+  async prune(input: { before: number; keep: number }): Promise<number> {
+    const keep = Math.max(0, Math.floor(input.keep))
+    return this.#db.transaction(async (tx: SqlExecutor) => {
+      const old = await tx.run('DELETE FROM outbox WHERE created_at < ?', [input.before])
+      const over = await tx.run(
+        `DELETE FROM outbox WHERE id IN (
+           SELECT id FROM outbox ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?)`,
+        [keep],
+      )
+      return old.changes + over.changes
+    })
+  }
 }

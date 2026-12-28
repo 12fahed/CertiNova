@@ -23,4 +23,8 @@ export interface RateLimiters {
   readonly writes: RateLimiter
   /** Per hashed IP, on reports. */
   readonly reports: RateLimiter
+  /** Per hashed IP, on usage events. */
+  readonly eventsByIp: RateLimiter
+  /** Per install ID, on usage events. */
+  readonly eventsByInstall: RateLimiter
 }

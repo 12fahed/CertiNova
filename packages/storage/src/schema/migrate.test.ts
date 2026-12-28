@@ -20,6 +20,7 @@ const TABLES = [
   'recipient_photos',
   'recipient_rows',
   'settings',
+  'usage_install',
   'workspaces',
 ]
 
@@ -106,11 +107,28 @@ describe('migrate', () => {
       INSERT INTO batches (id, project_id, kind, status, row_count, created_at, updated_at)
         VALUES ('${batch}', '${project}', 'plain', 'issued', 0, 1, 1);
     `)
-    expect(await migrate(db)).toEqual({ from: 2, to: 3 })
+    expect(await migrate(db)).toEqual({ from: 2, to: SCHEMA_VERSION })
     const { data } = await openDeviceDatabase(db)
     expect(await data.batches.get(batch)).toMatchObject({ status: 'issued', options: null })
     expect(await data.batches.photos(batch)).toEqual([])
     expect((await db.all('PRAGMA foreign_key_check')).length).toBe(0)
+    await db.close()
+  })
+
+  it('keeps queued events when it adds the usage install (3 → 4)', async () => {
+    const db = openNodeDriver()
+    await migrate(
+      db,
+      MIGRATIONS.filter((m) => m.version <= 3),
+    )
+    await db.exec(`
+      INSERT INTO outbox (id, kind, payload, created_at, next_attempt_at)
+        VALUES ('0190a000-0000-7000-8000-000000000001', 'app_opened', '{}', 1, 1);
+    `)
+    expect(await migrate(db)).toEqual({ from: 3, to: 4 })
+    const { data } = await openDeviceDatabase(db)
+    expect(await data.outbox.count()).toBe(1)
+    expect((await data.usage.install()).noticeShownAt).toBeNull()
     await db.close()
   })
 

@@ -19,3 +19,11 @@ STORAGE_BUCKET_DESIGNS=design-snapshots
 STORAGE_BUCKET_BACKUPS=backups
 STORAGE_ACCESS_KEY_ID=
 STORAGE_SECRET_ACCESS_KEY=
+
+# The /admin usage page sits behind Cloudflare Access. Unset: /admin always answers 403.
+#   ACCESS_TEAM_DOMAIN: <team>.cloudflareaccess.com   ACCESS_AUD: the Access application's AUD tag
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=
+# Local development only: "true" skips the Access check for requests to localhost or 127.0.0.1.
+# Ignored on every other host. Never set it in production.
+ADMIN_DEV_BYPASS=

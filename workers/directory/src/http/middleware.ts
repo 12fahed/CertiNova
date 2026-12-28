@@ -54,7 +54,7 @@ export function limitByIp(pick: (limits: RateLimiters) => RateLimiter): Middlewa
   }
 }
 
-async function enforce(limiter: RateLimiter, key: string): Promise<void> {
+export async function enforce(limiter: RateLimiter, key: string): Promise<void> {
   if (!(await limiter.allow(key))) {
     throw new ApiError(429, ErrorCode.RateLimited, 'too many requests; slow down', {
       'retry-after': '60',

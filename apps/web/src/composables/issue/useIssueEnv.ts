@@ -25,7 +25,7 @@ export interface IssueEnv {
   readonly memorySink: (target: OutputTarget) => OutputSink
   readonly sinkKind: () => SinkKind
   readonly download: (blob: Blob, name: string) => void
-  /** P10 sends usage; until then nothing is reported. */
+  /** Queues anonymous `generate` events (ADR 019). Tests and the default report nothing. */
   readonly usage: UsageReporter
   readonly verifyOrigin: string
   readonly now: () => Date

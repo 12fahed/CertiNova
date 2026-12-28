@@ -73,6 +73,8 @@ async function fill(db: TestDatabase) {
   await db.data.settings.set('recipients.retentionDays', 30, workspace.id)
   await db.data.settings.set('install.id', 'global-only')
   await db.data.outbox.enqueue('app_opened', {})
+  await db.data.usage.dismissNotice()
+  await db.data.usage.claimAppOpened('2026-01-01')
   return { workspace, asset, list, batch }
 }
 
@@ -158,7 +160,12 @@ describe('backup', () => {
     expect(settings).toEqual([
       expect.objectContaining({ key: 'recipients.retentionDays', value: 30 }),
     ])
-    expect(Object.keys(files).some((name) => name.includes('outbox'))).toBe(false)
+    expect(Object.keys(files).some((name) => /outbox|usage/.test(name))).toBe(false)
+    const install = await source.data.usage.install()
+    expect(strFromU8(archive, true)).not.toContain(install.installId)
+    for (const entry of Object.values(files)) {
+      expect(strFromU8(entry, true)).not.toContain(install.installId)
+    }
     const designs = JSON.parse(strFromU8(files['data/designs.json']!))
     expect(designs[0].document).toEqual({ width: 800, layers: [] })
     const lists = JSON.parse(strFromU8(files['data/recipient_lists.json']!))
@@ -192,6 +199,24 @@ describe('backup', () => {
     expect(await target.data.recipients.getList(list.id)).toEqual(
       await source.data.recipients.getList(list.id),
     )
+    await target.driver.close()
+  })
+
+  it('never copies or overwrites the install ID and usage state', async () => {
+    const { workspace } = await fill(source)
+    const archive = await source.local.backup.exportWorkspace(workspace.id)
+    const target = await setup()
+    const before = await target.data.usage.install()
+    await target.local.backup.importWorkspace(archive)
+    expect(await target.data.usage.install()).toEqual(before)
+    expect(before.installId).not.toBe((await source.data.usage.install()).installId)
+    const forged = rezip(archive, (files) => {
+      files['data/usage_install.json'] = strToU8(JSON.stringify([{ install_id: 'cloned' }]))
+    })
+    await expect(target.local.backup.importWorkspace(forged)).rejects.toMatchObject({
+      code: 'backup-invalid',
+    })
+    expect(await target.data.usage.install()).toEqual(before)
     await target.driver.close()
   })
 

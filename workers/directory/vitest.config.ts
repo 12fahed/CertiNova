@@ -4,6 +4,9 @@ import { defineConfig } from 'vitest/config'
 // Tests run inside workerd with a local D1. No network, no Docker. Every value is fake.
 export default defineConfig(async () => {
   const migrations = await readD1Migrations(new URL('./migrations', import.meta.url).pathname)
+  const metricsMigrations = await readD1Migrations(
+    new URL('./migrations-metrics', import.meta.url).pathname,
+  )
   return {
     plugins: [
       cloudflareTest({
@@ -11,6 +14,7 @@ export default defineConfig(async () => {
         miniflare: {
           bindings: {
             TEST_MIGRATIONS: migrations,
+            TEST_METRICS_MIGRATIONS: metricsMigrations,
             ALLOWED_ORIGINS: 'https://app.test,https://verify.test',
             SUPABASE_URL: 'https://supabase.test',
             SUPABASE_ANON_KEY: 'test-anon-key',

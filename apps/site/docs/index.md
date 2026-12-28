@@ -9,4 +9,7 @@ hero:
     - theme: brand
       text: Get started
       link: /guide/getting-started
+    - theme: alt
+      text: What CertiNova counts
+      link: /privacy/usage
 ---

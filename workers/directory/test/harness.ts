@@ -10,7 +10,9 @@ import type {
   TeamAuthority,
   TeamRole,
 } from '../src/auth/team-authority.ts'
+import type { AccessVerifier } from '../src/auth/access.ts'
 import { JwksTokenVerifier } from '../src/auth/tokens.ts'
+import type { Bindings } from '../src/bindings.ts'
 import { readConfig } from '../src/config.ts'
 import { cryptoRandom, type Deps } from '../src/deps.ts'
 import { DnsError, type DnsResolver } from '../src/dns/resolver.ts'
@@ -21,6 +23,7 @@ import { silentLogger } from '../src/log.ts'
 import { directoryKeyFromSeed } from '../src/services/directory-key.ts'
 import { MemoryObjectStore } from '../src/storage/object-store.ts'
 import { d1Stores } from '../src/stores/d1/index.ts'
+import { D1MetricsStore } from '../src/stores/d1/metrics.ts'
 import { MS_PER_DAY } from '../src/time.ts'
 
 export const ORIGIN = 'https://directory.test'
@@ -112,17 +115,30 @@ export interface Harness {
     publicReads: CountingLimiter
     writes: CountingLimiter
     reports: CountingLimiter
+    eventsByIp: CountingLimiter
+    eventsByInstall: CountingLimiter
   }
   readonly auth: Awaited<ReturnType<typeof createAuthKeys>>
   readonly clock: { now: number }
-  request(path: string, init?: RequestInit & { token?: string; ip?: string }): Promise<Response>
+  /** A path, or a full URL for another host. `bindings` override the test env. */
+  request(path: string, init?: RequestOptions): Promise<Response>
+}
+
+export type RequestOptions = RequestInit & {
+  token?: string
+  ip?: string
+  bindings?: Partial<Bindings>
+}
+
+export interface HarnessOptions {
+  readonly access?: AccessVerifier | null
 }
 
 /** A fixed day (2026-12-27) so day numbers in tests are stable. */
 export const NOW = Date.UTC(2026, 11, 27, 12)
 export const TODAY = Math.floor(NOW / MS_PER_DAY)
 
-export async function createHarness(): Promise<Harness> {
+export async function createHarness(options: HarnessOptions = {}): Promise<Harness> {
   const auth = await createAuthKeys()
   const teams = new FakeTeamAuthority()
   const dns = new FakeDns()
@@ -132,12 +148,16 @@ export async function createHarness(): Promise<Harness> {
     publicReads: new CountingLimiter(),
     writes: new CountingLimiter(),
     reports: new CountingLimiter(),
+    eventsByIp: new CountingLimiter(),
+    eventsByInstall: new CountingLimiter(),
   }
   const stores = d1Stores(env.DB)
   const config = readConfig(env)
   const deps: Deps = {
     config,
     stores,
+    metrics: new D1MetricsStore(env.METRICS),
+    access: options.access ?? null,
     objects,
     dns,
     teams,
@@ -154,15 +174,16 @@ export async function createHarness(): Promise<Harness> {
 
   async function request(
     path: string,
-    { token, ip, headers, ...init }: RequestInit & { token?: string; ip?: string } = {},
+    { token, ip, headers, bindings, ...init }: RequestOptions = {},
   ): Promise<Response> {
     const all = new Headers(headers)
     if (token) all.set('authorization', `Bearer ${token}`)
     all.set('cf-connecting-ip', ip ?? '192.0.2.1')
     const ctx = createExecutionContext()
+    const url = path.startsWith('http') ? path : `${ORIGIN}${path}`
     const response = await app.fetch(
-      new Request(`${ORIGIN}${path}`, { ...init, headers: all }),
-      env,
+      new Request(url, { ...init, headers: all }),
+      { ...env, ...bindings },
       ctx,
     )
     await waitOnExecutionContext(ctx)

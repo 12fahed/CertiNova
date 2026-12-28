@@ -25,6 +25,7 @@ import type {
   RecipientRow,
   RecipientValues,
   Setting,
+  UsageInstall,
   Workspace,
 } from './types.ts'
 
@@ -203,6 +204,19 @@ export interface OutboxRepository {
   /** Removes sent events. */
   remove(ids: string[]): Promise<void>
   count(): Promise<number>
+  /** Drops events created before `before`, then all but the newest `keep`. Returns how many. */
+  prune(input: { before: number; keep: number }): Promise<number>
+}
+
+/** This install's ID and notice state (ADR 019). Device only, never in a backup. */
+export interface UsageRepository {
+  /** Creates the install on first call. */
+  install(): Promise<UsageInstall>
+  /** Notes that the usage notice was on screen. Keeps the first time. */
+  noticeShown(): Promise<UsageInstall>
+  dismissNotice(): Promise<UsageInstall>
+  /** True for the first call with a given UTC day (`YYYY-MM-DD`), false after. */
+  claimAppOpened(day: string): Promise<boolean>
 }
 
 /**
@@ -221,10 +235,11 @@ export interface WorkspaceContent {
   settings: SettingsRepository
 }
 
-/** What the app uses: workspace content, plus the workspace list and the device's outbox. */
+/** What the app uses: workspace content, plus the workspace list and the device's usage data. */
 export interface DataSource extends WorkspaceContent {
   workspaces: WorkspacesRepository
   outbox: OutboxRepository
+  usage: UsageRepository
 }
 
 type MethodNames<T> = {
@@ -269,7 +284,8 @@ export const DATA_SOURCE_METHODS = {
   ],
   keys: ['list', 'get', 'create', 'rename', 'delete'],
   settings: ['get', 'set', 'delete', 'list'],
-  outbox: ['enqueue', 'due', 'retryLater', 'remove', 'count'],
+  outbox: ['enqueue', 'due', 'retryLater', 'remove', 'count', 'prune'],
+  usage: ['install', 'noticeShown', 'dismissNotice', 'claimAppOpened'],
 } as const satisfies { [K in keyof DataSource]: readonly MethodNames<DataSource[K]>[] }
 
 export type ServiceManifest = Readonly<Record<string, readonly string[]>>

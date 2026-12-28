@@ -202,6 +202,22 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX batch_photos_sha256 ON batch_photos (sha256);
     `,
   },
+  {
+    version: 4,
+    name: 'usage install',
+    // One row: this install's random ID and its notice state (ADR 019). Never in backups.
+    up: /* sql */ `
+      CREATE TABLE usage_install (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        install_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        notice_shown_at INTEGER,
+        notice_dismissed_at INTEGER,
+        opened_day TEXT
+      ) STRICT;
+      CREATE INDEX outbox_created ON outbox (created_at);
+    `,
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.at(-1)?.version ?? 0
