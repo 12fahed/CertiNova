@@ -69,9 +69,12 @@ try {
 try {
   assert.strictEqual(isValidObjectId('507f191e810c19729de860ea'), true);
   assert.strictEqual(isValidObjectId('not-an-id'), false);
-  pass('isValidObjectId - basic checks');
+  assert.strictEqual(isValidObjectId(null), false);
+  assert.strictEqual(isValidObjectId({ toString: () => '507f191e810c19729de860ea' }), false);
+  assert.strictEqual(validateValidFields([]).isValid, false);
+  pass('isValidObjectId & validateValidFields - basic and type checks');
 } catch (e) {
-  fail('isValidObjectId - basic checks', e);
+  fail('isValidObjectId & validateValidFields - basic and type checks', e);
 }
 
 // Crypto tests

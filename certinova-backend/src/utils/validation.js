@@ -182,7 +182,7 @@ export const validateField = (field, fieldName) => {
 export const validateValidFields = (validFields) => {
   const errors = [];
 
-  if (!validFields || typeof validFields !== 'object') {
+  if (!validFields || typeof validFields !== 'object' || Array.isArray(validFields)) {
     return {
       isValid: false,
       errors: ['validFields must be an object'],
@@ -228,5 +228,5 @@ export const validateValidFields = (validFields) => {
  * @returns {boolean} - True if valid ObjectId format
  */
 export const isValidObjectId = (id) => {
-  return /^[0-9a-fA-F]{24}$/.test(id);
+  return typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id);
 };
