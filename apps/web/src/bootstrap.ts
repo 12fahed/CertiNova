@@ -3,6 +3,7 @@ import '@fontsource-variable/jetbrains-mono'
 import '@fontsource-variable/source-serif-4'
 import type { OpenResult } from '@certinova/storage/web'
 import { createApp } from 'vue'
+import type { Router } from 'vue-router'
 import App from './App.vue'
 import { createAccountsHost } from './composables/accounts/useAccounts.ts'
 import { issueEnvPlugin, type IssueEnv } from './composables/issue/useIssueEnv.ts'
@@ -16,6 +17,7 @@ import { leaveGuardPlugin } from './composables/useLeaveGuard.ts'
 import { starterSourcePlugin } from './composables/useStarterSource.ts'
 import { reportUnsupported } from './composables/useSupportGate.ts'
 import { systemFontsPlugin, type SystemFontSource } from './composables/useSystemFonts.ts'
+import { updatesPlugin } from './composables/useUpdates.ts'
 import { usagePlugin } from './composables/useUsage.ts'
 import { createDatabase } from './database/database.ts'
 import { accountsConfigFrom, authOptionsFrom } from './lib/accounts/config.ts'
@@ -26,6 +28,7 @@ import { followSystemColorScheme } from './lib/color-scheme.ts'
 import { directoryUrlFrom, verifyOriginFrom } from './lib/signing/config.ts'
 import { attachLeaveGuard, createLeaveGuard } from './lib/leave-guard.ts'
 import { bundledStarterSource } from './lib/studio/bundled-starters.ts'
+import { createUpdates, type UpdateService } from './lib/updates/updates.ts'
 import {
   createUsageTracker,
   currentOsFamily,
@@ -48,10 +51,13 @@ export interface PlatformDeps {
   readonly saveFile?: FileSaver
   /** Fonts installed on the computer. */
   readonly systemFonts?: SystemFontSource
+  /** Checks for and installs new versions of the app. */
+  readonly updates?: UpdateService
 }
 
 export interface Started {
   readonly database: ReturnType<typeof createDatabase>
+  readonly router: Router
 }
 
 export function startApp(deps: PlatformDeps): Started {
@@ -120,6 +126,7 @@ export function startApp(deps: PlatformDeps): Started {
     .use(starterSourcePlugin(bundledStarterSource))
     .use(fileSaverPlugin(deps.saveFile))
     .use(systemFontsPlugin(deps.systemFonts ?? null))
+    .use(updatesPlugin(deps.updates ? createUpdates({ service: deps.updates }) : null))
     .use(database)
     .mount('#app')
 
@@ -140,5 +147,5 @@ export function startApp(deps: PlatformDeps): Started {
   if (support.ok) void database.start()
   else reportUnsupported(support.missing)
 
-  return { database }
+  return { database, router }
 }

@@ -1,0 +1,154 @@
+name: desktop-release
+
+# A desktop-v<version> tag builds the installers, signs the update files and opens a draft
+# GitHub Release. A maintainer publishes it by hand (apps/desktop/README.md#releasing).
+on:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.source.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Tag = apps/desktop/package.json = Cargo.toml, a real updater key, no smoke feature.
+      - id: source
+        run: echo "version=$(node apps/desktop/scripts/release-check.ts source "$GITHUB_REF_NAME")" >> "$GITHUB_OUTPUT"
+
+      # releases/<version>.md must list desktop and must not be a draft.
+      - run: pnpm -s release:notes "${{ steps.source.outputs.version }}" --platform desktop > release-notes.md
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  build:
+    needs: check
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: nsis
+            binary: apps/desktop/src-tauri/target/release/certinova-desktop.exe
+            installers: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+            updates: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          # The oldest supported runner: its glibc (2.35) is the floor for the AppImage and .deb.
+          - os: ubuntu-22.04
+            bundles: deb,appimage
+            binary: apps/desktop/src-tauri/target/release/certinova-desktop
+            installers: apps/desktop/src-tauri/target/release/bundle/deb/*.deb apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            updates: apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - if: runner.os == 'Linux'
+        run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+          build-essential pkg-config patchelf file
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: release
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Release builds never pass --features (no smoke hooks) and never set VITE_DESKTOP_*.
+      - run: pnpm desktop build --ci --bundles ${{ matrix.bundles }}
+        env:
+          VITE_DIRECTORY_URL: ${{ vars.DESKTOP_DIRECTORY_URL }}
+
+      - run: node apps/desktop/scripts/release-check.ts built apps/desktop/dist ${{ matrix.binary }}
+
+      # The update files are signed after any other signing, so the signature covers the final bytes.
+      - run: |
+          for file in ${{ matrix.updates }}; do
+            (cd apps/desktop && pnpm exec tauri signer sign --app-version "$VERSION" "../../$file")
+          done
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - run: |
+          mkdir -p out
+          for file in ${{ matrix.installers }}; do
+            cp "$file" out/
+            if [ -f "$file.sig" ]; then cp "$file.sig" out/; fi
+          done
+          ls -l out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ runner.os }}
+          path: out/
+          if-no-files-found: error
+
+  release:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - run: |
+          mkdir -p out
+          cp artifacts/desktop-*/* out/
+          node apps/desktop/scripts/updater-manifest.ts "$VERSION" artifacts/release-notes/release-notes.md out > out/latest.json
+          ls -l out
+
+      - run: >-
+          gh release create "$GITHUB_REF_NAME" out/*
+          --draft --verify-tag
+          --title "CertiNova desktop $VERSION"
+          --notes-file artifacts/release-notes/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

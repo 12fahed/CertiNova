@@ -13,6 +13,10 @@ const COMMANDS: &[&str] = &[
     "folder_abort",
     "system_fonts",
     "system_font_read",
+    "update_check",
+    "update_install",
+    "update_restart",
+    "update_open_page",
 ];
 
 fn main() {

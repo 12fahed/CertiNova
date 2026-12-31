@@ -1,0 +1,56 @@
+name: desktop-perf
+
+# 20,000 rows in the desktop app (docs/performance.md#desktop-20000-rows), on demand only: an
+# optimised build with the smoke feature, run under Xvfb.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-perf
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+          build-essential pkg-config xvfb xauth fonts-dejavu-core
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: perf
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm desktop build --ci --features smoke --no-bundle
+        env:
+          VITE_DESKTOP_PERF: 'true'
+          VITE_DIRECTORY_URL: ''
+
+      - run: xvfb-run -a -s '-screen 0 1440x900x24' pnpm --filter @certinova/desktop perf --out "$RUNNER_TEMP/perf"
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-perf
+          path: ${{ runner.temp }}/perf/perf-results.json
+          if-no-files-found: ignore
+          retention-days: 30

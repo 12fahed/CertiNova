@@ -7,6 +7,7 @@
   "scripts": {
     "build": "vite build",
     "tauri": "node scripts/tauri.ts",
+    "perf": "node scripts/perf.ts",
     "typecheck": "vue-tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run"
   },

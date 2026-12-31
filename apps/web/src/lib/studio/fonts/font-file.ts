@@ -1,8 +1,16 @@
 import { checkFontData } from '@certinova/render'
+import { detectPlatform, type Platform } from '@/lib/capabilities.ts'
 import { formatBytes } from '@/lib/format.ts'
 
-/** Uploaded fonts, like templates and images: up to 10 MB. */
-export const MAX_FONT_BYTES = 10_000_000
+/**
+ * Uploaded and installed fonts: 10 MB on the web, like templates and images; 40 MB on desktop,
+ * where CJK fonts (about 15 MB each) come from the computer. Assets stay under 50 MB.
+ */
+export function maxFontBytes(platform: Platform): number {
+  return platform === 'desktop' ? 40_000_000 : 10_000_000
+}
+
+export const MAX_FONT_BYTES = maxFontBytes(detectPlatform())
 export const FONT_ACCEPT =
   '.ttf,.otf,font/ttf,font/otf,application/x-font-ttf,application/font-sfnt'
 
@@ -81,14 +89,13 @@ export type PreparedFont =
   | { readonly ok: false; readonly message: string }
 
 /** Checks an uploaded font before it is stored: size, a single TTF or OTF, and PDF embedding. */
-export function prepareFontBytes(fileName: string, bytes: Uint8Array): PreparedFont {
+export function prepareFontBytes(
+  fileName: string,
+  bytes: Uint8Array,
+  maxBytes = MAX_FONT_BYTES,
+): PreparedFont {
   if (bytes.length === 0) return { ok: false, message: `“${fileName}” is empty.` }
-  if (bytes.length > MAX_FONT_BYTES) {
-    return {
-      ok: false,
-      message: `“${fileName}” is ${formatBytes(bytes.length)}. Fonts can be up to ${formatBytes(MAX_FONT_BYTES)}.`,
-    }
-  }
+  if (bytes.length > maxBytes) return tooLarge(fileName, bytes.length, maxBytes)
   const check = checkFontData(bytes)
   if (!check.ok) return { ok: false, message: `“${fileName}” can't be used: ${check.reason}.` }
   if (tables(bytes).has('CFF2')) {
@@ -101,12 +108,17 @@ export function prepareFontBytes(fileName: string, bytes: Uint8Array): PreparedF
   return { ok: true, name, mime: check.flavor === 'cff' ? 'font/otf' : 'font/ttf', bytes }
 }
 
-export async function prepareFontFile(file: File): Promise<PreparedFont> {
-  if (file.size > MAX_FONT_BYTES) {
-    return {
-      ok: false,
-      message: `“${file.name}” is ${formatBytes(file.size)}. Fonts can be up to ${formatBytes(MAX_FONT_BYTES)}.`,
-    }
+function tooLarge(fileName: string, size: number, maxBytes: number): PreparedFont {
+  return {
+    ok: false,
+    message: `“${fileName}” is ${formatBytes(size)}. Fonts can be up to ${formatBytes(maxBytes)}.`,
   }
-  return prepareFontBytes(file.name, new Uint8Array(await file.arrayBuffer()))
+}
+
+export async function prepareFontFile(
+  file: File,
+  maxBytes = MAX_FONT_BYTES,
+): Promise<PreparedFont> {
+  if (file.size > maxBytes) return tooLarge(file.name, file.size, maxBytes)
+  return prepareFontBytes(file.name, new Uint8Array(await file.arrayBuffer()), maxBytes)
 }

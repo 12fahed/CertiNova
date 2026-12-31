@@ -94,7 +94,9 @@ pnpm desktop dev     # the app with hot reload
 pnpm desktop build   # installers in apps/desktop/src-tauri/target/release/bundle
 ```
 
-Run the Rust checks in `apps/desktop/src-tauri`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. See [`apps/desktop/README.md`](./apps/desktop/README.md).
+On Linux, `pnpm desktop build` renames the Debian package with `dpkg-deb` (part of Debian and Ubuntu).
+
+Run the Rust checks in `apps/desktop/src-tauri`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. See [`apps/desktop/README.md`](./apps/desktop/README.md) for releases, updates and the 20,000-row measurement.
 
 ### Common commands
 

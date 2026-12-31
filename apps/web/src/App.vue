@@ -4,6 +4,7 @@ import UnsupportedBrowser from '@/components/common/UnsupportedBrowser.vue'
 import DatabaseGate from '@/components/database/DatabaseGate.vue'
 import LeaveConfirmDialog from '@/components/layout/LeaveConfirmDialog.vue'
 import { TooltipProvider } from '@/components/ui/tooltip/index.ts'
+import UpdateNotice from '@/components/updates/UpdateNotice.vue'
 import UsageNotice from '@/components/usage/UsageNotice.vue'
 import WorkspaceDialogs from '@/components/workspace/WorkspaceDialogs.vue'
 import { useSupportGate } from '@/composables/useSupportGate.ts'
@@ -30,6 +31,7 @@ function skipToContent(): void {
       <RouterView />
       <WorkspaceDialogs />
       <UsageNotice />
+      <UpdateNotice />
     </DatabaseGate>
     <LeaveConfirmDialog />
     <AppToast />

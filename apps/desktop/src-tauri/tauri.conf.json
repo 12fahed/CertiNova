@@ -33,6 +33,8 @@
     "category": "Productivity",
     "shortDescription": "Bulk certificate generator",
     "longDescription": "Design certificates and make thousands at once from a list, on your computer and without an account.",
+    "publisher": "The CertiNova project",
+    "homepage": "https://github.com/12fahed/CertiNova",
     "license": "AGPL-3.0-only",
     "copyright": "CertiNova contributors",
     "icon": [
@@ -41,6 +43,27 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "section": "graphics",
+        "desktopTemplate": "linux/certinova.desktop"
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PLACEHOLDER: the updater public key goes here, see apps/desktop/README.md#updates",
+      "endpoints": ["https://github.com/12fahed/CertiNova/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

@@ -4,12 +4,12 @@
 @import '@certinova/ui/theme.css';
 
 @layer base {
-  /* Room for the fixed first-run usage notice while it shows (UsageNotice.vue). */
+  /* Room for the fixed notices at the bottom while they show (useNoticeSpace.ts). */
   html {
-    scroll-padding-bottom: var(--usage-notice-space, 0px);
+    scroll-padding-bottom: max(var(--usage-notice-space, 0px), var(--update-notice-space, 0px));
   }
 
   body {
-    padding-bottom: var(--usage-notice-space, 0px);
+    padding-bottom: max(var(--usage-notice-space, 0px), var(--update-notice-space, 0px));
   }
 }

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { Monitor, Moon, Sun } from '@lucide/vue'
 import DiagnosticReport from '@/components/common/DiagnosticReport.vue'
 import AccountSection from '@/components/settings/AccountSection.vue'
+import UpdatesSection from '@/components/settings/UpdatesSection.vue'
 import { useCapabilities } from '@/composables/useCapabilities.ts'
 import {
   getColorSchemePreference,
@@ -77,6 +78,8 @@ const schemes = [
         <dd>{{ capabilities.systemFonts ? 'Uploaded and installed fonts' : 'Uploaded fonts' }}</dd>
       </dl>
     </section>
+
+    <UpdatesSection v-if="capabilities.updates" />
 
     <section class="flex flex-col gap-3" aria-labelledby="help-heading">
       <h2 id="help-heading" class="text-xl font-medium">Help</h2>

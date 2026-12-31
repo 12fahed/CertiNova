@@ -28,6 +28,8 @@ export interface Capabilities {
   readonly exportToFolder: boolean
   /** Use fonts installed on the computer. Desktop only. */
   readonly systemFonts: boolean
+  /** Check for and install new versions of the app. Desktop only. */
+  readonly updates: boolean
 }
 
 export function capabilitiesFor(
@@ -47,6 +49,7 @@ export function capabilitiesFor(
     plainQr: true,
     exportToFolder: platform === 'desktop',
     systemFonts: platform === 'desktop',
+    updates: platform === 'desktop',
   })
 }
 
