@@ -1,7 +1,8 @@
 # Generate
 
 Draws a batch of certificates on this device and writes one output file: a ZIP of PDFs, a combined
-PDF (split every 500 pages), or a ZIP of PNGs. No UI here: the Issue screen drives it.
+PDF (split every 500 pages), or a ZIP of PNGs. The desktop app can write the PDFs or PNGs as files
+in a folder instead. No UI here: the Issue screen drives it.
 
 ```ts
 import {
@@ -44,6 +45,7 @@ if (result.output?.kind === 'memory') downloadBlob(result.output.blob, result.ou
 | `rows`                      | `GenerateRow[]` or a `GenerateRowSource` (`count`, `read(offset, limit)`), read chunk by chunk.                       |
 | `GenerateRow`               | `number` (shown to people), `values` (mapped field values), `email?`, `stored?` (record + signature, download again). |
 | `format`                    | `{ type: 'pdf-zip' }`, `{ type: 'pdf-combined' }`, `{ type: 'png-zip', scale?: 1 \| 2 \| 'print' }`.                  |
+| `format.folder`             | `true` on the ZIP types: one file per row, into a `FolderSink` (desktop).                                             |
 | `fileNamePattern`           | Default `{name} - {project}`. See [File names](#file-names).                                                          |
 | `projectTitle`, `issueDate` | Record `p` and `t`; also the PDF title and ZIP entry dates.                                                           |
 | `expiryDate?`               | Record `x` ("Ends on a date"). Null or absent: no end date.                                                           |
@@ -144,6 +146,12 @@ names, ZIP64 when needed. `outputTarget(format, title, rows)` gives the name and
   the JS heap. Firefox and Safari use this. `inMemoryExportNotice(rows, sink.kind)` is true above
   `IN_MEMORY_NOTICE_ROWS` (2000) rows, for a notice.
 - `chooseOutputSink` picks one; call it in the click handler.
+
+**Folder sinks** (`FolderSink`: `add(name, bytes)`, `close`, `abort`), for `folder: true`:
+`createFolderSink(files)` over a `FolderFiles` (the desktop app passes its Rust commands). Each
+certificate becomes one file. A name that is already in the folder is never replaced: the file gets
+` (2)`, ` (3)` … (`numberedName`, still at most 150 bytes), and the result counts these as
+`renamed`. `abort` deletes only the files this export wrote. The combined PDF has no folder form.
 
 ## File names
 

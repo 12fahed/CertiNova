@@ -3,7 +3,7 @@ import type { RowFailure } from './errors.ts'
 import { PART_PAGES, type OutputFormat } from './job.ts'
 import type { ThreadPool } from './pool.ts'
 import type { AssetData, RowResult, RowTask } from './protocol.ts'
-import type { OutputSink, OutputTarget } from './sinks.ts'
+import type { FolderSink, OutputDestination, OutputSink, OutputTarget } from './sinks.ts'
 import { ZipStreamWriter } from './zip.ts'
 import { sanitizeFileName } from './file-names.ts'
 
@@ -17,7 +17,8 @@ export interface WriterChunk {
   readonly assets: Record<string, AssetData>
 }
 
-export type RowWrite = RowResult<{ readonly page?: number }>
+/** `fileName` is set when the folder gave the file another name than planned. */
+export type RowWrite = RowResult<{ readonly page?: number; readonly fileName?: string }>
 
 export interface Committed {
   /** Settles when the rows are in the output (or failed), in chunk order. */
@@ -37,10 +38,10 @@ export interface FormatWriter<R = unknown> {
   finish(): Promise<void>
 }
 
-export interface WriterOptions {
+export interface WriterOptions<S extends OutputDestination = OutputDestination> {
   readonly format: OutputFormat
   readonly pool: ThreadPool
-  readonly sink: OutputSink
+  readonly sink: S
   readonly projectTitle: string
   readonly rowCount: number
   /** ZIP entry dates. */
@@ -59,26 +60,63 @@ export function outputTarget(format: OutputFormat, projectTitle: string, rowCoun
   } satisfies OutputTarget
 }
 
+/** A folder destination takes each row's file on its own; others get one ZIP or PDF. */
 export function createFormatWriter(options: WriterOptions): FormatWriter {
+  const { sink } = options
+  if (sink.kind === 'folder') {
+    if (options.format.type === 'pdf-combined') {
+      throw new Error('A combined PDF is one file, not a folder of files')
+    }
+    return filesFolderWriter({ ...options, sink })
+  }
   return options.format.type === 'pdf-combined'
-    ? combinedPdfWriter(options)
-    : filesZipWriter(options)
+    ? combinedPdfWriter({ ...options, sink })
+    : filesZipWriter({ ...options, sink })
 }
 
 function fail(index: number, failure: RowFailure): RowWrite {
   return { index, failure }
 }
 
+async function renderFiles(pool: ThreadPool, chunk: WriterChunk) {
+  const rows = chunk.rows.map(({ fileName: _, ...task }) => task)
+  return (await pool.run({ type: 'render', rows, assets: chunk.assets })).files
+}
+
+/** One PDF or PNG per row, written into the folder in row order. */
+function filesFolderWriter(
+  options: WriterOptions<FolderSink>,
+): FormatWriter<RowResult<Uint8Array>[]> {
+  const { pool, sink } = options
+  return {
+    target: outputTarget(options.format, options.projectTitle, options.rowCount),
+    render: (chunk) => renderFiles(pool, chunk),
+    async commit(chunk, files) {
+      const names = new Map(chunk.rows.map((row) => [row.index, row.fileName]))
+      const out: RowWrite[] = []
+      for (const file of files) {
+        if ('failure' in file) {
+          out.push(fail(file.index, file.failure))
+          continue
+        }
+        const planned = names.get(file.index)!
+        const written = await sink.add(planned, file.value)
+        out.push({ index: file.index, value: written === planned ? {} : { fileName: written } })
+      }
+      return { done: Promise.resolve(out) }
+    },
+    partName: () => null,
+    finish: async () => undefined,
+  }
+}
+
 /** One PDF or PNG per row, streamed into a ZIP in row order. */
-function filesZipWriter(options: WriterOptions): FormatWriter<RowResult<Uint8Array>[]> {
+function filesZipWriter(options: WriterOptions<OutputSink>): FormatWriter<RowResult<Uint8Array>[]> {
   const { pool, sink } = options
   const zip = new ZipStreamWriter(sink, options.mtime)
   return {
     target: outputTarget(options.format, options.projectTitle, options.rowCount),
-    async render(chunk) {
-      const rows = chunk.rows.map(({ fileName: _, ...task }) => task)
-      return (await pool.run({ type: 'render', rows, assets: chunk.assets })).files
-    },
+    render: (chunk) => renderFiles(pool, chunk),
     async commit(chunk, files) {
       const names = new Map(chunk.rows.map((row) => [row.index, row.fileName]))
       const out: RowWrite[] = []
@@ -102,7 +140,7 @@ function filesZipWriter(options: WriterOptions): FormatWriter<RowResult<Uint8Arr
  * the part starts), so fonts and images are embedded once per part. Parts can overlap on
  * different threads. One part is written as the PDF itself, several as a ZIP of parts.
  */
-function combinedPdfWriter(options: WriterOptions): FormatWriter<RowResult<Scene>[]> {
+function combinedPdfWriter(options: WriterOptions<OutputSink>): FormatWriter<RowResult<Scene>[]> {
   const { pool, sink, projectTitle } = options
   const parts = Math.max(1, Math.ceil(options.rowCount / PART_PAGES))
   const zip = parts > 1 ? new ZipStreamWriter(sink, options.mtime) : null

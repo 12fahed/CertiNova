@@ -63,7 +63,13 @@ const schemes = [
         <dd>{{ capabilities.platform === 'desktop' ? 'Desktop app' : 'Web app' }}</dd>
         <dt class="text-muted-foreground">Certificates</dt>
         <dd>
-          {{ capabilities.verifiableCertificates ? 'Verifiable' : 'Plain, without verification' }}
+          {{
+            capabilities.verifiableCertificates
+              ? 'Verifiable'
+              : capabilities.platform === 'desktop'
+                ? 'Plain, without verification. Use the web app for verifiable certificates.'
+                : 'Plain, without verification'
+          }}
         </dd>
         <dt class="text-muted-foreground">Export</dt>
         <dd>{{ capabilities.exportToFolder ? 'Straight to a folder' : 'Browser downloads' }}</dd>

@@ -24,7 +24,11 @@ export type {
   SqlRunResult,
   SqlValue,
 } from './sql/driver.ts'
-export { createSerializedDriver, type SyncConnection } from './sql/serialized.ts'
+export {
+  createSerializedDriver,
+  type SqlConnection,
+  type SyncConnection,
+} from './sql/serialized.ts'
 export { migrate, userVersion, type MigrateResult } from './schema/migrate.ts'
 export { MIGRATIONS, SCHEMA_VERSION, type Migration } from './schema/migrations.ts'
 export { createSqliteDataSource } from './sqlite/data-source.ts'

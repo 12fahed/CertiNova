@@ -9,7 +9,10 @@ import { parsePaste } from './paste.ts'
 import {
   buildTable,
   ImportError,
+  importLimits,
   listSource,
+  MAX_FILE_BYTES,
+  MAX_ROWS,
   manualTable,
   toRecords,
   uniqueColumns,
@@ -182,6 +185,13 @@ describe('header guess', () => {
 })
 
 describe('table model', () => {
+  it('limits lists on the web only', () => {
+    expect(importLimits('web')).toEqual({ maxFileBytes: 20_000_000, maxRows: 50_000 })
+    expect(importLimits('desktop')).toEqual({ maxFileBytes: Infinity, maxRows: Infinity })
+    // Tests build the web app.
+    expect([MAX_FILE_BYTES, MAX_ROWS]).toEqual([20_000_000, 50_000])
+  })
+
   it('caps rows and columns and reports it', () => {
     const raw = [['A', 'B', 'C'], ...Array.from({ length: 5 }, (_, i) => [`${i}`, 'x', 'y'])]
     const built = buildTable(raw, { hasHeader: true, maxRows: 3, maxColumns: 2 })

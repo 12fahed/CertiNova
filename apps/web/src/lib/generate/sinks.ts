@@ -1,3 +1,4 @@
+import { numberedName } from './file-names.ts'
 import { IN_MEMORY_NOTICE_ROWS } from './job.ts'
 
 export type SinkKind = 'file' | 'memory'
@@ -5,6 +6,14 @@ export type SinkKind = 'file' | 'memory'
 export type SavedOutput =
   | { readonly kind: 'file'; readonly name: string }
   | { readonly kind: 'memory'; readonly name: string; readonly blob: Blob }
+  | {
+      readonly kind: 'folder'
+      /** The folder, as the person picked it. */
+      readonly name: string
+      readonly files: number
+      /** Files that got a number because their name was taken in the folder. */
+      readonly renamed: number
+    }
 
 /** Where the output file goes, written front to back. */
 export interface OutputSink {
@@ -14,6 +23,66 @@ export interface OutputSink {
   close(): Promise<SavedOutput>
   /** Discards what was written; deletes the partial file where the browser allows it. */
   abort(): Promise<void>
+}
+
+/** Takes each certificate as a file of its own, e.g. in a folder on disk (desktop). */
+export interface FolderSink {
+  readonly kind: 'folder'
+  readonly name: string
+  /** Writes a new file and returns its name, numbered when `name` is taken. Never replaces one. */
+  add(name: string, bytes: Uint8Array): Promise<string>
+  close(): Promise<SavedOutput>
+  /** Removes the files this run wrote; other files in the folder stay. */
+  abort(): Promise<void>
+}
+
+/** Where a run's output goes: one file (ZIP or PDF), or one file per certificate. */
+export type OutputDestination = OutputSink | FolderSink
+
+/** A folder the platform opened for writing. */
+export interface FolderFiles {
+  readonly name: string
+  /** Creates the file. False when a file of that name is already there. */
+  create(name: string, bytes: Uint8Array): Promise<boolean>
+  finish(): Promise<void>
+  /** Removes the files `create` made. */
+  abort(): Promise<void>
+}
+
+/** Taken names get " (2)", " (3)" and so on, up to this many tries. */
+const MAX_NAME_TRIES = 1000
+
+/** A folder sink that never replaces a file: a taken name is numbered, like repeats in a run. */
+export function createFolderSink(folder: FolderFiles): FolderSink {
+  let files = 0
+  let renamed = 0
+  let open = true
+  return {
+    kind: 'folder',
+    name: folder.name,
+    async add(name, bytes) {
+      if (!open) throw new Error('the output is closed')
+      for (let n = 1; n <= MAX_NAME_TRIES; n++) {
+        const candidate = n === 1 ? name : numberedName(name, n)
+        if (await folder.create(candidate, bytes)) {
+          files++
+          if (n > 1) renamed++
+          return candidate
+        }
+      }
+      throw new Error(`Every name like “${name}” is taken in the folder`)
+    },
+    async close() {
+      open = false
+      await folder.finish()
+      return { kind: 'folder', name: folder.name, files, renamed }
+    },
+    async abort() {
+      if (!open) return
+      open = false
+      await folder.abort()
+    },
+  }
 }
 
 export interface OutputTarget {

@@ -9,8 +9,10 @@ export {
 export { headersFor, parseHeadersFile, renderHeadersFile, type HeaderRule } from './headers-file.ts'
 export {
   cspFor,
+  desktopCsp,
   permissionsPolicy,
   securityHeaders,
   type AppName,
+  type DesktopPolicyInput,
   type PolicyInput,
 } from './policies.ts'

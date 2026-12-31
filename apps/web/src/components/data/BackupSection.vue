@@ -3,13 +3,14 @@ import { ref, useTemplateRef } from 'vue'
 import { Download, Upload } from '@lucide/vue'
 import { BACKUP_EXTENSION, BACKUP_MIME } from '@certinova/storage'
 import { Button } from '@/components/ui/button/index.ts'
+import { useFileSaver } from '@/composables/useFileSaver.ts'
 import { useSession } from '@/database/session.ts'
-import { downloadBytes } from '@/lib/download.ts'
 import { errorMessage } from '@/lib/errors.ts'
 import { isoDay, plural, slugify } from '@/lib/format.ts'
 import DataSection from './DataSection.vue'
 
 const session = useSession()
+const saveFile = useFileSaver()
 const fileInput = useTemplateRef<HTMLInputElement>('file')
 const busy = ref<'export' | 'import' | null>(null)
 const message = ref<{ tone: 'good' | 'bad'; text: string } | null>(null)
@@ -22,8 +23,9 @@ async function exportBackup(): Promise<void> {
   try {
     const bytes = await session.db.local.backup.exportWorkspace(workspace.id)
     const filename = `${slugify(workspace.name)}-${isoDay()}${BACKUP_EXTENSION}`
-    downloadBytes(bytes, filename, BACKUP_MIME)
-    message.value = { tone: 'good', text: `Saved ${filename}.` }
+    const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: BACKUP_MIME })
+    const saved = await saveFile(blob, filename)
+    message.value = saved ? { tone: 'good', text: `Saved ${saved}.` } : null
   } catch (error) {
     message.value = { tone: 'bad', text: errorMessage(error) }
   } finally {

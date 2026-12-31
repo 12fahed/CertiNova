@@ -73,6 +73,29 @@ To work on accounts or team workspaces, start the local Supabase stack with `pnp
 
 Use pnpm only. Do not use npm or yarn. They create a different lock file.
 
+### Desktop app
+
+Only to work on the desktop shell in `apps/desktop` (ADR [009](./docs/adr/009-tauri-desktop-windows-linux-first.md)). You also need:
+
+- Rust, stable, from [rustup](https://rustup.rs). The crate needs Rust 1.85 or later.
+- On Linux, WebKitGTK 4.1 and the build tools. On Debian and Ubuntu:
+
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev \
+    libssl-dev build-essential pkg-config
+  ```
+
+- On Windows, the Microsoft C++ Build Tools and WebView2 (included in Windows 10 and 11).
+
+Then:
+
+```bash
+pnpm desktop dev     # the app with hot reload
+pnpm desktop build   # installers in apps/desktop/src-tauri/target/release/bundle
+```
+
+Run the Rust checks in `apps/desktop/src-tauri`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. See [`apps/desktop/README.md`](./apps/desktop/README.md).
+
 ### Common commands
 
 | Command          | Action                                                  |
@@ -84,6 +107,7 @@ Use pnpm only. Do not use npm or yarn. They create a different lock file.
 | `pnpm format`    | Formats the code with Prettier                          |
 | `pnpm build`     | Builds all packages and apps                            |
 | `pnpm e2e`       | Runs the end-to-end tests (needs `pnpm db:start`)       |
+| `pnpm desktop`   | Runs the Tauri CLI for the desktop app (needs Rust)     |
 | `pnpm db:start`  | Starts the local Supabase stack                         |
 | `pnpm db:reset`  | Resets the local database and runs the migrations again |
 

@@ -1,0 +1,31 @@
+{
+  "name": "@certinova/desktop",
+  "version": "2.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "tauri": "node scripts/tauri.ts",
+    "typecheck": "vue-tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@certinova/storage": "workspace:*",
+    "@tauri-apps/api": "2.13.0",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@certinova/headers": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "24.19.4",
+    "@vitejs/plugin-vue": "6.1.1",
+    "happy-dom": "21.0.4",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.1"
+  }
+}

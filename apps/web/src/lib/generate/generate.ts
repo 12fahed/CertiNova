@@ -22,7 +22,7 @@ import { ThreadFailure, type ThreadPool } from './pool.ts'
 import { createRateMeter } from './progress.ts'
 import type { AssetData, ThreadContext } from './protocol.ts'
 import { createRecordIssuer, sampleKeyProvider, type KeyProvider } from './records.ts'
-import type { OutputSink, SavedOutput } from './sinks.ts'
+import type { OutputDestination, SavedOutput } from './sinks.ts'
 import { noUsageReporter, type UsageReporter } from './usage.ts'
 import { createFormatWriter, type RowWrite, type WriterChunk } from './writers.ts'
 
@@ -31,8 +31,9 @@ export type PoolFactory = (context: ThreadContext) => Promise<ThreadPool>
 
 export interface GenerateDeps {
   readonly assets: AssetSource
-  /** Opened by the caller, in the click handler: see `chooseOutputSink`. */
-  readonly sink: OutputSink
+  /** Opened by the caller, in the click handler: see `chooseOutputSink`. A folder sink gets
+   * one file per row (not for a combined PDF). */
+  readonly sink: OutputDestination
   readonly pool: PoolFactory
   /** Verifiable jobs: the issuer's signing key. */
   readonly keys?: KeyProvider
@@ -214,7 +215,7 @@ export function startGenerate(job: GenerateJob, deps: GenerateDeps): GenerateCon
               ...base,
               ...(record && { record }),
               status: 'ok',
-              fileName: prepared.fileName,
+              fileName: (write && 'value' in write && write.value.fileName) || prepared.fileName,
               photos: prepared.photos,
               ...(write && 'value' in write && write.value.page && { page: write.value.page }),
             },

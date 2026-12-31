@@ -22,6 +22,7 @@ export {
   SYSTEM_TOKENS,
   createFileNamer,
   exampleFileName,
+  numberedName,
   resolvePattern,
   sanitizeFileName,
   unknownTokens,
@@ -29,11 +30,15 @@ export {
 export { buildRecipientsCsv, csvRowsFrom, findEmailColumn, type RecipientsCsvRow } from './csv.ts'
 export {
   chooseOutputSink,
+  createFolderSink,
   createMemorySink,
   expectedSinkKind,
   inMemoryExportNotice,
   openFileSink,
   supportsFileSink,
+  type FolderFiles,
+  type FolderSink,
+  type OutputDestination,
   type OutputSink,
   type OutputTarget,
   type SavedOutput,

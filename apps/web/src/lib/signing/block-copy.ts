@@ -11,6 +11,9 @@ const setup = (label: string): BlockAction => ({ kind: 'setup', label })
 
 /** What the Issue screen says when certificates will be plain, and the next step. */
 export const BLOCK_COPY: Readonly<Record<VerifiableBlock, BlockCopy>> = {
+  desktop: {
+    text: 'Certificates made in the desktop app can’t be verified. To issue verifiable certificates, use the CertiNova web app.',
+  },
   'no-accounts': { text: '' },
   'no-directory': {
     text: 'Verifiable certificates are not set up in this copy of CertiNova (no directory).',

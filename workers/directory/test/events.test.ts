@@ -191,4 +191,32 @@ describe('POST /v1/events', () => {
     const refused = await preflight('https://elsewhere.test')
     expect(refused.headers.get('access-control-allow-origin')).toBeNull()
   })
+
+  it('allows the desktop app origins on events and nowhere else', async () => {
+    const h = await createHarness()
+    const preflight = (path: string, origin: string) =>
+      h.request(path, {
+        method: 'OPTIONS',
+        headers: {
+          origin,
+          'access-control-request-method': 'POST',
+          'access-control-request-headers': 'content-type',
+        },
+      })
+    for (const origin of ['tauri://localhost', 'http://tauri.localhost']) {
+      const events = await preflight('/v1/events', origin)
+      expect(events.headers.get('access-control-allow-origin')).toBe(origin)
+      for (const path of ['/v1/reports', '/v1/teams/x/members']) {
+        const other = await preflight(path, origin)
+        expect(other.headers.get('access-control-allow-origin')).toBeNull()
+      }
+    }
+    const response = await h.request('/v1/events', {
+      method: 'POST',
+      headers: { origin: 'tauri://localhost', 'content-type': 'application/json' },
+      body: JSON.stringify({ events: [opened({ platform: 'desktop' })] }),
+    })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('access-control-allow-origin')).toBe('tauri://localhost')
+  })
 })

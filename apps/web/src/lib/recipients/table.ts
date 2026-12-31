@@ -3,6 +3,7 @@ import {
   type RecipientListSource,
   type RecipientSourceKind,
 } from '@certinova/storage'
+import { detectPlatform, type Platform } from '@/lib/capabilities.ts'
 
 /** A parsed recipient list: header names and string cells, one array per row. */
 export interface Table {
@@ -44,8 +45,21 @@ export interface ImportResult {
 /** `true` / `false` force a choice; `'auto'` uses the header guess. */
 export type HeaderOption = boolean | 'auto'
 
-export const MAX_FILE_BYTES = 20_000_000
-export const MAX_ROWS = 50_000
+export interface ImportLimits {
+  readonly maxFileBytes: number
+  readonly maxRows: number
+}
+
+/** The web keeps lists to what a browser tab handles well; the desktop app has no limit. */
+export function importLimits(platform: Platform): ImportLimits {
+  return platform === 'desktop'
+    ? { maxFileBytes: Infinity, maxRows: Infinity }
+    : { maxFileBytes: 20_000_000, maxRows: 50_000 }
+}
+
+const limits = importLimits(detectPlatform())
+export const MAX_FILE_BYTES = limits.maxFileBytes
+export const MAX_ROWS = limits.maxRows
 export const MAX_COLUMNS = MAX_RECIPIENT_COLUMNS
 
 export type ImportErrorCode =

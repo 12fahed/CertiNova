@@ -38,6 +38,7 @@ const { designs, lists, designId, listId, rows, labelOf, loadingRows, selection 
 const {
   format,
   pngScale,
+  folder,
   fileNamePattern,
   endsOn,
   endDate,
@@ -119,7 +120,12 @@ const issueLabel = computed(() => `Issue ${plural(ready.value, 'certificate')}`)
       @clear-selection="sources.clearSelection()"
     />
 
-    <FormatPicker v-model:format="format" v-model:scale="pngScale" :disabled="busy" />
+    <FormatPicker
+      v-model:format="format"
+      v-model:scale="pngScale"
+      v-model:folder="folder"
+      :disabled="busy"
+    />
 
     <FileNameField
       v-model="fileNamePattern"

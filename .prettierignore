@@ -9,3 +9,5 @@ supabase/.temp
 supabase/.branches
 supabase/config.jsonc
 e2e/.cache*
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen

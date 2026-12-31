@@ -38,7 +38,7 @@ Version 2 does not import data from these versions. See [ADR 014](./docs/adr/014
 | `apps/web`                  | The main app: design editor, recipients, batches (Vue 3, PWA)     |
 | `apps/verify`               | The public verify page                                            |
 | `apps/site`                 | The website and the docs (VitePress)                              |
-| `apps/desktop`              | The desktop app (Tauri 2), planned                                |
+| `apps/desktop`              | The desktop app (Tauri 2): the web app with native SQLite         |
 | `packages/directory-client` | Typed client and API contract for the directory Worker            |
 | `packages/record`           | Signed record format: CBOR encoding and Ed25519 signatures (MIT)  |
 | `packages/render`           | Layout engine with canvas and PDF painters                        |

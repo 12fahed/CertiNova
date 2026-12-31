@@ -3,6 +3,7 @@ import type { Batch, BatchRow, BatchStatus, DataSource } from '@certinova/storag
 import {
   buildRecipientsCsv,
   csvRowsFrom,
+  intoFolder,
   listPhotoIds,
   loadBatchPhotos,
   outputTarget,
@@ -12,8 +13,8 @@ import {
   type GenerateJob,
   type GenerateResult,
   type GenerateRow,
+  type OutputDestination,
   type OutputFormat,
-  type OutputSink,
   type RowOutcome,
 } from '@/lib/generate/index.ts'
 import { errorMessage } from '@/lib/errors.ts'
@@ -149,6 +150,16 @@ export function createIssueActions(deps: IssueActionsDeps) {
     return work
   }
 
+  /** A folder for one file per row where the platform has folders, else one file. */
+  function chooseOutput(
+    format: OutputFormat,
+    projectTitle: string,
+    rowCount: number,
+  ): Promise<OutputDestination | null> {
+    if (intoFolder(format) && env.chooseFolder) return env.chooseFolder(projectTitle)
+    return env.chooseSink(outputTarget(format, projectTitle, rowCount))
+  }
+
   function deliver(end: RunEnd): void {
     const output = end.output
     if (output?.kind === 'memory' && end.result.status === 'done') {
@@ -219,9 +230,7 @@ export function createIssueActions(deps: IssueActionsDeps) {
       }
     }
     // First thing after the click: the save dialog needs the user gesture.
-    const sink = await env.chooseSink(
-      outputTarget(request.format, request.projectTitle, request.rows.length),
-    )
+    const sink = await chooseOutput(request.format, request.projectTitle, request.rows.length)
     if (!sink) return
     await track(issueWith(request, kind, issueDate, sink))
   }
@@ -230,7 +239,7 @@ export function createIssueActions(deps: IssueActionsDeps) {
     request: IssueRequest,
     kind: 'plain' | 'verifiable',
     issueDate: Date,
-    sink: OutputSink,
+    sink: OutputDestination,
   ): Promise<void> {
     const options: BatchOptions = {
       projectTitle: request.projectTitle,
@@ -355,7 +364,7 @@ export function createIssueActions(deps: IssueActionsDeps) {
     if (run.running.value || busy) return
     if (batch.purgedAt !== null) throw new IssueProblem('The rows of this batch were removed.')
     if (batch.kind === 'sample') throw new IssueProblem('Test exports are not kept.')
-    const sink = await env.chooseSink(outputTarget(format, projectTitle, batch.rowCount))
+    const sink = await chooseOutput(format, projectTitle, batch.rowCount)
     if (!sink) return
     await track(
       (async () => {

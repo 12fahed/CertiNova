@@ -11,6 +11,8 @@ import { publicRoutes } from './routes/public.ts'
 import { teamRoutes } from './routes/team.ts'
 
 const EXPOSED = ['ETag', 'Retry-After', 'X-Revocation-Sequence']
+/** Origins of the Tauri webview: macOS and Linux, then Windows. */
+export const DESKTOP_ORIGINS = ['tauri://localhost', 'http://tauri.localhost']
 
 /** On every response unless a route set its own (the /admin page has a CSP with a hash). */
 export const DEFAULT_HEADERS: Readonly<Record<string, string>> = {
@@ -49,17 +51,21 @@ export function createApp(resolveDeps: (env: Bindings) => Deps): Hono<AppEnv> {
   app.use('/v1/keys/*', anyOrigin)
   app.use('/v1/designs/*', anyOrigin)
   app.use('/v1/directory-key', anyOrigin)
-  const ourApps = cors({
-    origin: (origin, c) =>
-      (c.get('deps') as Deps).config.allowedOrigins.includes(origin) ? origin : null,
-    allowMethods: ['GET', 'POST', 'DELETE'],
-    allowHeaders: ['Authorization', 'Content-Type', 'X-CertiNova-Font-Licence'],
-    exposeHeaders: EXPOSED,
-    maxAge: 600,
-  })
-  app.use('/v1/teams/*', ourApps)
-  app.use('/v1/reports', ourApps)
-  app.use('/v1/events', ourApps)
+  const ourApps = (extra: readonly string[] = []) =>
+    cors({
+      origin: (origin, c) =>
+        (c.get('deps') as Deps).config.allowedOrigins.includes(origin) || extra.includes(origin)
+          ? origin
+          : null,
+      allowMethods: ['GET', 'POST', 'DELETE'],
+      allowHeaders: ['Authorization', 'Content-Type', 'X-CertiNova-Font-Licence'],
+      exposeHeaders: EXPOSED,
+      maxAge: 600,
+    })
+  app.use('/v1/teams/*', ourApps())
+  app.use('/v1/reports', ourApps())
+  // The desktop app only sends usage counts; it has no accounts (ADR 018).
+  app.use('/v1/events', ourApps(DESKTOP_ORIGINS))
 
   app.get('/health', (c) => c.json({ status: 'ok' }))
   publicRoutes(app)
