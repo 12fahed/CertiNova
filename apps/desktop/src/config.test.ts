@@ -36,6 +36,15 @@ describe('tauri config', () => {
     expect(config.plugins.updater.dangerousInsecureTransportProtocol).toBeUndefined()
   })
 
+  it('packages for the project, per user on Windows, without personal details', () => {
+    expect(config.bundle.publisher).toBe('The CertiNova project')
+    expect(config.bundle.homepage).toBe('https://github.com/12fahed/CertiNova')
+    expect(config.bundle.windows.nsis.installMode).toBe('currentUser')
+    for (const key of ['publisher', 'copyright', 'homepage', 'longDescription']) {
+      expect(config.bundle[key]).not.toContain('@')
+    }
+  })
+
   it('adds the directory and the runtime style hashes in release builds', () => {
     const dist = mkdtempSync(join(tmpdir(), 'certinova-dist-'))
     try {
