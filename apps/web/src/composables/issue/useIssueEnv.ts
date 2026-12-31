@@ -7,6 +7,7 @@ import {
   noUsageReporter,
   startGenerate,
   webPool,
+  type FolderSink,
   type OutputSink,
   type OutputTarget,
   type PoolFactory,
@@ -21,6 +22,11 @@ export interface IssueEnv {
   readonly pool: PoolFactory
   /** Call in the click handler: it may open a save dialog. Null when the person closes it. */
   readonly chooseSink: (target: OutputTarget) => Promise<OutputSink | null>
+  /**
+   * Desktop: asks for a folder that gets one file per certificate. Null when the platform has
+   * no folders; the dialog answers null when the person closes it.
+   */
+  readonly chooseFolder: ((name: string) => Promise<FolderSink | null>) | null
   /** Test exports are small: always in memory, then downloaded. */
   readonly memorySink: (target: OutputTarget) => OutputSink
   readonly sinkKind: () => SinkKind
@@ -35,6 +41,7 @@ export const defaultIssueEnv: IssueEnv = {
   start: startGenerate,
   pool: webPool,
   chooseSink: chooseOutputSink,
+  chooseFolder: null,
   memorySink: createMemorySink,
   sinkKind: expectedSinkKind,
   download: downloadBlob,

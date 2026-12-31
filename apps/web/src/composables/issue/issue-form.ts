@@ -26,6 +26,8 @@ import type { IssuerKey } from './useIssuerKey.ts'
 export interface IssueForm {
   readonly format: Ref<FormatType>
   readonly pngScale: Ref<PngScale>
+  /** One file per certificate into a folder (desktop), rather than a ZIP. */
+  readonly folder: Ref<boolean>
   readonly fileNamePattern: Ref<string>
   readonly endsOn: Ref<boolean>
   /** `yyyy-mm-dd` */
@@ -62,10 +64,13 @@ export function createIssueForm(
   sources: IssueSources,
   key: Readonly<Ref<IssuerKey | null>>,
   verifiableAllowed: () => boolean,
-  env: Pick<IssueEnv, 'sinkKind' | 'verifyOrigin' | 'now'>,
+  env: Pick<IssueEnv, 'sinkKind' | 'verifyOrigin' | 'now'> &
+    Partial<Pick<IssueEnv, 'chooseFolder'>>,
 ): IssueForm {
   const format = ref<FormatType>(DEFAULT_ISSUE_OPTIONS.format)
   const pngScale = ref<PngScale>(DEFAULT_ISSUE_OPTIONS.pngScale)
+  // Where the platform has folders, they are the default.
+  const folder = ref(Boolean(env.chooseFolder))
   const fileNamePattern = ref(DEFAULT_ISSUE_OPTIONS.fileNamePattern)
   const endsOn = ref(false)
   const endDate = ref('')
@@ -163,7 +168,7 @@ export function createIssueForm(
       listId: list.id,
       rows: issueRows.value,
       photos: sources.photos.value,
-      format: outputFormat(format.value, pngScale.value),
+      format: outputFormat(format.value, pngScale.value, folder.value),
       fileNamePattern: fileNamePattern.value,
       expiryDate: expiry.value,
       key: verifiable.value ? key.value : null,
@@ -176,6 +181,7 @@ export function createIssueForm(
   return {
     format,
     pngScale,
+    folder,
     fileNamePattern,
     endsOn,
     endDate,

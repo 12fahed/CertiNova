@@ -3,6 +3,8 @@ import { computed, nextTick, onScopeDispose, ref, useId, watch } from 'vue'
 import { Check, ChevronDown, Upload } from '@lucide/vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { useStudio } from '@/composables/studio/useStudio.ts'
+import { useOptionalCapabilities } from '@/composables/useCapabilities.ts'
+import { useSystemFonts, type InstalledFont } from '@/composables/useSystemFonts.ts'
 import { errorMessage } from '@/lib/errors.ts'
 import {
   bundledOptions,
@@ -11,13 +13,20 @@ import {
   uploadedOption,
   type FontOption,
 } from '@/lib/studio/fonts/catalog.ts'
-import { FONT_ACCEPT, prepareFontFile } from '@/lib/studio/fonts/font-file.ts'
+import {
+  FONT_ACCEPT,
+  prepareFontBytes,
+  prepareFontFile,
+  type PreparedFont,
+} from '@/lib/studio/fonts/font-file.ts'
 import { loadPreviewFont, previewFamily } from '@/lib/studio/fonts/font-preview.ts'
 import { cn } from '@/lib/utils.ts'
 
 /**
  * Font family picker: bundled families by category and the workspace's uploaded fonts, each
- * named in its own typeface (loaded through FontFace as it scrolls into view).
+ * named in its own typeface (loaded through FontFace as it scrolls into view). The desktop app
+ * also lists the fonts installed on the computer; picking one copies it into the workspace like
+ * an upload.
  */
 const props = withDefaults(
   defineProps<{
@@ -38,6 +47,14 @@ const uploading = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 const ready = ref(new Set<string>())
+const capabilities = useOptionalCapabilities()
+const systemFonts = capabilities?.value.systemFonts ? useSystemFonts() : null
+const installed = ref<readonly InstalledFont[] | null>(null)
+const installedMatches = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  const fonts = installed.value ?? []
+  return q ? fonts.filter((font) => font.label.toLowerCase().includes(q)) : fonts
+})
 
 const bundled = bundledOptions()
 const options = computed<FontOption[]>(() => [
@@ -79,6 +96,12 @@ watch(open, async (isOpen) => {
   if (!isOpen) return
   failure.value = null
   query.value = ''
+  if (systemFonts && installed.value === null) {
+    systemFonts.list().then(
+      (fonts) => (installed.value = fonts),
+      (error: unknown) => (failure.value = errorMessage(error)),
+    )
+  }
   await nextTick()
   const items = list.value?.querySelectorAll<HTMLElement>('[data-family]') ?? []
   if (typeof IntersectionObserver === 'undefined') {
@@ -113,12 +136,12 @@ function choose(family: string | null): void {
   open.value = false
 }
 
-async function upload(file: File | undefined): Promise<void> {
-  if (!file) return
+/** Checks and stores a font file in the workspace, then picks it. */
+async function addFont(prepare: () => Promise<PreparedFont>): Promise<void> {
   uploading.value = true
   failure.value = null
   try {
-    const prepared = await prepareFontFile(file)
+    const prepared = await prepare()
     if (!prepared.ok) {
       failure.value = prepared.message
       return
@@ -137,6 +160,15 @@ async function upload(file: File | undefined): Promise<void> {
     uploading.value = false
     if (fileInput.value) fileInput.value.value = ''
   }
+}
+
+async function upload(file: File | undefined): Promise<void> {
+  if (file) await addFont(() => prepareFontFile(file))
+}
+
+async function useInstalled(font: InstalledFont): Promise<void> {
+  if (!systemFonts || uploading.value) return
+  await addFont(async () => prepareFontBytes(font.label, await systemFonts.read(font)))
 }
 
 const itemClass =
@@ -229,7 +261,38 @@ const itemClass =
                 <Check v-if="value === option.family" class="size-4 shrink-0" aria-hidden="true" />
               </button>
             </div>
-            <p v-if="groups.length === 0" class="p-3 text-sm text-muted-foreground">
+            <div
+              v-if="systemFonts && installedMatches.length > 0"
+              role="group"
+              aria-label="Installed on this computer"
+            >
+              <div
+                class="px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-[0.05em] text-muted-foreground uppercase"
+              >
+                Installed on this computer
+              </div>
+              <p class="px-2.5 pb-1 text-xs text-muted-foreground">
+                Picking one copies it into this workspace, like an upload. Use fonts whose licence
+                allows embedding in PDFs.
+              </p>
+              <button
+                v-for="font in installedMatches"
+                :key="`installed-${font.id}`"
+                type="button"
+                role="option"
+                :aria-selected="false"
+                :disabled="uploading"
+                :class="itemClass"
+                data-testid="installed-font"
+                @click="useInstalled(font)"
+              >
+                <span class="min-w-0 flex-1 truncate text-[15px] leading-6">{{ font.label }}</span>
+              </button>
+            </div>
+            <p
+              v-if="groups.length === 0 && installedMatches.length === 0"
+              class="p-3 text-sm text-muted-foreground"
+            >
               No fonts match.
             </p>
           </div>

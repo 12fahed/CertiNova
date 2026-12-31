@@ -208,8 +208,9 @@ describe('verifiableGate', () => {
     ).toBe('offline')
   })
 
-  it('needs accounts, the directory and sign-in first', () => {
-    expect(blockOf({ capabilities: capabilitiesFor('desktop', 'signed-in') })).toBe('no-accounts')
+  it('needs the web app, accounts, the directory and sign-in first', () => {
+    // ADR 018: the Issue screen says desktop certificates cannot be verified.
+    expect(blockOf({ capabilities: capabilitiesFor('desktop', 'signed-in') })).toBe('desktop')
     expect(blockOf({ capabilities: capabilitiesFor('web', 'signed-in', false) })).toBe(
       'no-accounts',
     )

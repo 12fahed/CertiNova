@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog/index.ts'
 import type { OutputFormat, PngScale } from '@/lib/generate/index.ts'
+import { useOptionalCapabilities } from '@/composables/useCapabilities.ts'
 import { outputFormat, type FormatType } from '@/lib/issue/options.ts'
 import FormatPicker from './FormatPicker.vue'
 
@@ -18,8 +19,10 @@ const props = defineProps<{ verifiable: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ confirm: [format: OutputFormat] }>()
 
+const capabilities = useOptionalCapabilities()
 const format = ref<FormatType>('pdf-zip')
 const scale = ref<PngScale>(2)
+const folder = ref(capabilities?.value.exportToFolder ?? false)
 watch(open, (isOpen) => {
   if (isOpen) format.value = 'pdf-zip'
 })
@@ -30,7 +33,7 @@ watch(open, (isOpen) => {
     <DialogContent>
       <form
         class="flex flex-col gap-4"
-        @submit.prevent="emit('confirm', outputFormat(format, scale))"
+        @submit.prevent="emit('confirm', outputFormat(format, scale, folder))"
       >
         <DialogHeader>
           <DialogTitle>Download again</DialogTitle>
@@ -43,7 +46,7 @@ watch(open, (isOpen) => {
             }}
           </DialogDescription>
         </DialogHeader>
-        <FormatPicker v-model:format="format" v-model:scale="scale" />
+        <FormatPicker v-model:format="format" v-model:scale="scale" v-model:folder="folder" />
         <DialogFooter>
           <Button type="button" variant="outline" @click="open = false">Cancel</Button>
           <Button type="submit">Download</Button>

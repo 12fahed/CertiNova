@@ -4,6 +4,7 @@ import type { DeviceKeyStatus } from './key-state.ts'
 
 /** Why verifiable certificates are off. The Issue screen explains each. */
 export type VerifiableBlock =
+  | 'desktop'
   | 'no-accounts'
   | 'no-directory'
   | 'signed-out'
@@ -22,7 +23,8 @@ export type VerifiableGate =
   { readonly ok: true } | { readonly ok: false; readonly block: VerifiableBlock }
 
 export interface VerifiableGateInput {
-  readonly capabilities: Pick<Capabilities, 'signIn' | 'signedIn' | 'verifiableCertificates'>
+  readonly capabilities: Pick<Capabilities, 'signIn' | 'signedIn' | 'verifiableCertificates'> &
+    Partial<Pick<Capabilities, 'platform'>>
   /** The directory URL is set. */
   readonly directory: boolean
   readonly access: Pick<WorkspaceAccess, 'kind' | 'role' | 'offline'>
@@ -49,6 +51,8 @@ export function verifiableGate(input: VerifiableGateInput): VerifiableGate {
 }
 
 function blockOf({ capabilities, directory, access, keyState }: VerifiableGateInput) {
+  // ADR 018: the desktop app makes plain certificates only.
+  if (capabilities.platform === 'desktop') return 'desktop'
   if (!capabilities.signIn) return 'no-accounts'
   if (!directory) return 'no-directory'
   if (!capabilities.signedIn) return 'signed-out'

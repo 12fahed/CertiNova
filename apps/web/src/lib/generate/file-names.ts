@@ -95,7 +95,7 @@ export function createFileNamer(options: FileNamerOptions): FileNamer {
     next(row) {
       const stem = resolvePattern(pattern, row, design, projectTitle)
       const name = sanitizeFileName(stem, extension) || `Certificate ${row.number}.${extension}`
-      return claim(name, extension, used)
+      return claim(name, used)
     },
   }
 }
@@ -105,14 +105,18 @@ export function exampleFileName(options: FileNamerOptions & { row: FileNameRow }
   return createFileNamer(options).next(options.row)
 }
 
+/** "Ana.pdf" as "Ana (2).pdf", still within MAX_FILE_NAME_BYTES. */
+export function numberedName(name: string, n: number): string {
+  const dot = name.lastIndexOf('.')
+  const stem = dot > 0 ? name.slice(0, dot) : name
+  const suffix = ` (${n})${dot > 0 ? name.slice(dot) : ''}`
+  return `${trimEnd(truncate(stem, MAX_FILE_NAME_BYTES - byteLength(suffix)))}${suffix}`
+}
+
 // Case-insensitive, since Windows and macOS file systems are.
-function claim(name: string, extension: string, used: Set<string>): string {
-  const stem = name.slice(0, -(extension.length + 1))
+function claim(name: string, used: Set<string>): string {
   let candidate = name
-  for (let n = 2; used.has(candidate.toLowerCase()); n++) {
-    const suffix = ` (${n}).${extension}`
-    candidate = `${trimEnd(truncate(stem, MAX_FILE_NAME_BYTES - byteLength(suffix)))}${suffix}`
-  }
+  for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = numberedName(name, n)
   used.add(candidate.toLowerCase())
   return candidate
 }

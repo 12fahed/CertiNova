@@ -5,10 +5,14 @@ export type GenerateKind = 'plain' | 'sample' | 'verifiable'
 /** Device px per pt. `print` is 300 dpi (300/72 px per pt). */
 export type PngScale = 1 | 2 | 'print'
 
+/**
+ * `pdf-zip` and `png-zip` are one file per row. They go into a ZIP, or with `folder` (desktop)
+ * straight into a folder the person picks.
+ */
 export type OutputFormat =
-  | { readonly type: 'pdf-zip' }
+  | { readonly type: 'pdf-zip'; readonly folder?: boolean }
   | { readonly type: 'pdf-combined' }
-  | { readonly type: 'png-zip'; readonly scale?: PngScale }
+  | { readonly type: 'png-zip'; readonly scale?: PngScale; readonly folder?: boolean }
 
 /** A signed record kept with a batch row, for "download again". */
 export interface StoredRecord {
@@ -65,6 +69,11 @@ export const PNG_PX_PER_PT: Readonly<Record<PngScale, number>> = {
 
 export function pngScale(format: OutputFormat): number {
   return format.type === 'png-zip' ? PNG_PX_PER_PT[format.scale ?? 1] : 1
+}
+
+/** One file per row into a folder, rather than a ZIP or a combined PDF. */
+export function intoFolder(format: OutputFormat): boolean {
+  return format.type !== 'pdf-combined' && format.folder === true
 }
 
 export function rowSource(rows: GenerateJob['rows']): GenerateRowSource {

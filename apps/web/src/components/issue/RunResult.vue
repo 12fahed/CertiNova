@@ -43,6 +43,12 @@ const body = computed(() => {
 const fileLine = computed(() => {
   const output = props.end.output
   if (!ok.value || !output) return null
+  if (output.kind === 'folder') {
+    const saved = `Saved ${plural(output.files, 'file')} in ${output.name}.`
+    return output.renamed === 0
+      ? saved
+      : `${saved} ${plural(output.renamed, 'file')} got a number added, because a file with that name was already there.`
+  }
   return output.kind === 'file' ? `Saved as ${output.name}.` : `Downloaded ${output.name}.`
 })
 </script>

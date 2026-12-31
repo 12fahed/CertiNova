@@ -29,8 +29,11 @@ export const DEFAULT_ISSUE_OPTIONS: IssueOptions = {
   hideNames: false,
 }
 
-export function outputFormat(type: FormatType, scale: PngScale): OutputFormat {
-  return type === 'png-zip' ? { type, scale } : { type }
+/** `folder`: one file per row straight into a folder (desktop). Ignored for a combined PDF. */
+export function outputFormat(type: FormatType, scale: PngScale, folder = false): OutputFormat {
+  const into = folder ? { folder: true } : {}
+  if (type === 'png-zip') return { type, scale, ...into }
+  return type === 'pdf-zip' ? { type, ...into } : { type }
 }
 
 export function fileExtension(type: FormatType): 'pdf' | 'png' {

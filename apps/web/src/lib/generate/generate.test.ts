@@ -12,7 +12,8 @@ import { startGenerate, validateJob, type GenerateDeps, type GenerateResult } fr
 import type { GenerateJob, GenerateRow } from './job.ts'
 import type { RowOutcome } from './outcome.ts'
 import type { KeyProvider } from './records.ts'
-import { createMemorySink } from './sinks.ts'
+import { numberedName } from './file-names.ts'
+import { createFolderSink, createMemorySink, type FolderFiles } from './sinks.ts'
 import { memoryAssets, testDesign, testPng, testPool, testRows } from './testing.ts'
 import { outputTarget } from './writers.ts'
 
@@ -204,6 +205,89 @@ describe('generate', () => {
     )
     const result = await run(job(), { keys: undefined })
     expect(result).toMatchObject({ status: 'failed', error: { code: 'signer_missing' } })
+  })
+})
+
+/** A folder in memory that refuses taken names, as the desktop app's folder does. */
+function memoryFolder(existing: string[] = []) {
+  const files = new Map<string, Uint8Array>(existing.map((name) => [name, new Uint8Array(1)]))
+  const created: string[] = []
+  let state: 'open' | 'finished' | 'aborted' = 'open'
+  const folder: FolderFiles = {
+    name: '/home/x/Certificates',
+    async create(name, bytes) {
+      if (files.has(name)) return false
+      files.set(name, bytes)
+      created.push(name)
+      return true
+    },
+    async finish() {
+      state = 'finished'
+    },
+    async abort() {
+      state = 'aborted'
+      for (const name of created) files.delete(name)
+    },
+  }
+  return { folder, files, state: () => state }
+}
+
+describe('folder output', () => {
+  it('writes one file per row and numbers names already in the folder', async () => {
+    const { folder, files, state } = memoryFolder(['Person 2 - Spring Hackathon.pdf'])
+    const result = await run(job({ kind: 'plain', format: { type: 'pdf-zip', folder: true } }), {
+      sink: createFolderSink(folder),
+    })
+    expect(result.status).toBe('done')
+    expect(result.output).toEqual({
+      kind: 'folder',
+      name: '/home/x/Certificates',
+      files: 5,
+      renamed: 1,
+    })
+    expect(state()).toBe('finished')
+    expect(result.rows.map((row) => row.fileName)).toEqual([
+      'Person 1 - Spring Hackathon.pdf',
+      'Person 2 - Spring Hackathon (2).pdf',
+      'Person 3 - Spring Hackathon.pdf',
+      'Person 4 - Spring Hackathon.pdf',
+      'Person 5 - Spring Hackathon.pdf',
+    ])
+    expect(files.get('Person 2 - Spring Hackathon.pdf')).toEqual(new Uint8Array(1))
+    for (const row of result.rows) {
+      expect((await PDFDocument.load(files.get(row.fileName)!)).getPageCount()).toBe(1)
+    }
+  })
+
+  it('removes the files it wrote when the run is cancelled', async () => {
+    const { folder, files, state } = memoryFolder(['keep.pdf'])
+    const control = startGenerate(job({ kind: 'plain', rows: testRows(20) }), {
+      assets: memoryAssets(),
+      sink: createFolderSink(folder),
+      pool: testPool(1),
+      chunkSize: 1,
+      onRows: () => control.cancel(),
+    })
+    const result = await control.result
+    expect(result.status).toBe('cancelled')
+    expect(state()).toBe('aborted')
+    expect([...files.keys()]).toEqual(['keep.pdf'])
+  })
+
+  it('refuses a combined PDF into a folder', async () => {
+    const { folder } = memoryFolder()
+    const result = await run(job({ format: { type: 'pdf-combined' } }), {
+      sink: createFolderSink(folder),
+    })
+    expect(result.status).toBe('failed')
+  })
+
+  it('numbers names within the length limit', () => {
+    expect(numberedName('Ana.pdf', 2)).toBe('Ana (2).pdf')
+    expect(numberedName('a.b.png', 12)).toBe('a.b (12).png')
+    const long = numberedName(`${'x'.repeat(146)}.pdf`, 3)
+    expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(150)
+    expect(long.endsWith(' (3).pdf')).toBe(true)
   })
 })
 

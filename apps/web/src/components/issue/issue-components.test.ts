@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import type { Batch } from '@certinova/storage'
+import { createCapabilities } from '@/composables/useCapabilities.ts'
 import type { GenerateProgress, GenerateResult } from '@/lib/generate/index.ts'
 import FileNameField from './FileNameField.vue'
 import FormatPicker from './FormatPicker.vue'
@@ -44,6 +45,30 @@ describe('FormatPicker', () => {
     expect(button('Print (300 dpi)').attributes('aria-pressed')).toBe('true')
     await button('One combined PDF').trigger('click')
     expect(wrapper.text()).toContain('Over 500 certificates, the PDF is split into parts in a ZIP.')
+    expect(wrapper.find('[aria-label="Save as"]').exists()).toBe(false)
+  })
+
+  it('offers a folder or a ZIP on desktop, except for a combined PDF', async () => {
+    const folders: boolean[] = []
+    wrapper = mount(FormatPicker, {
+      global: { plugins: [createCapabilities({ platform: 'desktop' })] },
+      props: {
+        format: 'pdf-zip',
+        scale: 2,
+        folder: true,
+        'onUpdate:format': (value: string) => wrapper!.setProps({ format: value }),
+        'onUpdate:folder': (value: boolean) => {
+          folders.push(value)
+          void wrapper!.setProps({ folder: value })
+        },
+      },
+    })
+    expect(button('PDF files').attributes('aria-pressed')).toBe('true')
+    expect(button('Files in a folder').attributes('aria-pressed')).toBe('true')
+    await button('One ZIP file').trigger('click')
+    expect(folders).toEqual([false])
+    await button('One combined PDF').trigger('click')
+    expect(wrapper.find('[aria-label="Save as"]').exists()).toBe(false)
   })
 })
 
@@ -195,6 +220,15 @@ describe('RunResult', () => {
     threads: 2,
     fellBack: false,
   }
+
+  it('says how many files went into the folder and how many were renamed', () => {
+    const output = { kind: 'folder', name: '/home/x/Out', files: 20, renamed: 2 } as const
+    wrapper = mount(RunResult, {
+      props: { end: { result, output, error: null, batchId: 'b' }, purpose: 'issue' },
+    })
+    expect(wrapper.text()).toContain('Saved 20 files in /home/x/Out.')
+    expect(wrapper.text()).toContain('2 files got a number added')
+  })
 
   it('lists the rows that were not drawn in words', () => {
     wrapper = mount(RunResult, {
