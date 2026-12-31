@@ -18,6 +18,8 @@ tauri-build = { version = "=2.8.1", features = [] }
 tauri = { version = "=2.13.1", features = [] }
 tauri-plugin-dialog = "=2.9.0"
 tauri-plugin-single-instance = "=2.5.5"
+tauri-plugin-updater = "=2.14.1"
+tauri-plugin-opener = "=2.7.3"
 rusqlite = { version = "=0.44.0", features = ["bundled"] }
 fontdb = "=0.24.0"
 serde = { version = "=1.0.230", features = ["derive"] }

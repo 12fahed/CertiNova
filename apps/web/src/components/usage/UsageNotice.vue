@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { useTemplateRef, watch } from 'vue'
 import { X } from '@lucide/vue'
 import { Button } from '@/components/ui/button/index.ts'
+import { useNoticeSpace } from '@/composables/useNoticeSpace.ts'
 import { useUsage } from '@/composables/useUsage.ts'
 
 /** First-run notice (ADR 019). Nothing is sent until it has been on screen once. */
@@ -15,33 +16,8 @@ watch(
   { immediate: true, flush: 'post' },
 )
 
-// While it shows, the page keeps room for it at the end, and focus scrolls clear of it, so it
-// never hides the last controls or the focused one (main.css).
 const notice = useTemplateRef<HTMLElement>('notice')
-const SPACE = '--usage-notice-space'
-let observer: ResizeObserver | null = null
-function release(): void {
-  observer?.disconnect()
-  observer = null
-  document.documentElement.style.removeProperty(SPACE)
-}
-watch(
-  notice,
-  (element) => {
-    release()
-    if (!element) return
-    // 12px from the bottom edge, and 12px of air above it.
-    const measure = () =>
-      document.documentElement.style.setProperty(SPACE, `${element.offsetHeight + 24}px`)
-    measure()
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(measure)
-      observer.observe(element)
-    }
-  },
-  { flush: 'post' },
-)
-onBeforeUnmount(release)
+useNoticeSpace(notice, '--usage-notice-space')
 </script>
 
 <template>

@@ -42,5 +42,15 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PLACEHOLDER: the updater public key goes here, see apps/desktop/README.md#updates",
+      "endpoints": ["https://github.com/12fahed/CertiNova/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

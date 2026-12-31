@@ -17,13 +17,23 @@ describe('tauri config', () => {
   it('allows exactly the commands the app registers, and nothing else', () => {
     const commands = commandsIn(readFileSync(tauri('build.rs'), 'utf8'))
     const registered = [
-      ...readFileSync(tauri('src/lib.rs'), 'utf8').matchAll(/\b(?:sql|files|fonts)::([a-z_]+),/g),
+      ...readFileSync(tauri('src/lib.rs'), 'utf8').matchAll(
+        /\b(?:sql|files|fonts|updates)::([a-z_]+),/g,
+      ),
     ].map((m) => m[1])
     const capability = JSON.parse(readFileSync(tauri('capabilities/main.json'), 'utf8'))
     expect(registered.sort()).toEqual([...commands].sort())
     expect(capability.permissions.sort()).toEqual(
       commands.map((c) => `allow-${c!.replaceAll('_', '-')}`).sort(),
     )
+  })
+
+  it('checks signed updates from the desktop releases on GitHub', () => {
+    expect(config.plugins.updater).toMatchObject({
+      endpoints: ['https://github.com/12fahed/CertiNova/releases/latest/download/latest.json'],
+      requireSignedVersion: true,
+    })
+    expect(config.plugins.updater.dangerousInsecureTransportProtocol).toBeUndefined()
   })
 
   it('adds the directory and the runtime style hashes in release builds', () => {

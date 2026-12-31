@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The app window: the database, saving exports and backups, and installed fonts. No core or plugin commands.",
+  "description": "The app window: the database, saving exports and backups, installed fonts and updates. No core or plugin commands.",
   "windows": ["main"],
   "permissions": [
     "allow-sql-open",
@@ -16,6 +16,10 @@
     "allow-folder-finish",
     "allow-folder-abort",
     "allow-system-fonts",
-    "allow-system-font-read"
+    "allow-system-font-read",
+    "allow-update-check",
+    "allow-update-install",
+    "allow-update-restart",
+    "allow-update-open-page"
   ]
 }

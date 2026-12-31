@@ -12,6 +12,7 @@ describe('capabilitiesFor', () => {
       plainQr: true,
       exportToFolder: false,
       systemFonts: false,
+      updates: false,
     })
   })
 
@@ -34,6 +35,7 @@ describe('capabilitiesFor', () => {
         plainQr: true,
         exportToFolder: true,
         systemFonts: true,
+        updates: true,
       })
     }
   })
@@ -49,6 +51,7 @@ describe('capabilitiesFor', () => {
         plainQr: true,
         exportToFolder: false,
         systemFonts: false,
+        updates: false,
       })
     }
   })

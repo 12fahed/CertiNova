@@ -2,6 +2,7 @@ mod error;
 mod files;
 mod fonts;
 mod sql;
+mod updates;
 
 use tauri::Manager;
 
@@ -20,9 +21,16 @@ pub fn run() {
             focus_main(app)
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         .manage(sql::Database::default())
         .manage(files::Outputs::default())
         .manage(fonts::SystemFonts::default())
+        .manage(updates::Updates::default())
         .invoke_handler(tauri::generate_handler![
             sql::sql_open,
             sql::sql,
@@ -37,6 +45,10 @@ pub fn run() {
             files::folder_abort,
             fonts::system_fonts,
             fonts::system_font_read,
+            updates::update_check,
+            updates::update_install,
+            updates::update_restart,
+            updates::update_open_page,
         ])
         .run(tauri::generate_context!())
         .expect("CertiNova could not start");
