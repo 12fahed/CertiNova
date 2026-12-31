@@ -193,10 +193,10 @@ fn raw_body<'a>(request: &'a Request<'_>) -> CommandResult<&'a [u8]> {
     }
 }
 
-/// Debug builds only: `CERTINOVA_SMOKE_DIR` answers every dialog with that folder, so the
-/// smoke run needs no clicks. Release builds always ask.
+/// Debug builds and the `smoke` feature only: `CERTINOVA_SMOKE_DIR` answers every dialog with
+/// that folder, so the smoke and performance runs need no clicks. Release builds always ask.
 fn preset_dir() -> Option<PathBuf> {
-    if cfg!(debug_assertions) {
+    if cfg!(any(debug_assertions, feature = "smoke")) {
         std::env::var_os("CERTINOVA_SMOKE_DIR").map(PathBuf::from)
     } else {
         None

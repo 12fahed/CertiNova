@@ -6,8 +6,9 @@ import { blobSaver, chooseFolder, chooseSaveSink, downloader } from './platform/
 import { updateService } from './platform/updates.ts'
 import './desktop.css'
 
-// Smoke builds leave the network alone: no update check.
-const measuring = import.meta.env.VITE_DESKTOP_SMOKE === 'true'
+// Measuring builds leave the network alone: no update check.
+const measuring =
+  import.meta.env.VITE_DESKTOP_SMOKE === 'true' || import.meta.env.VITE_DESKTOP_PERF === 'true'
 
 // No browser support check: the app ships with its engine's features known.
 const started = startApp({
@@ -31,4 +32,9 @@ if (import.meta.env.VITE_DESKTOP_SMOKE === 'true') {
 // Update test builds only (VITE_DESKTOP_SMOKE=update).
 if (import.meta.env.VITE_DESKTOP_SMOKE === 'update') {
   void import('./update-smoke.ts').then(({ runUpdateSmoke }) => runUpdateSmoke(invoke, started))
+}
+
+// Measuring builds only (VITE_DESKTOP_PERF=true): the 20,000-row run in src/perf/.
+if (import.meta.env.VITE_DESKTOP_PERF === 'true') {
+  void import('./perf/perf.ts').then(({ runPerf }) => runPerf(invoke, started))
 }
