@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-folder-finish"
+description = "Enables the folder_finish command without any pre-configured scope."
+commands.allow = ["folder_finish"]
+
+[[permission]]
+identifier = "deny-folder-finish"
+description = "Denies the folder_finish command without any pre-configured scope."
+commands.deny = ["folder_finish"]

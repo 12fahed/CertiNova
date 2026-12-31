@@ -15,6 +15,8 @@ export default defineConfig(
       '**/.vitepress/dist/**',
       'supabase/**',
       'e2e/.cache*/**',
+      'apps/desktop/src-tauri/target/**',
+      'apps/desktop/src-tauri/gen/**',
     ],
   },
   js.configs.recommended,

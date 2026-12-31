@@ -114,6 +114,37 @@ export function cspFor(app: AppName, input: PolicyInput): Directives {
   }
 }
 
+/** Tauri's IPC: `ipc://localhost` on Linux and macOS, `http://ipc.localhost` on Windows. */
+export const TAURI_IPC = ['ipc:', 'http://ipc.localhost']
+
+export type DesktopPolicyInput = Pick<
+  PolicyInput,
+  'inlineScripts' | 'runtimeStyles' | 'directoryUrl'
+>
+
+/**
+ * The desktop app (apps/desktop, tauri.conf.json): the web app's policy without accounts,
+ * plus Tauri's IPC. No upgrade-insecure-requests, which would turn the Windows IPC URL into
+ * https. Tauri adds hashes and nonces for the scripts it injects.
+ */
+export function desktopCsp(input: DesktopPolicyInput): Directives {
+  return {
+    ...BASE,
+    'script-src': ["'self'", ...input.inlineScripts, "'wasm-unsafe-eval'"],
+    'style-src': ["'self'", ...(input.runtimeStyles ?? [])],
+    'img-src': ["'self'", 'data:', 'blob:'],
+    'font-src': ["'self'", 'data:'],
+    'connect-src': [
+      "'self'",
+      'data:',
+      ...TAURI_IPC,
+      ...originOf(input.directoryUrl, 'VITE_DIRECTORY_URL'),
+      ...GOOGLE_SHEETS,
+    ],
+    'worker-src': ["'self'"],
+  }
+}
+
 /** Browser features nobody uses here. Verify keeps the camera for QR scanning. */
 const DENIED_FEATURES = [
   'accelerometer',

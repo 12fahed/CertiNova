@@ -1,0 +1,4 @@
+@import '../../web/src/styles/main.css';
+
+/* Tailwind finds classes in the sources next to the CSS; the app's are in the web package. */
+@source '../../web/src';

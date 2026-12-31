@@ -15,6 +15,7 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm -r test",
     "test:browser": "pnpm -r --workspace-concurrency=1 test:browser",
+    "desktop": "pnpm --filter @certinova/desktop tauri",
     "e2e": "pnpm --filter @certinova/e2e e2e",
     "e2e:ui": "pnpm --filter @certinova/e2e e2e:ui",
     "e2e:perf": "pnpm --filter @certinova/e2e perf",

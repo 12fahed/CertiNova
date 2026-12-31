@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { headerRules, policyInput, writeHeaders } from './build.ts'
 import { inlineHashes, runtimeStyleHashes, serializeCsp, sha256Source } from './csp.ts'
 import { headersFor, parseHeadersFile, renderHeadersFile } from './headers-file.ts'
-import { cspFor, permissionsPolicy, securityHeaders } from './policies.ts'
+import { cspFor, desktopCsp, permissionsPolicy, securityHeaders } from './policies.ts'
 
 // SHA-256 of the empty string, base64.
 const EMPTY_HASH = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='"
@@ -95,6 +95,24 @@ describe('content security policy', () => {
     const on = csp('site', { CF_WEB_ANALYTICS_TOKEN: 'YOUR_TOKEN' })
     expect(on).toContain(`script-src 'self' ${EMPTY_HASH} https://static.cloudflareinsights.com;`)
     expect(on).toContain("connect-src 'self' https://cloudflareinsights.com;")
+  })
+
+  it('desktop: the web policy without accounts, plus the Tauri IPC', () => {
+    const policy = serializeCsp(
+      desktopCsp({
+        inlineScripts: [],
+        runtimeStyles: [EMPTY_HASH],
+        directoryUrl: PRODUCTION.VITE_DIRECTORY_URL,
+      }),
+    )
+    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'")
+    expect(policy).toContain(`style-src 'self' ${EMPTY_HASH}`)
+    expect(policy).toContain(
+      "connect-src 'self' data: ipc: http://ipc.localhost https://directory.example.org https://docs.google.com",
+    )
+    expect(policy).not.toContain('supabase')
+    expect(policy).not.toContain('upgrade-insecure-requests')
+    expect(policy).toContain("frame-ancestors 'none'")
   })
 
   it('refuses a malformed URL', () => {
