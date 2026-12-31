@@ -1,5 +1,7 @@
 import type { SqlDriver, SqlExecutor, SqlParams, SqlRow, SqlRunResult } from './driver.ts'
 
+type MaybePromise<T> = T | Promise<T>
+
 /** A synchronous SQLite connection, such as node:sqlite or the WASM oo1 API. */
 export interface SyncConnection {
   all(sql: string, params: SqlParams): SqlRow[]
@@ -9,11 +11,20 @@ export interface SyncConnection {
   close(): void
 }
 
+/** A connection that may answer later, such as native SQLite behind the desktop app's IPC. */
+export interface SqlConnection {
+  all(sql: string, params: SqlParams): MaybePromise<SqlRow[]>
+  run(sql: string, params: SqlParams): MaybePromise<SqlRunResult>
+  runMany(sql: string, paramsList: readonly SqlParams[]): MaybePromise<number>
+  exec(sql: string): MaybePromise<void>
+  close(): MaybePromise<void>
+}
+
 /**
- * Wraps a synchronous connection in the async driver API.
+ * Wraps a connection in the async driver API.
  * All work runs one at a time, so an open transaction never sees statements from other callers.
  */
-export function createSerializedDriver(conn: SyncConnection): SqlDriver {
+export function createSerializedDriver(conn: SqlConnection): SqlDriver {
   let queue: Promise<unknown> = Promise.resolve()
   let closed = false
 
@@ -31,11 +42,11 @@ export function createSerializedDriver(conn: SyncConnection): SqlDriver {
     return {
       all: async <T extends object>(sql: string, params: SqlParams = []) => {
         guard()
-        return conn.all(sql, params) as T[]
+        return (await conn.all(sql, params)) as T[]
       },
       get: async <T extends object>(sql: string, params: SqlParams = []) => {
         guard()
-        return conn.all(sql, params)[0] as T | undefined
+        return (await conn.all(sql, params))[0] as T | undefined
       },
       run: async (sql, params = []) => {
         guard()
@@ -47,19 +58,19 @@ export function createSerializedDriver(conn: SyncConnection): SqlDriver {
       },
       exec: async (sql) => {
         guard()
-        conn.exec(sql)
+        await conn.exec(sql)
       },
       transaction: async (fn) => {
         guard()
         const name = `sp_${depth}_${savepoint++}`
-        conn.exec(`SAVEPOINT ${name}`)
+        await conn.exec(`SAVEPOINT ${name}`)
         let active = true
         try {
           const value = await fn(executor(() => (guard(), assertActive(active)), depth + 1))
-          conn.exec(`RELEASE ${name}`)
+          await conn.exec(`RELEASE ${name}`)
           return value
         } catch (error) {
-          conn.exec(`ROLLBACK TO ${name}; RELEASE ${name}`)
+          await conn.exec(`ROLLBACK TO ${name}; RELEASE ${name}`)
           throw error
         } finally {
           active = false
@@ -78,23 +89,23 @@ export function createSerializedDriver(conn: SyncConnection): SqlDriver {
     exec: (sql) => serialize(() => direct.exec(sql)),
     transaction: (fn) =>
       serialize(async () => {
-        conn.exec('BEGIN IMMEDIATE')
+        await conn.exec('BEGIN IMMEDIATE')
         let active = true
         try {
           const value = await fn(executor(() => assertActive(active), 1))
-          conn.exec('COMMIT')
+          await conn.exec('COMMIT')
           return value
         } catch (error) {
-          conn.exec('ROLLBACK')
+          await conn.exec('ROLLBACK')
           throw error
         } finally {
           active = false
         }
       }),
     close: () =>
-      serialize(() => {
+      serialize(async () => {
         closed = true
-        conn.close()
+        await conn.close()
       }),
   }
 }

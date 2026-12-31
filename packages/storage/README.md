@@ -7,6 +7,7 @@ Data for both kinds of workspace (ADR [001](../../docs/adr/001-build-local-first
 | `@certinova/storage/web`      | Browser main thread | `openLocalDatabase()`: SQLite WASM on OPFS in a worker                       |
 | `@certinova/storage`          | Anywhere            | Types, `DataSource` interfaces, SQLite repositories, migrations, backup code |
 | `@certinova/storage/node`     | Node                | `openNodeDriver()` on `node:sqlite`, for tests and scripts                   |
+| `@certinova/storage/tauri`    | Desktop webview     | `openTauriDriver(invoke)`: native SQLite through the desktop app's commands  |
 | `@certinova/storage/supabase` | Browser main thread | Team adapter, teams, members, invites, locks, change feed, auth              |
 
 ## Open the database in the web app
