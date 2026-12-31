@@ -23,6 +23,7 @@ export function teamKeyView(row: KeyRow): TeamKey {
     createdAt: toIso(row.createdAt),
     createdBy: row.createdBy,
     retiredAt: toIsoOrNull(row.retiredAt),
+    retiredReason: row.retiredReason,
     compromisedFrom: row.compromisedFrom,
   }
 }
@@ -56,6 +57,7 @@ export class KeyService {
       createdAt: now,
       status: 'active',
       retiredAt: null,
+      retiredReason: null,
       compromisedFrom: null,
     }
     const outcome = await this.deps.stores.keys.insert(row, LIMITS.activeKeysPerTeam)
@@ -120,6 +122,7 @@ export class KeyService {
       status: key.status,
       createdOn: toDay(key.createdAt),
       retiredOn: key.retiredAt === null ? null : toDay(key.retiredAt),
+      retiredReason: key.retiredReason,
       compromisedFrom: key.compromisedFrom,
       issuer: { id: key.teamId, name: issuer?.name ?? '', domains },
     }

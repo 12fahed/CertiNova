@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AuthCard from '@/components/auth/AuthCard.vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { requireAccounts } from '@/composables/accounts/useAccounts.ts'
+import { LINK_USED, callbackErrorMessage } from '@/lib/accounts/callback-errors.ts'
 import { safeNext } from '@/lib/accounts/redirect.ts'
 
 /**
@@ -16,9 +17,14 @@ const router = useRouter()
 const failure = ref<string | null>(null)
 
 function errorFromUrl(): string | null {
+  const query = {
+    get: (name: string) => {
+      const value = route.query[name]
+      return typeof value === 'string' ? value : null
+    },
+  }
   const hash = new URLSearchParams(route.hash.replace(/^#/, ''))
-  const text = route.query['error_description'] ?? hash.get('error_description')
-  return typeof text === 'string' && text ? text.replace(/\+/g, ' ') : null
+  return callbackErrorMessage(query, hash)
 }
 
 onMounted(async () => {
@@ -28,8 +34,7 @@ onMounted(async () => {
     await router.replace(safeNext(route.query['next']))
     return
   }
-  failure.value =
-    fromUrl ?? 'This sign-in link has expired or was already used. Sign in again to continue.'
+  failure.value = fromUrl ?? LINK_USED
 })
 </script>
 

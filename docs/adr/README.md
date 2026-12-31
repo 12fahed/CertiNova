@@ -48,6 +48,7 @@ Do not edit the decision of an accepted ADR. To change a decision, write a new A
 | [014](014-no-legacy-migration.md)                  | Do not migrate legacy data                                                 | Accepted                         |
 | [015](015-use-supabase-storage-until-r2.md)        | Use Supabase Storage over S3 until R2 is available                         | Accepted                         |
 | [016](016-online-team-workspaces.md)               | Keep team workspaces online in Supabase, personal workspaces on the device | Accepted                         |
-| [017](017-verification-needs-an-account.md)        | Require an account to issue verifiable certificates                        | Accepted                         |
+| [017](017-verification-needs-an-account.md)        | Require an account to issue verifiable certificates                        | Accepted, amended by 020         |
 | [018](018-desktop-generates-plain-certificates.md) | Make the desktop app a local generator without accounts or verification    | Accepted                         |
 | [019](019-count-usage-anonymously-per-install.md)  | Count generated certificates and app opens anonymously per install         | Accepted                         |
+| [020](020-warn-on-keys-reported-compromised.md)    | Warn on certificates from keys reported compromised, retire leavers' keys  | Accepted                         |

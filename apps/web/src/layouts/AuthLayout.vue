@@ -7,7 +7,7 @@ import AppLogo from '@/components/layout/AppLogo.vue'
     <RouterLink to="/" class="rounded-lg px-2 py-1" aria-label="CertiNova home">
       <AppLogo />
     </RouterLink>
-    <main id="main" class="flex w-full max-w-[420px] flex-col">
+    <main id="main" tabindex="-1" class="flex w-full max-w-[420px] flex-col outline-none">
       <RouterView />
     </main>
   </div>

@@ -25,7 +25,7 @@ const model = defineModel<T>({ required: true })
       :class="
         cn(
           'h-8.5 rounded-[7px] px-3.5 text-[13px] font-medium text-muted-foreground disabled:opacity-50',
-          model === option.value && 'bg-surface text-foreground shadow-sm',
+          model === option.value && 'bg-surface text-foreground shadow-sm ring-1 ring-input',
         )
       "
       @click="model = option.value"

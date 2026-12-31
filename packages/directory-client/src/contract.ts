@@ -74,6 +74,13 @@ export function registrationMessage(teamId: string, publicKey: string, issuedAt:
 }
 
 export type KeyStatus = 'active' | 'retired' | 'compromised'
+
+/**
+ * Why the directory retired a key on its own: the team was deleted, or the person who
+ * registered it left the team. Null when the team retired it.
+ */
+export const RETIRE_REASONS = ['team_deleted', 'member_left'] as const
+export type RetireReason = (typeof RETIRE_REASONS)[number]
 export type DomainStatus = 'pending' | 'verified' | 'failed'
 
 export const REVOCATION_REASONS = [
@@ -104,6 +111,8 @@ export interface TeamKey {
   createdAt: string
   createdBy: string
   retiredAt: string | null
+  /** Set when the directory retired the key itself. Older directories leave it out. */
+  retiredReason?: RetireReason | null
   /** Day number: certificates with `t` on or after it do not verify. */
   compromisedFrom: number | null
 }
@@ -115,6 +124,8 @@ export interface PublicKeyInfo {
   status: KeyStatus
   createdOn: number
   retiredOn: number | null
+  /** Set when the directory retired the key itself. Older directories leave it out. */
+  retiredReason?: RetireReason | null
   compromisedFrom: number | null
   issuer: { id: string; name: string; domains: string[] }
 }

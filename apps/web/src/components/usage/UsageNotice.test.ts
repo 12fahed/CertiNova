@@ -28,6 +28,7 @@ afterEach(async () => {
 })
 
 const notice = () => document.querySelector<HTMLElement>('[data-testid="usage-notice"]')
+const reserved = () => document.documentElement.style.getPropertyValue('--usage-notice-space')
 
 describe('UsageNotice', () => {
   it('shows on first run, then lets the queued app_opened go out', async () => {
@@ -41,6 +42,8 @@ describe('UsageNotice', () => {
     const link = notice()!.querySelector('a')!
     expect(link.textContent?.trim()).toBe('What we collect')
     expect(link.getAttribute('href')).toBe('/your-data#what-we-count')
+    // The page keeps room for it at the bottom.
+    expect(reserved()).toMatch(/^\d+px$/)
     await vi.waitFor(() => expect(sent.batches).toHaveLength(1))
     expect(sent.batches[0]!.events.map((event) => event.kind)).toEqual(['app_opened'])
     expect((await db.data.usage.install()).noticeShownAt).not.toBeNull()
@@ -56,6 +59,7 @@ describe('UsageNotice', () => {
     notice()!.querySelector<HTMLButtonElement>('button[aria-label="Dismiss usage notice"]')!.click()
     await flushPromises()
     expect(notice()).toBeNull()
+    expect(reserved()).toBe('')
     expect((await db.data.usage.install()).noticeDismissedAt).not.toBeNull()
     wrapper.unmount()
 

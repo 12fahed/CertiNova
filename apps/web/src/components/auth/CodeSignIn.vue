@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { Button } from '@/components/ui/button/index.ts'
 import type { AuthAction } from '@/composables/accounts/useAuthFlow.ts'
 import { emailProblem } from '@/lib/accounts/auth-errors.ts'
+import { focusFirstInvalid } from '@/lib/focus-invalid.ts'
 import FormField from './FormField.vue'
 import FormProblem from './FormProblem.vue'
 
@@ -24,16 +25,16 @@ const codeError = computed(() =>
   /^\d{6,10}$/.test(code.value.replace(/\s/g, '')) ? null : 'Enter the code from the email.',
 )
 
-function send(): void {
+function send(event: Event): void {
   touched.value = true
-  if (emailError.value || !props.captchaReady) return
+  if (emailError.value || !props.captchaReady) return void focusFirstInvalid(event)
   touched.value = false
   emit('send')
 }
 
-async function verify(): Promise<void> {
+async function verify(event: Event): Promise<void> {
   touched.value = true
-  if (codeError.value) return
+  if (codeError.value) return focusFirstInvalid(event)
   emit('verify', code.value.replace(/\s/g, ''))
 }
 

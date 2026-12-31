@@ -2,7 +2,7 @@ import type { Hono } from 'hono'
 import { ApiError, ErrorCode } from '../errors.ts'
 import type { AppContext, AppEnv } from '../env.ts'
 import { readLimited } from '../http/body.ts'
-import { authenticate, limitWrites, requireIssuer } from '../http/middleware.ts'
+import { authenticate, limitByIp, limitWrites, requireIssuer } from '../http/middleware.ts'
 import { purge } from '../http/public-response.ts'
 import {
   onlyKeys,
@@ -26,7 +26,12 @@ const param = (c: AppContext, name: string): string => c.req.param(name) ?? ''
 
 /** Routes for signed-in members. Reads need any role; writes need owner or admin. */
 export function teamRoutes(app: Hono<AppEnv>): void {
-  app.use(`${TEAM}/*`, authenticate)
+  // Per-IP limit before the token check bounds the work of any caller, reads included.
+  app.use(
+    `${TEAM}/*`,
+    limitByIp((limits) => limits.publicReads),
+    authenticate,
+  )
   const write = [requireIssuer, limitWrites] as const
 
   // Keys

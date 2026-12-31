@@ -72,6 +72,11 @@ export function createDatabase(options: DatabaseOptions) {
   }
 }
 
+/** Null where the plugin is not installed, e.g. on the unsupported-browser screen in tests. */
+export function useOptionalDatabaseContext(): DatabaseContext | null {
+  return inject(key, null)
+}
+
 export function useDatabaseContext(): DatabaseContext {
   const context = inject(key, null)
   if (!context) throw new Error('The database plugin is not installed')

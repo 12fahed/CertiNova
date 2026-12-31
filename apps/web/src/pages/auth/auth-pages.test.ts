@@ -4,6 +4,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { StorageError } from '@certinova/storage'
 import { fakeAccounts, fakeAuth } from '@/test/accounts.ts'
 import { mountPage } from '@/test/mount.ts'
+import AuthCallbackPage from './AuthCallbackPage.vue'
 import ForgotPasswordPage from './ForgotPasswordPage.vue'
 import SignInPage from './SignInPage.vue'
 import SignUpPage from './SignUpPage.vue'
@@ -189,5 +190,27 @@ describe('ForgotPasswordPage', () => {
     await w.get('form').trigger('submit')
     await flushPromises()
     expect(w.get('[role="alert"]').text()).toMatch(/Can’t reach CertiNova/)
+  })
+})
+
+describe('AuthCallbackPage', () => {
+  it('shows its own sentence for an error code, never the URL’s text', async () => {
+    const { wrapper: w } = await open(
+      AuthCallbackPage,
+      '/auth/callback?error=access_denied&error_code=otp_expired&error_description=Call+0100+now',
+    )
+    expect(w.get('[role="alert"]').text()).toBe(
+      'This sign-in link has expired or was already used. Sign in again to continue.',
+    )
+    expect(w.text()).not.toContain('0100')
+  })
+
+  it('falls back to a general sentence for unknown errors in the fragment', async () => {
+    const { wrapper: w } = await open(
+      AuthCallbackPage,
+      '/auth/callback#error=server_error&error_description=Your+account+is+locked',
+    )
+    expect(w.get('[role="alert"]').text()).toBe('Sign-in didn’t work. Sign in again to continue.')
+    expect(w.text()).not.toContain('locked')
   })
 })

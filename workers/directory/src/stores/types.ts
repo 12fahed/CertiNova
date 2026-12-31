@@ -4,11 +4,12 @@ import type {
   DomainStatus,
   KeyStatus,
   ReportReason,
+  RetireReason,
   RevocationReason,
 } from '@certinova/directory-client'
 
 export { REPORT_REASONS, REVOCATION_REASONS } from '@certinova/directory-client'
-export type { DomainStatus, KeyStatus, ReportReason, RevocationReason }
+export type { DomainStatus, KeyStatus, ReportReason, RetireReason, RevocationReason }
 
 export interface IssuerRow {
   readonly teamId: string
@@ -20,6 +21,9 @@ export interface IssuerStore {
   /** Creates the issuer or updates its name. */
   upsert(teamId: string, name: string, now: number): Promise<void>
   get(teamId: string): Promise<IssuerRow | null>
+  /** Teams not reconciled since `before`, never reconciled first, then oldest. */
+  dueForReconcile(before: number, limit: number): Promise<string[]>
+  markReconciled(teamIds: readonly string[], now: number): Promise<void>
 }
 
 export interface KeyRow {
@@ -31,6 +35,8 @@ export interface KeyRow {
   readonly createdAt: number
   readonly status: KeyStatus
   readonly retiredAt: number | null
+  /** Set when the directory retired the key itself. */
+  readonly retiredReason: RetireReason | null
   readonly compromisedFrom: number | null
 }
 
@@ -47,6 +53,8 @@ export interface KeyStore {
     retiredAt: number | null,
     compromisedFrom: number | null,
   ): Promise<void>
+  /** Retires the key only while it is active. False when it was not. */
+  retireActive(keyId: string, retiredAt: number, reason: RetireReason): Promise<boolean>
 }
 
 export interface DomainRow {
@@ -57,6 +65,21 @@ export interface DomainRow {
   readonly createdAt: number
   readonly verifiedAt: number | null
   readonly lastCheckedAt: number | null
+  /** Failed scheduled re-checks in a row, at most one counted per UTC day. */
+  readonly failedChecks: number
+  readonly lastFailedDay: number | null
+  /** Last scheduled re-check attempt, whatever the outcome. */
+  readonly recheckedAt: number | null
+}
+
+/** What a scheduled re-check writes back. */
+export interface DomainRecheck {
+  readonly status: DomainStatus
+  readonly verifiedAt: number | null
+  readonly lastCheckedAt: number | null
+  readonly failedChecks: number
+  readonly lastFailedDay: number | null
+  readonly recheckedAt: number
 }
 
 export interface DomainStore {
@@ -75,6 +98,22 @@ export interface DomainStore {
     fromTeamId: string | null,
   ): Promise<void>
   delete(teamId: string, domain: string): Promise<boolean>
+  /**
+   * Domains for the scheduled re-check, least recently re-checked first: verified ones, and
+   * ones the re-check un-verified on or after `sinceDay`. Skips those re-checked after
+   * `recheckedBefore`.
+   */
+  dueForRecheck(
+    recheckedBefore: number,
+    sinceDay: number,
+    minFailures: number,
+    limit: number,
+  ): Promise<DomainRow[]>
+  /**
+   * Writes a re-check result unless the row changed since it was read (a manual check, a
+   * transfer or a delete). False when nothing was written.
+   */
+  saveRecheck(row: DomainRow, result: DomainRecheck): Promise<boolean>
 }
 
 export interface RevocationListState {

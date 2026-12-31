@@ -90,7 +90,39 @@ describe('resolveVerdict', () => {
       since: issuedOn,
     })
     expect(at(issuedOn - 1).status).toBe('untrusted')
-    expect(at(issuedOn + 1)).toEqual({ status: 'verified' })
+    expect(at(issuedOn + 1).status).toBe('key_reported')
+  })
+
+  it('never verifies a certificate from a key reported compromised later (ADR 020)', () => {
+    const issuedOn = TODAY - 10
+    const lookup: LookupFact = {
+      kind: 'found',
+      key: keyInfo({ status: 'compromised', compromisedFrom: TODAY - 2 }),
+    }
+    const parse = { ok: true as const, record: record({ issuedOn }) }
+    expect(resolveVerdict(facts({ parse, lookup }))).toEqual({
+      status: 'key_reported',
+      since: TODAY - 2,
+      expiredOn: null,
+      revocationUnknown: null,
+    })
+    const expired = { ok: true as const, record: record({ issuedOn, expiresOn: TODAY - 1 }) }
+    const unknown: RevocationFact = { kind: 'unavailable', reason: 'stale' }
+    expect(resolveVerdict(facts({ parse: expired, lookup, revocations: unknown }))).toEqual({
+      status: 'key_reported',
+      since: TODAY - 2,
+      expiredOn: TODAY - 1,
+      revocationUnknown: 'stale',
+    })
+    // A retired key that was compromised later keeps its compromise day.
+    const both: LookupFact = {
+      kind: 'found',
+      key: keyInfo({ status: 'compromised', retiredOn: TODAY - 5, compromisedFrom: TODAY - 2 }),
+    }
+    expect(resolveVerdict(facts({ parse, lookup: both })).status).toBe('key_reported')
+    expect(
+      resolveVerdict(facts({ parse, lookup, revocations: { kind: 'checked', revoked: true } })),
+    ).toEqual({ status: 'revoked' })
   })
 
   it('distrusts certificates issued after the key retired', () => {
@@ -103,6 +135,19 @@ describe('resolveVerdict', () => {
         }),
       )
     expect(retired(issuedOn)).toEqual({ status: 'verified' })
+    const auto = resolveVerdict(
+      facts({
+        parse: { ok: true, record: record({ issuedOn }) },
+        lookup: {
+          kind: 'found',
+          key: keyInfo({ status: 'retired', retiredOn: issuedOn, retiredReason: 'member_left' }),
+        },
+      }),
+    )
+    expect(auto).toEqual({
+      status: 'verified',
+      keyRetired: { on: issuedOn, reason: 'member_left' },
+    })
     expect(retired(issuedOn - 1)).toEqual({
       status: 'untrusted',
       reason: 'key_retired',
@@ -131,7 +176,7 @@ describe('resolveVerdict', () => {
   })
 
   it('never says "not revoked" without a checked list', () => {
-    for (const reason of ['not_configured', 'unreachable', 'invalid'] as const) {
+    for (const reason of ['not_configured', 'unreachable', 'invalid', 'stale'] as const) {
       const revocations: RevocationFact = { kind: 'unavailable', reason }
       expect(resolveVerdict(facts({ revocations }))).toEqual({ status: 'unconfirmed', reason })
       const expired = { ok: true as const, record: record({ expiresOn: TODAY - 3 }) }
@@ -157,12 +202,25 @@ describe('resolveVerdict', () => {
       resolveVerdict({ ...all, lookup: { kind: 'unreachable', reason: 'offline' } }).status,
     ).toBe('unavailable')
     expect(resolveVerdict({ ...all, lookup: found }).status).toBe('revoked')
+    const reported: LookupFact = { kind: 'found', key: keyInfo({ compromisedFrom: TODAY - 1 }) }
+    expect(resolveVerdict({ ...all, lookup: reported }).status).toBe('revoked')
+    expect(resolveVerdict({ ...all, lookup: reported, revocations: clear }).status).toBe(
+      'key_reported',
+    )
     expect(resolveVerdict({ ...all, lookup: found, revocations: clear }).status).toBe('expired')
   })
 
   it('treats only issuer-signed verdicts as showing a picture', () => {
     expect(isSignedByIssuer({ status: 'verified' })).toBe(true)
     expect(isSignedByIssuer({ status: 'revoked' })).toBe(true)
+    expect(
+      isSignedByIssuer({
+        status: 'key_reported',
+        since: 1,
+        expiredOn: null,
+        revocationUnknown: null,
+      }),
+    ).toBe(true)
     expect(isSignedByIssuer({ status: 'sample' })).toBe(false)
     expect(isSignedByIssuer({ status: 'not_registered' })).toBe(false)
     expect(isSignedByIssuer({ status: 'untrusted', reason: 'key_retired', since: 1 })).toBe(false)

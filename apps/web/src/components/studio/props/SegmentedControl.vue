@@ -45,7 +45,7 @@ function onKey(event: KeyboardEvent, options: readonly { value: T }[]): void {
         cn(
           'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[7px] text-[13px] font-medium text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50',
           model === option.value &&
-            'bg-surface text-foreground shadow-[0_1px_2px_rgba(20,20,19,0.08)]',
+            'bg-surface text-foreground shadow-[0_1px_2px_rgba(20,20,19,0.08)] ring-1 ring-input',
         )
       "
       @click="model = option.value"

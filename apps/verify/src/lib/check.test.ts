@@ -11,6 +11,7 @@ import {
   stranger,
 } from '@/test/fixtures.ts'
 import { checkCertificate, type CheckDeps } from './check.ts'
+import { createSequenceStore } from './revocation-sequences.ts'
 
 const pinned = [directorySigner.publicKey]
 
@@ -153,5 +154,40 @@ describe('checkCertificate', () => {
       reason: 'key_compromised',
       since: TODAY - 20,
     })
+  })
+
+  it('warns about a key reported compromised after the certificate’s date', async () => {
+    const { fragment } = await signed({ issuedOn: TODAY - 10 })
+    const reported = fakeDirectory({
+      keys: [keyInfo({ status: 'compromised', compromisedFrom: TODAY - 2 })],
+    })
+    expect((await checkCertificate(fragment, deps(reported.directory))).verdict).toEqual({
+      status: 'key_reported',
+      since: TODAY - 2,
+      expiredOn: null,
+      revocationUnknown: null,
+    })
+  })
+
+  it('refuses a revocation list older than one already accepted', async () => {
+    const { fragment } = await signed()
+    const sequences = createSequenceStore(null)
+    const check = (sequence: number) =>
+      checkCertificate(fragment, { ...deps(fakeDirectory({ sequence }).directory), sequences })
+    expect((await check(5)).verdict).toEqual({ status: 'verified' })
+    expect(sequences.highest(ISSUER_KEY_ID)).toBe(5)
+    expect((await check(3)).verdict).toEqual({ status: 'unconfirmed', reason: 'stale' })
+    expect(sequences.highest(ISSUER_KEY_ID)).toBe(5)
+    expect((await check(5)).verdict).toEqual({ status: 'verified' })
+    expect((await check(6)).verdict).toEqual({ status: 'verified' })
+    expect(sequences.highest(ISSUER_KEY_ID)).toBe(6)
+  })
+
+  it('does not remember lists that fail their signature check', async () => {
+    const { fragment } = await signed()
+    const sequences = createSequenceStore(null)
+    const forged = fakeDirectory({ sequence: 99, listSigner: otherDirectory })
+    await checkCertificate(fragment, { ...deps(forged.directory), sequences })
+    expect(sequences.highest(ISSUER_KEY_ID)).toBeNull()
   })
 })

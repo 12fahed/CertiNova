@@ -92,7 +92,9 @@ describe('LayersPanel', () => {
     const { session } = await setup(LayersPanel, design([verifyQr('v', true)]))
     expect(button(/^Show v$/)).toBeUndefined()
     const blocked = document.body.querySelector(`[aria-label="Show v: ${VERIFY_QR_SIGN_IN}"]`)
-    expect(blocked).not.toBeNull()
+    expect(blocked?.tagName).toBe('BUTTON')
+    expect(blocked?.getAttribute('aria-disabled')).toBe('true')
+    ;(blocked as HTMLButtonElement).click()
     expect(session.document.value!.elements[0]!.hidden).toBe(true)
   })
 

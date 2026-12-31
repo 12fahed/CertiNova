@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { passwordProblem } from '@/lib/accounts/auth-errors.ts'
+import { focusFirstInvalid } from '@/lib/focus-invalid.ts'
 import FormField from './FormField.vue'
 import FormProblem from './FormProblem.vue'
 
@@ -22,9 +23,10 @@ const errors = computed(() => ({
   again: again.value === password.value ? null : 'The passwords don’t match.',
 }))
 
-async function onSubmit(): Promise<void> {
+async function onSubmit(event: Event): Promise<void> {
   touched.value = true
-  if (errors.value.password || errors.value.again || pending.value) return
+  if (errors.value.password || errors.value.again) return focusFirstInvalid(event)
+  if (pending.value) return
   pending.value = true
   problem.value = null
   try {

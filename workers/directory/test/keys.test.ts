@@ -42,6 +42,7 @@ describe('key registration', () => {
       createdAt: new Date(NOW).toISOString(),
       createdBy: team.users.owner,
       retiredAt: null,
+      retiredReason: null,
       compromisedFrom: null,
     })
   })
@@ -266,6 +267,9 @@ describe('public key lookup', () => {
         createdAt: NOW,
         verifiedAt: null,
         lastCheckedAt: null,
+        failedChecks: 0,
+        lastFailedDay: null,
+        recheckedAt: null,
       },
       10,
     )
@@ -284,6 +288,7 @@ describe('public key lookup', () => {
         status: 'active',
         createdOn: TODAY,
         retiredOn: null,
+        retiredReason: null,
         compromisedFrom: null,
         issuer: { id: team.teamId, name: 'Physics Department', domains: ['physics.example.edu'] },
       },

@@ -57,6 +57,8 @@
 
   --border: rgba(31, 30, 29, 0.15);
   --border-strong: rgba(31, 30, 29, 0.3);
+  /* Field outlines and selected segments: 3:1 against white and sand (WCAG 1.4.11). */
+  --input-border: rgba(31, 30, 29, 0.5);
   --hairline: rgba(31, 30, 29, 0.1);
   /* Clay deep keeps the focus ring above 3:1 on ivory and white. */
   --ring: var(--cn-clay-deep);
@@ -102,6 +104,7 @@
 
   --border: rgba(250, 249, 245, 0.15);
   --border-strong: rgba(250, 249, 245, 0.3);
+  --input-border: rgba(250, 249, 245, 0.4);
   --hairline: rgba(250, 249, 245, 0.1);
   --ring: var(--cn-clay);
   --overlay: rgba(0, 0, 0, 0.6);

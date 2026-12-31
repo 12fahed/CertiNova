@@ -14,10 +14,10 @@ The typed client and the API contract (types, error codes, limits) are in [`@cer
 ```
 src/
   app.ts          routes, CORS, error handler
-  index.ts        fetch and the nightly scheduled handler (scheduled.ts)
+  index.ts        fetch and the scheduled handler (scheduled.ts: rollup, domain re-check, reconcile, backup)
   deps.ts         production wiring from the bindings
   routes/         public.ts (no account), team.ts (signed in), events.ts (usage), admin.ts
-  services/       keys, domains, revocations, designs, reports, metrics (usage events and rollup)
+  services/       keys, domains, domain-recheck, revocations, designs, reports, metrics, backup
   stores/         storage interfaces (types.ts) and their D1 implementations (d1/)
   auth/           TokenVerifier (Supabase JWKS), TeamAuthority (PostgREST with the user's token),
                   AccessVerifier (Cloudflare Access JWT for /admin)
@@ -25,8 +25,10 @@ src/
   dns/            DnsResolver (DNS over HTTPS)
   storage/        ObjectStore (S3 now, R2 later; in-memory for tests)
   limits/         rate limiters and the day-salted IP hash
+  backup/         D1 dump (dump.ts), the encrypted .cnbak format (format.ts), retention, config
 migrations/       D1 schema of the directory (DB)
 migrations-metrics/  D1 schema of the usage metrics (METRICS)
+scripts/          backup-keygen and backup-restore (Node)
 test/             Vitest in workerd, with fakes for Supabase, DNS and storage
 ```
 
@@ -81,9 +83,19 @@ The metrics database stores only the fields above plus the UTC day. No IP, no IP
 
 Cloudflare Access protects it, and the Worker checks again: it verifies the `Cf-Access-Jwt-Assertion` token against `https://<ACCESS_TEAM_DOMAIN>/cdn-cgi/access/certs` (`RS256`, `iss`, `aud = ACCESS_AUD`, `exp`). Without both variables, or without a valid token, the answer is `403` and no data. For local development only, `ADMIN_DEV_BYPASS=true` skips the check for requests to `localhost` or `127.0.0.1`; on any other host it is ignored.
 
-### Nightly rollup
+### Scheduled jobs
 
-A cron trigger (`17 3 * * *`, UTC) runs the `scheduled` handler:
+Four cron triggers (UTC) run the `scheduled` handler. Each job is separate: one failing is logged
+(`scheduled_job_failed`) and never stops the others.
+
+| Cron         | Job                                                         |
+| ------------ | ----------------------------------------------------------- |
+| `17 3 * * *` | Usage rollup and retention (below)                          |
+| `27 3 * * *` | Domain re-check ([Domains](#domains))                       |
+| `37 3 * * *` | Reconcile with Supabase ([below](#reconcile-with-supabase)) |
+| `47 3 * * *` | Encrypted D1 backup ([Backups](#backups))                   |
+
+The usage rollup:
 
 1. Recomputes `daily_totals` (per day × kind × platform × OS × version × format: events, certificates, distinct installs) and `daily_installs` (distinct installs per day, overall and per dimension) for the last 31 days and tomorrow, with upserts, so it is safe to run again and late events are counted.
 2. Recomputes `monthly_installs` for the calendar months those days touch.
@@ -131,9 +143,35 @@ certinova:register:<teamId>:<publicKey>:<issuedAt>
 
 `registrationMessage()` in the client package builds it, and `keys.register(signer, label)` does the whole call. A non-extractable Web Crypto key works: `crypto.subtle.sign('Ed25519', privateKey, message)`. A replay is refused: the public key is unique, the message names the team, and it expires after 5 minutes.
 
+### Reconcile with Supabase
+
+Teams are deleted and members leave in Supabase; the directory would never hear of it. Every night `src/services/reconcile.ts` asks Supabase about the teams in `issuers` and retires keys (threat model F5, [ADR 020](../../docs/adr/020-warn-on-keys-reported-compromised.md)):
+
+- Up to 500 teams a run, never reconciled first, then the oldest, each at most once in 20 hours. Supabase gets one call per 100 teams.
+- A team Supabase remembers deleting: every `active` key is retired with `retired_reason = 'team_deleted'`.
+- A team that exists: every `active` key whose `created_by` is no longer a member is retired with `member_left`.
+- `retired_at` is the run's time, so the public lookup shows today as `retiredOn` and the reason as `retiredReason`. Certificates dated on or before it keep verifying.
+- Retired keys are never un-retired. Compromised keys are never changed. Verified domains and published designs stay.
+- A team Supabase never saw (`unknown`) is left alone, so a wrong `SUPABASE_URL` cannot retire every key.
+- If Supabase refuses or does not answer, the run stops, logs `reconcile_stopped`, and those teams are tried the next night. Each run logs `reconcile` with the counts; each retired key logs `key_retired` with its reason.
+
+**Least privilege.** The Worker has no service-role key. It calls one function, `public.directory_reconcile(token, team_ids)`, as `anon` with the `DIRECTORY_RECONCILE_TOKEN` secret, and Supabase checks the token's SHA-256 against `private.directory_reconcile_tokens` ([`supabase/README.md`](../../supabase/README.md#directory-reconcile)). The token opens only a read-only answer (team state and member user IDs) for team IDs that are already public in the directory. A service-role key would open the whole database, bypassing RLS, from a Worker that also serves public traffic. Without the token, the job logs `reconcile_skipped` and does nothing.
+
 ### Domains
 
-Names are lower-cased and IDNs become punycode. IP addresses, wildcards, single labels, ports and paths are refused. The check looks up `_certinova.<domain>` TXT over DNS over HTTPS (`cloudflare-dns.com`, JSON API). A verified domain belongs to one team at a time: another team can take it only after the first team's record is gone. A check that no longer finds the record sets the domain to `failed`. Nothing re-checks domains on a schedule yet.
+Names are lower-cased and IDNs become punycode. IP addresses, wildcards, single labels, ports and paths are refused. The check looks up `_certinova.<domain>` TXT over DNS over HTTPS (`cloudflare-dns.com`, JSON API). A verified domain belongs to one team at a time: another team can take it only after the first team's record is gone. A check that no longer finds the record sets the domain to `failed`.
+
+Verified domains are re-checked every day (`src/services/domain-recheck.ts`):
+
+- Up to 25 domains a run, the ones checked longest ago first, each at most once in 20 hours.
+- A domain loses `verified` only after 3 failed checks on 3 different UTC days, with no success
+  in between. A second failure on the same day does not count. One success resets the count.
+- A DNS outage (DoH unreachable, an HTTP error or a bad answer) counts as nothing: the domain goes
+  to the back of the queue. After 3 outages in a row the run stops. A `SERVFAIL` answer from the
+  domain's own servers counts as a failure.
+- A domain that lost `verified` this way is still re-checked for 30 days, and comes back on its own
+  when the record is back (unless another team verified it meanwhile).
+- A manual check resets the count. Each run logs `domain_recheck` with the counts.
 
 ### Published designs
 
@@ -143,12 +181,23 @@ The Worker treats a snapshot as opaque bytes. It checks only the size (1 byte to
 
 - Per-IP limits use the Workers rate-limit binding with a key derived from the IP: `SHA-256(salt:IP)`, where the salt is random per UTC day and older salts are deleted. Raw IPs are never stored or logged.
 - Reports store that hash, so the daily report cap works and is unlinkable after the day.
-- Logs are JSON with the route pattern, status, timing and error codes. No IPs, tokens, user IDs, emails or report text.
+- Team routes are also limited per IP (`RL_PUBLIC`) before the token is checked.
+- Logs are JSON with the route pattern, status, timing and error codes. No IPs, tokens, user IDs, emails or report text. Workers invocation logs are off (`wrangler.toml`), so Cloudflare keeps only these.
 - Usage events never store the IP or its hash (see [Usage events](#usage-events)).
+
+## Security headers
+
+Every response gets `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` (`DEFAULT_HEADERS` in `src/app.ts`). A route that sets its own value keeps it: `/admin` has its own CSP. Team names are stored without bidi and invisible characters.
+
+The threat model for the whole system is in [`docs/security/threat-model.md`](../../docs/security/threat-model.md).
 
 ## D1 schema
 
 [`migrations/0001_directory.sql`](migrations/0001_directory.sql) (`DB`): `issuers`, `keys`, `domains`, `revocations`, `revocation_lists` (sequence per key, bumped in the same batch as each change), `published_designs`, `reports`, `ip_salts`.
+
+[`migrations/0002_domain_rechecks.sql`](migrations/0002_domain_rechecks.sql) adds `failed_checks`, `last_failed_day` and `rechecked_at` to `domains` for the daily re-check.
+
+[`migrations/0003_reconcile.sql`](migrations/0003_reconcile.sql) adds `reconciled_at` to `issuers` and `retired_reason` to `keys` for the nightly reconcile.
 
 [`migrations-metrics/0001_metrics.sql`](migrations-metrics/0001_metrics.sql) (`METRICS`, a separate database): `events` (raw, 12 months), `daily_totals`, `daily_installs`, `monthly_installs` (forever), `rollups` (the last run).
 
@@ -164,9 +213,11 @@ The Worker treats a snapshot as opaque bytes. It checks only the size (1 byte to
 | `STORAGE_S3_REGION`         | var    | The project region                                                 |
 | `STORAGE_BUCKET_DESIGNS`    | var    | `design-snapshots`                                                 |
 | `STORAGE_BUCKET_BACKUPS`    | var    | `backups`                                                          |
+| `BACKUP_PUBLIC_KEY`         | var    | X25519 public key for backups (base64url). Unset: no backups       |
 | `DIRECTORY_SIGNING_KEY`     | secret | base64url 32-byte Ed25519 seed. Changing it changes the pinned key |
 | `STORAGE_ACCESS_KEY_ID`     | secret | Supabase Storage S3 access key                                     |
 | `STORAGE_SECRET_ACCESS_KEY` | secret | Supabase Storage S3 secret                                         |
+| `DIRECTORY_RECONCILE_TOKEN` | secret | Token for `directory_reconcile` in Supabase. Unset: no reconcile   |
 | `ACCESS_TEAM_DOMAIN`        | var    | `<team>.cloudflareaccess.com`. Unset: `/admin` always answers 403  |
 | `ACCESS_AUD`                | var    | The Access application's audience (AUD) tag                        |
 | `ADMIN_DEV_BYPASS`          | var    | Local only. `true` skips Access for requests to localhost          |
@@ -178,6 +229,9 @@ The Worker treats a snapshot as opaque bytes. It checks only the size (1 byte to
 | `RL_EVENTS_IP`              | limit  | 120 a minute per IP on usage events                                |
 | `RL_EVENTS_INSTALL`         | limit  | 30 a minute per install on usage events                            |
 | cron `17 3 * * *`           | cron   | The nightly usage rollup and retention                             |
+| cron `27 3 * * *`           | cron   | The daily domain re-check                                          |
+| cron `37 3 * * *`           | cron   | The nightly reconcile with Supabase                                |
+| cron `47 3 * * *`           | cron   | The nightly encrypted D1 backup                                    |
 
 Production vars are set in the Cloudflare dashboard (`keep_vars = true` keeps them on deploy). Secrets: `wrangler secret put <NAME>`. Supabase must sign access tokens with asymmetric keys (Authentication → JWT signing keys; the default for new projects). The Worker reads `/auth/v1/.well-known/jwks.json` and never accepts HS256. The local Supabase CLI already signs with ES256, so there is no shared-secret mode.
 
@@ -192,6 +246,52 @@ Production vars are set in the Cloudflare dashboard (`keep_vars = true` keeps th
 5. Deploy. The cron trigger in `wrangler.toml` is created with the deploy; check it under the Worker's Settings → Triggers.
 6. Build the web app with `VITE_DIRECTORY_URL` pointing at the Worker, and make sure its origin is in `ALLOWED_ORIGINS`.
 
+## Backups
+
+Every night (`47 3 * * *`) the Worker dumps both D1 databases (`DB` as `directory`, `METRICS` as `metrics`), encrypts each dump and uploads it to the `STORAGE_BUCKET_BACKUPS` bucket over S3:
+
+```
+d1/directory/<yyyy>/<mm>/<dd>.cnbak
+d1/metrics/<yyyy>/<mm>/<dd>.cnbak
+```
+
+- **Dump.** Table by table, 500 rows a query, in `rowid` order (primary key order for `WITHOUT ROWID` tables). The SQL is what `wrangler d1 execute --file` takes: the `CREATE` statements, one multi-row `INSERT` per line, then indexes, triggers and views, with `PRAGMA defer_foreign_keys = on`. Cloudflare's own `_cf_` tables are left out. Rows are read in pages, not in one transaction, so a row written during the dump may be in or out.
+- **Encryption.** The Worker holds only the public key. For each file it makes a new X25519 key pair, derives an AES-256-GCM key with HKDF-SHA-256 from the shared secret (salt random per file, info `certinova:backup:v1` ‖ both public keys), and encrypts the dump in 1 MiB chunks. The file header (magic `CNBK`, version 1, key ID, ephemeral public key, salt, time, chunk size, database name) is authenticated with every chunk, and each chunk's nonce carries its number and a last-chunk flag, so a changed, reordered, cut or extended file fails to decrypt. The key ID is the first 8 bytes of `SHA-256(public key)`.
+- **Retention.** After a good upload, the job keeps the newest 30 backups and the first backup of each of the newest 12 months, and deletes the rest. It counts backups, not days: if the cron stops, nothing more is deleted. It never deletes the file it just wrote, and other keys in the bucket are never touched.
+- **Not configured.** Without `BACKUP_PUBLIC_KEY`, the bucket, the S3 endpoint, region or keys, the job logs `backup_skipped` and does nothing. A bad public key logs `backup_skipped` with `bad_public_key`. A failed upload logs `backup_failed` and keeps every old backup. The cron never fails.
+
+Each run logs `backup_done` per database with the key, bytes, tables, rows and queries.
+
+### Set up backups
+
+1. On a trusted computer, make the key pair. The private key file is written with mode `0600` and never overwritten; the public key is printed:
+   ```sh
+   node workers/directory/scripts/backup-keygen.ts ~/certinova-backup.pem
+   ```
+2. Keep two offline copies of the private key file (for example a password manager and an encrypted USB drive). Without it no backup can be read. Never put it in Cloudflare, Supabase or the repository.
+3. Create the private `backups` bucket in Supabase Storage, as `supabase/config.jsonc` declares it locally: not public, no RLS policies for users, 50 MiB file limit. The Worker's S3 keys already reach it. When a backup nears 50 MiB (see `bytes` in `backup_done`), raise the limit, or uploads fail with `backup_failed`.
+4. Set `BACKUP_PUBLIC_KEY` (the printed line) and `STORAGE_BUCKET_BACKUPS` as vars on the Worker, and deploy so the `47 3 * * *` trigger exists.
+5. The next morning, check the Worker logs for `backup_done` twice, and the bucket for both files.
+
+To rotate the key, make a new pair and change `BACKUP_PUBLIC_KEY`. Keep the old private key until its last backup has aged out (12 months).
+
+### Restore drill
+
+Do this once after setup and then every few months, into a scratch database, never into production:
+
+```sh
+# 1. Download a backup from the backups bucket (Supabase dashboard → Storage), e.g. 28.cnbak
+# 2. Decrypt it. Nothing is written unless the whole file checks out.
+node workers/directory/scripts/backup-restore.ts 28.cnbak --key ~/certinova-backup.pem --out directory.sql
+# 3. Load it into a new, empty database and compare a few counts with production
+pnpm --filter @certinova/directory exec wrangler d1 create certinova-restore-drill
+pnpm --filter @certinova/directory exec wrangler d1 execute certinova-restore-drill --remote --file "$PWD/directory.sql"
+pnpm --filter @certinova/directory exec wrangler d1 execute certinova-restore-drill --remote --command "SELECT count(*) FROM keys"
+pnpm --filter @certinova/directory exec wrangler d1 delete certinova-restore-drill
+```
+
+`wrangler d1 execute` needs the database in `wrangler.toml` or `--config`; for a drill add a temporary `[[d1_databases]]` entry and do not commit it. To restore production for real, create a new database, load the file, point the `DB` (or `METRICS`) binding at the new database ID and deploy. Delete the decrypted `.sql` file afterwards: it holds the whole database in the clear. `backup-restore` exits 1 with a message for a damaged file, a wrong key or a file that is not a backup.
+
 ## Local development
 
 ```sh
@@ -204,7 +304,7 @@ pnpm --filter @certinova/directory exec wrangler d1 migrations apply certinova-m
 pnpm --filter @certinova/directory dev         # http://localhost:8787
 ```
 
-To see the usage page locally, set `ADMIN_DEV_BYPASS=true` in `.dev.vars` and open `http://localhost:8787/admin`. To run the nightly rollup by hand, start the Worker with `pnpm --filter @certinova/directory exec wrangler dev --test-scheduled` and open `http://localhost:8787/__scheduled?cron=17+3+*+*+*`.
+To see the usage page locally, set `ADMIN_DEV_BYPASS=true` in `.dev.vars` and open `http://localhost:8787/admin`. To run a scheduled job by hand, start the Worker with `pnpm --filter @certinova/directory exec wrangler dev --test-scheduled` and open `http://localhost:8787/__scheduled?cron=17+3+*+*+*` (rollup), `cron=27+3+*+*+*` (domain re-check), `cron=37+3+*+*+*` (reconcile) or `cron=47+3+*+*+*` (backup). For a local backup, make a test key pair with `backup-keygen`, put its public key in `BACKUP_PUBLIC_KEY` in `.dev.vars`, and create a `backups` bucket in the local Supabase Storage.
 
 ## Tests
 

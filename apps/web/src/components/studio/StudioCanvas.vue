@@ -45,12 +45,15 @@ watch(studio.message, (text) => {
     aria-label="Canvas"
     class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#ECEAE2] dark:bg-[#2b2a27]"
   >
+    <!-- An application: screen readers pass the arrow keys through to move layers. -->
     <div
       ref="container"
       class="relative min-h-0 flex-1 touch-none overflow-hidden outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       data-testid="studio-canvas"
       :data-canvas-keys="interactive ? '' : undefined"
       :tabindex="interactive ? 0 : undefined"
+      :role="interactive ? 'application' : undefined"
+      :aria-label="interactive ? 'Design canvas' : undefined"
       :aria-describedby="interactive ? hintId : undefined"
       :style="{ cursor: gestures.cursor.value }"
       @pointerdown="handlers.onPointerDown"

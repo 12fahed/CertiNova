@@ -6,6 +6,7 @@ declare global {
     interface Env extends Bindings {
       TEST_MIGRATIONS: D1Migration[]
       TEST_METRICS_MIGRATIONS: D1Migration[]
+      RESTORE: D1Database
     }
   }
 }

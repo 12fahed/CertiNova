@@ -18,6 +18,12 @@ export interface Bindings {
   /** Optional. Defaults to `${SUPABASE_URL}/auth/v1`. */
   SUPABASE_JWT_ISSUER?: string
 
+  /**
+   * Secret: the nightly reconcile's token for `public.directory_reconcile` in Supabase. Unset: no
+   * reconcile.
+   */
+  DIRECTORY_RECONCILE_TOKEN?: string
+
   /** Secret: base64url 32-byte Ed25519 seed that signs revocation lists. */
   DIRECTORY_SIGNING_KEY: string
 
@@ -29,6 +35,12 @@ export interface Bindings {
   STORAGE_ACCESS_KEY_ID: string
   /** Secret. */
   STORAGE_SECRET_ACCESS_KEY: string
+
+  /**
+   * base64url raw 32-byte X25519 public key of the operator. The nightly D1 backup is encrypted
+   * to it. Unset: no backups.
+   */
+  BACKUP_PUBLIC_KEY?: string
 
   /** Cloudflare Access team domain, e.g. `example.cloudflareaccess.com`. Guards /admin. */
   ACCESS_TEAM_DOMAIN?: string

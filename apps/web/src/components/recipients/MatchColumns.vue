@@ -52,7 +52,7 @@ function onChange(column: string, event: Event): void {
         <template v-if="fields.length > 0">Matched by name. Change any that look wrong.</template>
         <template v-else>
           The project has no design yet, so there are no fields to match.
-          <RouterLink :to="designLink" class="text-brand-ink underline-offset-4 hover:underline">
+          <RouterLink :to="designLink" class="text-brand-ink underline underline-offset-4">
             Start a design
           </RouterLink>
         </template>
@@ -105,7 +105,7 @@ function onChange(column: string, event: Event): void {
     </ul>
     <p class="text-[13px] text-muted-foreground">
       Need another field?
-      <RouterLink :to="designLink" class="text-brand-ink underline-offset-4 hover:underline">
+      <RouterLink :to="designLink" class="text-brand-ink underline underline-offset-4">
         Open the design
       </RouterLink>
     </p>

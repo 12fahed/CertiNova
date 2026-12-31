@@ -83,6 +83,7 @@ Use pnpm only. Do not use npm or yarn. They create a different lock file.
 | `pnpm typecheck` | Checks the TypeScript types                             |
 | `pnpm format`    | Formats the code with Prettier                          |
 | `pnpm build`     | Builds all packages and apps                            |
+| `pnpm e2e`       | Runs the end-to-end tests (needs `pnpm db:start`)       |
 | `pnpm db:start`  | Starts the local Supabase stack                         |
 | `pnpm db:reset`  | Resets the local database and runs the migrations again |
 

@@ -55,14 +55,10 @@ The download page reads `docs/.vitepress/data/desktop.ts`. When the first deskto
 GitHub, set `released: true`: the page shows the download button and drops the "When it's
 released" labels from the install notes.
 
-## Content Security Policy (for P12)
+## Security headers
 
-The pages need, at least:
-
-- `script-src 'self' https://static.cloudflareinsights.com` plus hashes for VitePress's two inline
-  scripts (`check-dark-mode` and `check-mac-os` in every page's `<head>`); hash them from a build.
-- `connect-src 'self' https://cloudflareinsights.com` for the analytics beacon.
-- `style-src 'self' 'unsafe-inline'`: VitePress sets inline styles.
-- `font-src 'self'`, `img-src 'self' data:`.
-
-Without the analytics token, drop the Cloudflare Insights hosts.
+The build writes `docs/.vitepress/dist/_headers` with a strict Content Security Policy and the
+other security headers, from the built pages and `CF_WEB_ANALYTICS_TOKEN`. VitePress's inline
+scripts and the colour-mode style are allowed by hash, so a theme change needs no manual update.
+See [`docs/security/headers.md`](../../docs/security/headers.md). Do not add headers in the Pages
+dashboard.

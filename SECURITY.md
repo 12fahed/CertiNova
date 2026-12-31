@@ -11,6 +11,13 @@ The old version 1 code is archived. We do not fix it.
 | 2.x (`main`)       | Yes       |
 | 1.x and older code | No        |
 
+## How CertiNova is protected
+
+- [Threat model](docs/security/threat-model.md): assets, trust boundaries, attackers, mitigations
+  and known open findings.
+- [Security headers](docs/security/headers.md): the Content Security Policy and other headers on
+  the web app, the verify page and the site.
+
 ## Report a vulnerability
 
 Do not report a security problem in a public issue, a pull request or Discord.

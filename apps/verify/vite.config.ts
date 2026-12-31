@@ -1,10 +1,12 @@
 import { fileURLToPath, URL } from 'node:url'
+import { pagesHeaders } from '@certinova/headers/vite'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss()],
+  // pagesHeaders writes dist/_headers (CSP and security headers) for Cloudflare Pages.
+  plugins: [vue(), tailwindcss(), pagesHeaders('verify')],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

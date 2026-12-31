@@ -13,6 +13,7 @@ const { theme } = useData<ThemeConfig>()
         <a href="/guide/getting-started">Docs</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
+        <a href="/accessibility">Accessibility</a>
         <a href="/changelog">Changelog</a>
         <a :href="theme.urls.github">GitHub</a>
       </nav>

@@ -15,6 +15,7 @@ import {
 } from '@/composables/useWorkspaceDialogs.ts'
 import { createWorkspaceContents, provideWorkspaceContents } from '@/database/contents.ts'
 import { createSession, provideSession, type SessionDatabase } from '@/database/session.ts'
+import { appErrors } from '@/lib/diagnostics/error-log.ts'
 import { errorMessage } from '@/lib/errors.ts'
 import DatabaseLoading from './DatabaseLoading.vue'
 
@@ -49,7 +50,9 @@ provideTeamSigning(signing)
 provideIssuerKey(signing.issuer)
 const signIn = accounts ? followSignIn(session, accounts) : null
 const usage = useUsage()
+const stopErrorLog = session.onDataError((error) => appErrors.record(error))
 onScopeDispose(() => {
+  stopErrorLog()
   team.dispose()
   signing.dispose()
   signIn?.stop()
@@ -67,6 +70,7 @@ onMounted(async () => {
     // Counts only this device: never a team workspace's server.
     void usage?.attach(session.device)
   } catch (error) {
+    appErrors.record(error)
     failure.value = errorMessage(error)
   }
 })

@@ -1,4 +1,5 @@
 import type { TeamDirectory } from '../routing.ts'
+import { SupabaseAccount, type AccountService } from './account.ts'
 import { createChangeFeed, type ChangeFeed, type ChangeFeedOptions } from './changes.ts'
 import type { TeamClient } from './client.ts'
 import { createTeamContent, type TeamContent } from './content.ts'
@@ -16,6 +17,8 @@ export interface TeamServices {
   readonly invites: InvitesService
   readonly limits: LimitsService
   readonly locks: DesignLocksService
+  /** The signed-in account itself: deleting it. */
+  readonly account: AccountService
   readonly changes: ChangeFeed
   /** One team's content as DataSource repositories. Cached per team. */
   content(teamId: string): TeamContent
@@ -48,6 +51,7 @@ export function createTeamServices(
     invites: new SupabaseInvites(client),
     limits: new SupabaseLimits(client),
     locks: new SupabaseDesignLocks(client),
+    account: new SupabaseAccount(client),
     changes: createChangeFeed(client, options.changes),
     content,
     directory: {

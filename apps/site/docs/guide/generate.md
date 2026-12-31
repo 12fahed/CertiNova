@@ -30,6 +30,8 @@ Set how each file is named. The default is `{name} - {project}`. You can use `{n
 
 **Test export** draws the first 3 rows so you can check the result before the real batch. Test files are named "Test export - …". On verifiable certificates they carry a sample record that the verify page shows as **This is a sample, not a real certificate**. Test exports are not counted.
 
+The **Test export** button at the top of a project does the same: it opens the **Issue** step with the most recent design and list, and starts the test export there. It is off until the project has a design and a recipient list.
+
 In a team, editors can run a test export but only owners and admins issue.
 
 ## Plain or verifiable
@@ -37,7 +39,7 @@ In a team, editors can run a test export but only owners and admins issue.
 The page says which kind the batch will be:
 
 - **Plain**: "These are plain certificates without a verify link", with the reason, such as **Sign in to issue verifiable certificates** or a personal project that needs copying to a team.
-- **Verifiable**: "Signed by" the device key, for the team. You can set an end date, and choose to show the certificate image on the verify page.
+- **Verifiable**: "Signed by" the device key, for the team. You can set an end date, choose to show the certificate image on the verify page, and hide names in the QR code.
 
 See [Verifiable certificates](/guide/verifiable).
 

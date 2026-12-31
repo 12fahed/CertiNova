@@ -48,6 +48,8 @@ export type TeamErrorReason =
   | 'project_has_batches'
   | 'version_pinned'
   | 'folder_cycle'
+  | 'owns_shared_teams'
+  | 'team_id_used'
   | `auth:${string}`
 
 export interface StorageErrorOptions {

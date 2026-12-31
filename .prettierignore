@@ -8,3 +8,4 @@ coverage
 supabase/.temp
 supabase/.branches
 supabase/config.jsonc
+e2e/.cache*

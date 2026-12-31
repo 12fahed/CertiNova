@@ -6,7 +6,7 @@ import type { IssuerKey } from '@/composables/issue/useIssuerKey.ts'
 import { BLOCK_COPY } from '@/lib/signing/block-copy.ts'
 import type { VerifiableBlock } from '@/lib/signing/gate.ts'
 
-/** Who signs, the end date, and whether the verify page shows the certificate image. */
+/** Who signs, the end date, the verify page image, and whether the QR code hides names. */
 const props = defineProps<{
   /** Set when the batch is verifiable. */
   signedBy: IssuerKey['signedBy'] | null
@@ -23,6 +23,7 @@ const endsOn = defineModel<boolean>('endsOn', { required: true })
 const endDate = defineModel<string>('endDate', { required: true })
 const showImage = defineModel<boolean>('showImage', { required: true })
 const fontsShared = defineModel<boolean>('fontsShared', { default: false })
+const hideNames = defineModel<boolean>('hideNames', { default: false })
 const id = useId()
 const copy = computed(() => (props.block ? BLOCK_COPY[props.block] : null))
 </script>
@@ -121,6 +122,21 @@ const copy = computed(() => (props.block ? BLOCK_COPY[props.block] : null))
         />
         <span>I may share the uploaded fonts this design uses (their licence allows it).</span>
       </label>
+    </div>
+    <div v-if="signedBy" class="flex flex-col gap-2 border-t border-hairline px-3.5 py-3 text-sm">
+      <label class="flex items-center gap-3">
+        <input
+          v-model="hideNames"
+          type="checkbox"
+          class="size-4.5 accent-action"
+          :disabled="disabled"
+          :aria-describedby="`${id}-names`"
+        />
+        <span class="flex-1">Hide names in the QR code</span>
+      </label>
+      <p :id="`${id}-names`" class="pl-7.5 text-[13px] text-muted-foreground">
+        The certificate still shows the name. The verify page shows it only to someone who types it.
+      </p>
     </div>
   </div>
 </template>

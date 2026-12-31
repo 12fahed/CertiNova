@@ -9,6 +9,7 @@ import TurnstileWidget from '@/components/auth/TurnstileWidget.vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { useAuthFlow } from '@/composables/accounts/useAuthFlow.ts'
 import { emailProblem, passwordProblem } from '@/lib/accounts/auth-errors.ts'
+import { focusFirstInvalid } from '@/lib/focus-invalid.ts'
 
 /** `/sign-up`: name, email and password, then "check your email". */
 const { options, action, withNext, redirectTo, finish } = useAuthFlow()
@@ -30,9 +31,9 @@ const errors = computed(() => ({
 }))
 const shown = (field: keyof typeof errors.value) => (touched.value ? errors.value[field] : null)
 
-async function onSubmit(): Promise<void> {
+async function onSubmit(event: Event): Promise<void> {
   touched.value = true
-  if (Object.values(errors.value).some(Boolean)) return
+  if (Object.values(errors.value).some(Boolean)) return focusFirstInvalid(event)
   let confirm = true
   const ok = await action.run(async (accounts) => {
     const result = await accounts.auth.signUp({
@@ -59,7 +60,7 @@ function google(): void {
   <AuthCard v-if="sentTo" title="Check your email">
     <CheckEmail :email="sentTo" action="confirm your account and sign in" />
     <template #footer>
-      <RouterLink :to="withNext('/sign-in')" class="text-brand-ink hover:underline">
+      <RouterLink :to="withNext('/sign-in')" class="text-brand-ink underline underline-offset-2">
         Back to sign in
       </RouterLink>
     </template>
@@ -105,7 +106,7 @@ function google(): void {
     <template #footer>
       <span>
         Already have an account?
-        <RouterLink :to="withNext('/sign-in')" class="text-brand-ink hover:underline">
+        <RouterLink :to="withNext('/sign-in')" class="text-brand-ink underline underline-offset-2">
           Sign in
         </RouterLink>
       </span>

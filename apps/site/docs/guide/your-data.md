@@ -47,7 +47,15 @@ A team owner can delete the team on the **Members** page. Everything in it is de
 
 ## Delete your account
 
-The app has no button to delete an account yet. Until it does, ask us through the contact routes in the [privacy policy](/privacy#contact). Your personal workspaces are not affected: they live on your device, and you delete them on the **Your data** page.
+Go to **Settings**, then **Delete account** under **Account**. The page lists what happens to each of your teams:
+
+- **Teams where you're the only member** are deleted with your account, with everything in them.
+- **Teams you share** stay with their other members. You leave them, and invite links you made stop working.
+- If you're the **only owner of a team with other members**, you can't delete your account yet. Choose **Open members** next to the team, then make someone else an owner, or delete the team.
+
+Type your email to confirm. CertiNova then signs you out on this device and opens your personal workspace. Deleting an account can't be undone.
+
+Your personal workspaces are not affected: they live on your device, and you delete them on the **Your data** page. Certificates your teams issued keep verifying, because the directory keeps the teams' public keys (see the [privacy policy](/privacy#how-long-we-keep-data)).
 
 ## Usage counts
 

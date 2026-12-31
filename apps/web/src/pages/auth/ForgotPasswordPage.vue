@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button/index.ts'
 import { useAuthFlow } from '@/composables/accounts/useAuthFlow.ts'
 import { emailProblem } from '@/lib/accounts/auth-errors.ts'
 import { resetUrl } from '@/lib/accounts/redirect.ts'
+import { focusFirstInvalid } from '@/lib/focus-invalid.ts'
 
 /** `/forgot-password`: sends a link that opens the set-new-password page. */
 const { options, action, withNext } = useAuthFlow()
@@ -20,9 +21,9 @@ const turnstile = ref<InstanceType<typeof TurnstileWidget> | null>(null)
 const sentTo = ref<string | null>(null)
 const problem = computed(() => emailProblem(email.value))
 
-async function onSubmit(): Promise<void> {
+async function onSubmit(event: Event): Promise<void> {
   touched.value = true
-  if (problem.value || (options.turnstileSiteKey && !captcha.value)) return
+  if (problem.value || (options.turnstileSiteKey && !captcha.value)) return focusFirstInvalid(event)
   const ok = await action.run((accounts) =>
     accounts.auth.resetPassword({
       email: email.value.trim(),
@@ -39,7 +40,7 @@ async function onSubmit(): Promise<void> {
   <AuthCard v-if="sentTo" title="Check your email">
     <CheckEmail :email="sentTo" action="choose a new password" />
     <template #footer>
-      <RouterLink :to="withNext('/sign-in')" class="text-brand-ink hover:underline">
+      <RouterLink :to="withNext('/sign-in')" class="text-brand-ink underline underline-offset-2">
         Back to sign in
       </RouterLink>
     </template>
@@ -70,7 +71,7 @@ async function onSubmit(): Promise<void> {
       </Button>
     </form>
     <template #footer>
-      <RouterLink :to="withNext('/sign-in')" class="text-brand-ink hover:underline">
+      <RouterLink :to="withNext('/sign-in')" class="text-brand-ink underline underline-offset-2">
         Back to sign in
       </RouterLink>
     </template>

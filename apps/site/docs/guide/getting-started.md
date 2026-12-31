@@ -14,7 +14,7 @@ You don't need an account. [Open the app](app:/) and start.
 1. **Make a project.** On the **Projects** screen, choose **New project** and give it a name. A project holds your designs, recipient lists and issued batches.
 2. **Make a design.** In the project, choose the **Design** step. Start from a blank page, upload your own template (PNG, JPEG, WebP or PDF), or pick a starter design. Add text and fields such as the recipient's name. See [Designs and the studio](/guide/designs).
 3. **Add recipients.** In the **Recipients** step, import a CSV or Excel file, paste rows, or read a public Google Sheet. CertiNova matches the columns to your fields and checks every row. See [Recipients](/guide/recipients).
-4. **Issue.** In the **Issue** step, pick the design, the list and the format, then choose **Issue N certificates**. Try **Test export** first: it draws the first 3 rows so you can check the result. See [Generate and download](/guide/generate).
+4. **Issue.** In the **Issue** step, pick the design, the list and the format, then choose **Issue N certificates**. Try **Test export** first, here or at the top of the project: it draws the first 3 rows so you can check the result. See [Generate and download](/guide/generate).
 
 Each step saves as you go. You can close the tab and come back later.
 

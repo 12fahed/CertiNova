@@ -2,3 +2,14 @@
 @import 'tw-animate-css';
 
 @import '@certinova/ui/theme.css';
+
+@layer base {
+  /* Room for the fixed first-run usage notice while it shows (UsageNotice.vue). */
+  html {
+    scroll-padding-bottom: var(--usage-notice-space, 0px);
+  }
+
+  body {
+    padding-bottom: var(--usage-notice-space, 0px);
+  }
+}

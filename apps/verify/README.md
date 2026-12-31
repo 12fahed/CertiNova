@@ -10,8 +10,13 @@ an account. It runs at `http://localhost:5174` in development.
    browser: requests to the directory carry only the key ID or the design hash.
 2. Asks the [directory Worker](../../workers/directory) for the issuer key and the signed
    revocation list, checks the Ed25519 signature and the list (Appendix A), and shows one result:
-   verified, not registered, revoked, expired, invalid, sample, or that the check could not be
-   done. The order of the rules is in [`src/lib/verdict.ts`](src/lib/verdict.ts).
+   verified, not registered, revoked, key reported compromised, expired, invalid, sample, or that
+   the check could not be done. The order of the rules is in
+   [`src/lib/verdict.ts`](src/lib/verdict.ts). A key marked compromised never gives a plain
+   "verified", whatever the record's date ([ADR 020](../../docs/adr/020-warn-on-keys-reported-compromised.md)).
+   The page keeps the highest revocation list sequence it accepted per key in `localStorage`
+   (at most 200 keys, [`src/lib/revocation-sequences.ts`](src/lib/revocation-sequences.ts)); an
+   older list gives "revocation not checked", never "not revoked".
 3. After the result shows, redraws the certificate from the issuer's published design, when the
    record has a design hash. The downloaded design must hash to the record's `d`.
 
@@ -53,3 +58,11 @@ pnpm --filter @certinova/verify dev        # http://localhost:5174
 pnpm --filter @certinova/verify test
 pnpm --filter @certinova/verify build      # dist/, a static site
 ```
+
+## Security headers
+
+`pnpm build` also writes `dist/_headers` for Cloudflare Pages: a strict Content Security Policy
+that allows only this site and `VITE_DIRECTORY_URL`, `Referrer-Policy: no-referrer` so no page
+address leaves the browser, and a `Permissions-Policy` that allows only the camera. Set
+`VITE_DIRECTORY_URL` in the Pages build environment. Details:
+[`docs/security/headers.md`](../../docs/security/headers.md).

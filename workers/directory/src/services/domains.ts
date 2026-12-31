@@ -61,6 +61,9 @@ export class DomainService {
       createdAt: this.deps.clock(),
       verifiedAt: null,
       lastCheckedAt: null,
+      failedChecks: 0,
+      lastFailedDay: null,
+      recheckedAt: null,
     }
     const outcome = await this.deps.stores.domains.insert(row, LIMITS.domainsPerTeam)
     if (outcome === 'limit') {

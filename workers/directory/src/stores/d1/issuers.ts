@@ -27,4 +27,21 @@ export class D1IssuerStore implements IssuerStore {
       .first<Row>()
     return row && { teamId: row.team_id, name: row.name, createdAt: row.created_at }
   }
+
+  async dueForReconcile(before: number, limit: number): Promise<string[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT team_id FROM issuers WHERE reconciled_at IS NULL OR reconciled_at < ?1
+         ORDER BY reconciled_at IS NOT NULL, reconciled_at, team_id LIMIT ?2`,
+      )
+      .bind(before, limit)
+      .all<{ team_id: string }>()
+    return results.map((row) => row.team_id)
+  }
+
+  async markReconciled(teamIds: readonly string[], now: number): Promise<void> {
+    if (!teamIds.length) return
+    const statement = this.db.prepare('UPDATE issuers SET reconciled_at = ?2 WHERE team_id = ?1')
+    await this.db.batch(teamIds.map((teamId) => statement.bind(teamId, now)))
+  }
 }

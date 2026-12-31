@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { FileWarning, FileQuestion } from '@lucide/vue'
 import type { DesignVersionSummary } from '@certinova/storage'
+import DiagnosticReport from '@/components/common/DiagnosticReport.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { Button } from '@/components/ui/button/index.ts'
 import { useStudio } from '@/composables/studio/useStudio.ts'
@@ -58,6 +59,7 @@ const startOver = () =>
       <Button variant="outline" as-child>
         <RouterLink :to="`/projects/${projectId}`">Back to project</RouterLink>
       </Button>
+      <DiagnosticReport />
     </EmptyState>
 
     <template v-else-if="state.status === 'invalid'">
@@ -70,6 +72,7 @@ const startOver = () =>
         <Button variant="outline" as-child>
           <RouterLink :to="`/projects/${projectId}`">Back to project</RouterLink>
         </Button>
+        <DiagnosticReport />
       </EmptyState>
       <p class="font-mono text-xs text-muted-foreground">
         {{ state.failure.code }} · {{ state.failure.message }}

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { Button } from '@/components/ui/button/index.ts'
 import type { AuthAction } from '@/composables/accounts/useAuthFlow.ts'
 import { emailProblem } from '@/lib/accounts/auth-errors.ts'
+import { focusFirstInvalid } from '@/lib/focus-invalid.ts'
 import FormField from './FormField.vue'
 import FormProblem from './FormProblem.vue'
 
@@ -18,9 +19,11 @@ const errors = computed(() => ({
   password: password.value ? null : 'Enter your password.',
 }))
 
-function onSubmit(): void {
+function onSubmit(event: Event): void {
   touched.value = true
-  if (errors.value.email || errors.value.password || !props.captchaReady) return
+  if (errors.value.email || errors.value.password || !props.captchaReady) {
+    return void focusFirstInvalid(event)
+  }
   emit('submit', password.value)
 }
 </script>

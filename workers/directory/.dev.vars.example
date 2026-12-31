@@ -11,6 +11,10 @@ SUPABASE_ANON_KEY=
 #   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 DIRECTORY_SIGNING_KEY=
 
+# Secret. The nightly reconcile's token (threat model F5). Unset: no reconcile. Store its SHA-256 in
+# Supabase as the README's "Reconcile with Supabase" says.
+DIRECTORY_RECONCILE_TOKEN=
+
 # Object storage over S3 (ADR 015). Local Supabase values.
 # Run `pnpm exec supabase status` and copy the S3 access key and secret.
 STORAGE_S3_ENDPOINT=http://127.0.0.1:54321/storage/v1/s3

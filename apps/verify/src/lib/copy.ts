@@ -1,3 +1,4 @@
+import type { RetireReason } from '@certinova/directory-client'
 import type { RevocationUnavailable, Verdict } from './verdict.ts'
 
 export type Tone = 'good' | 'warn' | 'bad' | 'info' | 'neutral'
@@ -18,7 +19,18 @@ const REVOCATION_UNKNOWN: Record<RevocationUnavailable, string> = {
   unreachable: 'The revocation list could not be loaded, so we can’t tell whether it was revoked.',
   invalid:
     'The revocation list failed its security check, so we can’t tell whether it was revoked.',
+  stale:
+    'The revocation list we received is older than one this browser has already seen, so we can’t tell whether it was revoked. Try again later.',
 }
+
+const RETIRED_NOTE: Record<RetireReason, string> = {
+  team_deleted: 'The issuer’s team was deleted on',
+  member_left: 'The person who signed it left the issuer’s team on',
+}
+
+/** The warning for certificates from a key reported compromised later (ADR 020). */
+export const KEY_REPORTED_BODY =
+  'This signing key was later reported compromised. Certificates it signed can’t be fully trusted, even ones dated earlier.'
 
 /** Title and text for each verdict. `day` formats a day number for people. */
 export function describeVerdict(verdict: Verdict, day: (value: number) => string): VerdictCopy {
@@ -28,6 +40,9 @@ export function describeVerdict(verdict: Verdict, day: (value: number) => string
         tone: 'good',
         title: 'Certificate verified',
         body: 'The signature is valid and it has not been revoked.',
+        ...(verdict.keyRetired && {
+          note: `${RETIRED_NOTE[verdict.keyRetired.reason]} ${day(verdict.keyRetired.on)}. Certificates signed before then still count.`,
+        }),
       }
     case 'unconfirmed':
       return {
@@ -35,7 +50,20 @@ export function describeVerdict(verdict: Verdict, day: (value: number) => string
         title: 'Signature valid, revocation not checked',
         body: 'The issuer signed these details and they have not been changed.',
         note: REVOCATION_UNKNOWN[verdict.reason],
-        retry: verdict.reason === 'unreachable',
+        retry: verdict.reason === 'unreachable' || verdict.reason === 'stale',
+      }
+    case 'key_reported':
+      return {
+        tone: 'warn',
+        title: 'Signing key reported compromised',
+        body: KEY_REPORTED_BODY,
+        note: [
+          `The issuer reported it compromised from ${day(verdict.since)}. This certificate is dated earlier, but whoever held the key could choose any date.`,
+          verdict.expiredOn !== null && `It also expired on ${day(verdict.expiredOn)}.`,
+          verdict.revocationUnknown && REVOCATION_UNKNOWN[verdict.revocationUnknown],
+        ]
+          .filter(Boolean)
+          .join(' '),
       }
     case 'expired':
       return {

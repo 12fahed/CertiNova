@@ -14,6 +14,7 @@ export default defineConfig(
       '**/.vitepress/cache/**',
       '**/.vitepress/dist/**',
       'supabase/**',
+      'e2e/.cache*/**',
     ],
   },
   js.configs.recommended,

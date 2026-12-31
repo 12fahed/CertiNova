@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - workers/*
+  - e2e
 
 # pnpm 11+ only reads auth and registry settings from .npmrc.
 saveExact: true

@@ -56,3 +56,5 @@ The app, site and verify page are in English only. Your certificates can be in a
 ## How do I report a bug or ask for a feature?
 
 Open an issue on [GitHub](github:/issues). For security problems, see [our security policy](github:/blob/main/SECURITY.md).
+
+For a bug, add a diagnostic report: in the app, go to **Settings**, then **Help**, and choose **Copy diagnostic report…** (screens that show an error offer it too). The app shows the whole report first, then copies it so you can paste it into the issue. It holds the app version, your browser and operating system, which browser features work, storage use, whether you're signed in, how many projects, designs, lists and batches your device holds, and the last 20 errors. Names, emails, links and IDs are removed from the errors, and it never includes your recipients, titles or any IDs.

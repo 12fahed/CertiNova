@@ -53,7 +53,24 @@ export const CN_CODES: Readonly<Record<string, CnCode>> = {
     reason: 'folder_cycle',
     message: 'A folder cannot move into itself or its subfolders',
   },
+  CN044: {
+    code: 'conflict',
+    reason: 'owns_shared_teams',
+    message: 'Hand over your shared teams first',
+  },
+  CN045: {
+    code: 'conflict',
+    reason: 'team_id_used',
+    message: 'This team ID belonged to a deleted team',
+  },
 }
+
+// Their detail is data for the app (a user ID, a list of teams), not a sentence.
+const DATA_DETAIL: ReadonlySet<TeamErrorReason> = new Set([
+  'design_locked',
+  'lock_lost',
+  'owns_shared_teams',
+])
 
 const POSTGRES_CODES: Readonly<Record<string, StorageErrorCode>> = {
   '42501': 'forbidden',
@@ -96,9 +113,7 @@ function fromCn(cn: string, details: string, cause: unknown): StorageError {
   if (!known) return new StorageError('internal', `Server error ${cn}`, { cause })
   return new StorageError(
     known.code,
-    details && known.reason !== 'design_locked' && known.reason !== 'lock_lost'
-      ? details
-      : known.message,
+    details && !DATA_DETAIL.has(known.reason) ? details : known.message,
     {
       reason: known.reason,
       detail: details || undefined,

@@ -37,7 +37,9 @@ Signing needs a browser with Ed25519 in Web Crypto: a current Chrome, Edge, Fire
 **Team keys** lists every key in the team: the device name, key ID, when it was made, and its status. A team can have up to 20 active keys.
 
 - **Retire** a key you no longer use, such as one on an old laptop. It stops signing new certificates. Certificates it already signed stay valid.
-- **Mark compromised** if a key may be in the wrong hands, for example a stolen laptop. Pick the day it was compromised from (UTC). Certificates signed with it on or after that day show as not valid on the verify page; earlier ones stay valid. You can move the date earlier later, but never later.
+- **Mark compromised** if a key may be in the wrong hands, for example a stolen laptop. Pick the day it was compromised from (UTC). Certificates signed with it on or after that day show as not valid on the verify page. Earlier ones show a warning instead of "verified": whoever has the key could put an earlier date on a new certificate, so the verify page can't tell them apart. You can move the date earlier later, but never later. Mark a key compromised only when it may really be in the wrong hands; otherwise retire it.
+
+CertiNova also retires keys on its own, once a day: every key of a deleted team, and the keys of a member who left the team. Certificates they signed before that day stay valid. If you change someone's role but they stay in the team, retire their keys yourself.
 
 ## Verified domains
 
@@ -79,7 +81,11 @@ You can **Undo revoke** later.
 
 ## Hiding the recipient's name
 
-The record format can hold a hidden name: the verify page then asks the viewer to type the name to check it. The web app doesn't offer this option yet.
+When you issue, you can turn on **Hide names in the QR code**. The certificate still shows the name, but its QR code and verify link carry a salted fingerprint of the name instead of the name itself. Someone who opens the link sees **Awarded to a person whose name is hidden**, and can type the name to check it. The check runs in their browser; the typed name is never sent.
+
+- The rest of the certificate's details, such as the project and fields, still show.
+- **Download again** gives the same files, with the same hidden names.
+- Test exports hide names too, so you can try it first.
 
 ## Who your certificates name as the issuer
 

@@ -20,14 +20,18 @@ watch(
   },
 )
 
+// Smooth scrolling only when the system doesn't ask for less motion.
+const scrolling = (): 'auto' | 'smooth' =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+
 function openLink(fragment: string): void {
   verification.open(fragment)
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: scrolling() })
 }
 
 function checkAnother(): void {
   const section = document.getElementById('check')
-  section?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  section?.scrollIntoView({ behavior: scrolling(), block: 'start' })
   section?.focus({ preventScroll: true })
 }
 </script>

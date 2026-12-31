@@ -36,9 +36,10 @@ select is_empty(
 
 select is_empty(
   $$select p.oid::regprocedure from pg_proc p
-    where p.pronamespace = 'public'::regnamespace and p.proname <> 'keep_alive'
+    where p.pronamespace = 'public'::regnamespace
+      and p.proname not in ('keep_alive', 'directory_reconcile')
       and has_function_privilege('anon', p.oid, 'execute')$$,
-  'anon executes only keep_alive'
+  'anon executes only keep_alive and the token-gated directory_reconcile'
 );
 
 select is(tests.run_as('owner', 'select * from private.invite_tokens'), '42501',

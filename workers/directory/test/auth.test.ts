@@ -146,6 +146,14 @@ describe('Supabase team authority', () => {
     expect(seen[0]!.headers.get('apikey')).toBe('test-anon-key')
   })
 
+  it('drops bidi and invisible characters from the team name', async () => {
+    const tricky = `Bank\u202E\u2066 of\u200B\n  Example\uFEFF`
+    const { authority: teams } = authority(() =>
+      Response.json([{ role: 'owner', teams: { name: tricky } }]),
+    )
+    expect(await teams.membership(query)).toEqual({ role: 'owner', teamName: 'Bank of Example' })
+  })
+
   it('returns null when RLS hides the row', async () => {
     const { authority: teams } = authority(() => Response.json([]))
     expect(await teams.membership(query)).toBeNull()
@@ -254,5 +262,18 @@ describe('team route auth', () => {
     expect(admin.status).toBe(201)
     const read = await h.request(`/v1/teams/${team.teamId}/domains`, { token: team.tokens.owner })
     expect(read.status).toBe(200)
+  })
+  it('limits every team call per IP before the token check', async () => {
+    const h = await createHarness()
+    const team = await createTeam(h)
+    h.limits.publicReads.limit = 1
+    const read = () => h.request(`/v1/teams/${team.teamId}/keys`, { token: team.tokens.viewer })
+    expect((await read()).status).toBe(200)
+    const limited = await read()
+    expect(limited.status).toBe(429)
+    expect(await errorCode(limited)).toBe('rate_limited')
+    const calls = h.teams.calls
+    expect((await h.request(`/v1/teams/${team.teamId}/keys`, { token: 'nope' })).status).toBe(429)
+    expect(h.teams.calls).toBe(calls)
   })
 })

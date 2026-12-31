@@ -19,7 +19,7 @@ import { DnsError, type DnsResolver } from '../src/dns/resolver.ts'
 import { EdgeCache } from '../src/http/cache.ts'
 import { DailySaltIpHasher } from '../src/limits/ip-hash.ts'
 import type { RateLimiter } from '../src/limits/rate-limiter.ts'
-import { silentLogger } from '../src/log.ts'
+import { silentLogger, type LogFields, type Logger } from '../src/log.ts'
 import { directoryKeyFromSeed } from '../src/services/directory-key.ts'
 import { MemoryObjectStore } from '../src/storage/object-store.ts'
 import { d1Stores } from '../src/stores/d1/index.ts'
@@ -86,12 +86,28 @@ export class FakeTeamAuthority implements TeamAuthority {
 
 export class FakeDns implements DnsResolver {
   readonly records = new Map<string, string[]>()
+  /** Names the resolver answers with SERVFAIL. */
+  readonly servfail = new Set<string>()
   failing = false
+  lookups = 0
 
   async txt(name: string): Promise<string[]> {
-    if (this.failing) throw new DnsError('resolver down')
+    this.lookups++
+    if (this.failing) throw new DnsError('resolver down', { outage: true })
+    if (this.servfail.has(name)) throw new DnsError('resolver status 2', { outage: false })
     return this.records.get(name) ?? []
   }
+}
+
+/** A logger that keeps events, for asserting on what a job reported. */
+export function recordingLogger() {
+  const events: { level: string; event: string; fields: LogFields | undefined }[] = []
+  const logger: Logger = {
+    info: (event, fields) => events.push({ level: 'info', event, fields }),
+    warn: (event, fields) => events.push({ level: 'warn', event, fields }),
+    error: (event, fields) => events.push({ level: 'error', event, fields }),
+  }
+  return { logger, events }
 }
 
 /** Allows `limit` calls per key; `limit: Infinity` never refuses. */
@@ -158,6 +174,8 @@ export async function createHarness(options: HarnessOptions = {}): Promise<Harne
     stores,
     metrics: new D1MetricsStore(env.METRICS),
     access: options.access ?? null,
+    backups: { ok: false, reason: 'not_configured' },
+    reconcile: { ok: false, reason: 'not_configured' },
     objects,
     dns,
     teams,

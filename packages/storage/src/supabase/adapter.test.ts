@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { StorageError } from '../errors.ts'
+import { blockingTeams } from './account.ts'
 import { chunkRows, BATCH_CHUNK_ROWS, requireKeyId } from './batches.ts'
 import { byteaToBytes, bytesToBytea, optionalBytes } from './bytea.ts'
 import { assetReferences, rewriteIds } from './copy.ts'
@@ -53,6 +54,13 @@ describe('error mapping', () => {
     })
     expect(toStorageError(pg('42501'))).toMatchObject({ code: 'forbidden' })
     expect(toStorageError(pg('CN012', 'not_found'))).toMatchObject({ code: 'not-found' })
+    const teams = '[{"id": "t1", "name": "Robotics"}, {"id": 2}]'
+    const owns = toStorageError(pg('CN044', 'owns_shared_teams', teams))
+    expect(owns).toMatchObject({ code: 'conflict', reason: 'owns_shared_teams', detail: teams })
+    expect(owns.message).toBe('Hand over your shared teams first')
+    expect(blockingTeams(owns)).toEqual([{ id: 't1', name: 'Robotics' }])
+    expect(blockingTeams(toStorageError(pg('CN044', 'owns_shared_teams', '{')))).toEqual([])
+    expect(blockingTeams(toStorageError(pg('CN010', 'last_owner')))).toBeNull()
     expect(toStorageError(pg('PGRST116'), 'Design')).toMatchObject({
       code: 'not-found',
       message: 'Design not found',

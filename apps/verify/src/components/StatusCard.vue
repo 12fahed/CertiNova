@@ -30,6 +30,7 @@ const ICONS: Record<VerdictStatus, Component> = {
   expired: ShieldAlert,
   revoked: ShieldX,
   untrusted: ShieldX,
+  key_reported: ShieldAlert,
   not_registered: ShieldQuestionMark,
   invalid: ShieldX,
   sample: FlaskConical,

@@ -68,4 +68,9 @@ const platformLabel = (platforms: readonly string[]) =>
   border-radius: 12px;
   background: var(--sand);
 }
+
+/* The link colour is under 4.5:1 on sand. */
+.empty a {
+  color: var(--brand-ink);
+}
 </style>

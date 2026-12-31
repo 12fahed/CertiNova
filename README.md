@@ -46,6 +46,7 @@ Version 2 does not import data from these versions. See [ADR 014](./docs/adr/014
 | `packages/sync`             | Supabase access for accounts and team workspaces                  |
 | `packages/ui`               | Shared UI components (shadcn-vue, Tailwind 4)                     |
 | `workers/directory`         | Cloudflare Worker for issuers, keys, revocations and usage counts |
+| `e2e`                       | Playwright end-to-end tests and the 2,000-row performance check   |
 | `supabase`                  | Supabase migrations and config for accounts and teams             |
 | `docs/adr`                  | Architecture decision records                                     |
 

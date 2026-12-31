@@ -27,7 +27,7 @@ function isActive(item: NavItem): boolean {
           :class="
             cn(
               'grid size-11 place-items-center rounded-[10px] text-ink-soft hover:bg-sidebar-active hover:text-foreground',
-              isActive(item) && 'bg-sidebar-active text-foreground',
+              isActive(item) && 'bg-sidebar-active text-foreground ring-1 ring-input ring-inset',
             )
           "
         >
