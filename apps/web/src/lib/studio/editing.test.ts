@@ -30,7 +30,7 @@ import {
   scriptBadges,
   uploadedOption,
 } from './fonts/catalog.ts'
-import { MAX_FONT_BYTES, prepareFontBytes, readFontName } from './fonts/font-file.ts'
+import { MAX_FONT_BYTES, maxFontBytes, prepareFontBytes, readFontName } from './fonts/font-file.ts'
 import type { EditOptions } from './history.ts'
 import { dropIndex, layerRows, rangeBetween } from './layer-rows.ts'
 import { readRuns, renderRuns, setSelectionOffsets, selectionOffsets } from './run-dom.ts'
@@ -380,6 +380,25 @@ describe('fonts', () => {
     })
     const woff = new TextEncoder().encode('wOFF0000000000000000000000000000')
     expect(prepareFontBytes('a.woff', woff)).toMatchObject({ ok: false })
+  })
+
+  it('allows larger fonts on desktop, where CJK fonts come from the computer', () => {
+    expect(maxFontBytes('web')).toBe(10_000_000)
+    expect(maxFontBytes('desktop')).toBe(40_000_000)
+    expect(MAX_FONT_BYTES).toBe(10_000_000)
+    const big = new Uint8Array(15_000_000)
+    expect(prepareFontBytes('cjk.otf', big).ok).toBe(false)
+    expect(prepareFontBytes('cjk.otf', big)).toMatchObject({
+      message: '“cjk.otf” is 15 MB. Fonts can be up to 10 MB.',
+    })
+    // Past the size check: these zeros are not a font.
+    expect(prepareFontBytes('cjk.otf', big, maxFontBytes('desktop'))).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/can't be used/),
+    })
+    expect(prepareFontBytes('huge.otf', new Uint8Array(40_000_001), 40_000_000)).toMatchObject({
+      message: '“huge.otf” is 40 MB. Fonts can be up to 40 MB.',
+    })
   })
 })
 

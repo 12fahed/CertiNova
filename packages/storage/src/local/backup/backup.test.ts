@@ -310,6 +310,23 @@ describe('backup', () => {
     expect(copies[0]!.sha256).toBe(asset.sha256)
   })
 
+  it('keeps fonts up to the desktop limit, over the web upload limit', async () => {
+    const workspace = await source.data.workspaces.create({ name: 'Desktop' })
+    const bytes = new Uint8Array(40_000_000).fill(7)
+    const font = await source.data.assets.create({
+      workspaceId: workspace.id,
+      kind: 'font',
+      name: 'Noto Sans CJK',
+      mime: 'font/otf',
+      bytes,
+    })
+    const archive = await source.local.backup.exportWorkspace(workspace.id)
+    const target = await setup()
+    await target.local.backup.importWorkspace(archive)
+    expect((await target.data.assets.bytes(font.id)).byteLength).toBe(40_000_000)
+    await target.driver.close()
+  })
+
   it('round-trips an empty workspace', async () => {
     const workspace = await source.data.workspaces.create({ name: 'Empty' })
     const archive = await source.local.backup.exportWorkspace(workspace.id)
